@@ -361,7 +361,8 @@ function assetList() {
 // A space too big to read whole (its images): the CLI refuses, listing the space's files. Then every file is read
 // from one version, the newest when this starts, by its path (get_file, which also gives an image's bytes), into
 // work/. A file over the 1 MB an answer holds can't be read: one already here is kept as it is, and one that isn't
-// goes in draw/assets.missing, since a save without it would take it out of the space; saves refuse while one does.
+// is named. Each over 1 MB goes in draw/assets.required, and a save refuses while one isn't here, since a save
+// without it would take it out of the space; the version read goes in draw/base, for the next save to build on.
 // The answer's words, or null when the refusal wasn't that one.
 const TOO_BIG = /too much to return at once|over the 1 MB an answer holds/;
 function fileOf(file, version) {
@@ -386,10 +387,20 @@ function readPages(said) {
   if (!TOO_BIG.test(said)) return null;
   const t = allowed(30000);
   if (!t) return null;
-  let listed;
-  try { listed = JSON.parse(run(["call", "list_files", "-"], { input: JSON.stringify({ space_id: space, limit: 200 }), timeout: t })); } catch { return null; }
-  const version = listed && listed.version && listed.version.id, files = ((listed && listed.files) || []).map((f) => f.path).filter(Boolean);
-  if (!version || !files.length || files.some((f) => !within(`work/${f}`))) return null;
+  // Every page of the list, each of the same version: the first answer's.
+  let version = null, after = "";
+  const files = [];
+  for (let pages = 0; pages < 50; pages++) {
+    let listed;
+    try { listed = JSON.parse(run(["call", "list_files", "-"], { input: JSON.stringify({ space_id: space, limit: 200, ...(version ? { version } : {}), ...(after ? { after } : {}) }), timeout: t })); } catch { return null; }
+    const v = listed && listed.version && listed.version.id;
+    if (!v || (version && v !== version)) return null;
+    version = v;
+    files.push(...((listed.files || []).map((f) => f.path).filter(Boolean)));
+    after = (listed.page && listed.page.next) || "";
+    if (!after) break;
+  }
+  if (!version || after || !files.length || files.some((f) => !within(`work/${f}`))) return null;
   const read = [], kept = [], missing = [];
   for (const f of files) {
     const got = fileOf(f, version);
@@ -398,14 +409,16 @@ function readPages(said) {
     else if (got.big) missing.push(f);
     else { console.error(`read: ${f} couldn't be read from version ${version}: ${got.why}`); process.exit(1); }
   }
-  write("draw/assets.missing", missing.map((f) => `${f}\n`).join(""));
+  // What a save must carry (each file over 1 MB the space holds) and what it builds on (this version).
+  write("draw/assets.required", [...kept, ...missing].map((f) => `${f}\n`).join(""));
+  write("draw/base", `${version}\n`);
   write("draw/assets.saved", assetList());
   const out = [`read version ${version} file by file (the space is too big to read whole): ${read.length} read${kept.length ? `; kept as they are here, each over the 1 MB a read gives: ${kept.join(", ")}` : ""}`];
   if (missing.length) out.push(`missing here: ${missing.join(", ")}: each is over the 1 MB a read gives and isn't in this folder, so a save would take ${missing.length === 1 ? "it" : "them"} out of the space; saves are refused here (the folder that made ${missing.length === 1 ? "it" : "them"} has ${missing.length === 1 ? "it" : "them"})`);
   return out.join("\n") + "\n";
 }
 // A whole read: every file the space holds is here now.
-const readWhole = () => { remove("draw/assets.missing"); write("draw/assets.saved", assetList()); };
+const readWhole = () => { remove("draw/assets.required"); remove("draw/base"); write("draw/assets.saved", assetList()); };
 const EMPTY_PICTURE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 function held(html) {
   const saved = new Set((read("draw/assets.saved") || "").split("\n").filter(Boolean)), now = new Set(assetList().split("\n").filter(Boolean));
@@ -450,16 +463,16 @@ function push(flag, value) {
 const SAVE_MS = Number(process.env.FOLD_SAVE_MS) || 60000; // a test's shorter limit; 60 s otherwise
 const REFUSED = /Nothing was (?:published|deployed)[^.]*\./;
 // A save that lands carries every image in work/assets/ as it was when the save started. A save without an image
-// the space holds takes it out of the space, so while a read found one missing here (draw/assets.missing), none is made.
+// the space holds takes it out of the space, so while one a read couldn't bring (draw/assets.required) isn't here, none is made.
 function deploy(message) {
-  const missing = (read("draw/assets.missing") || "").split("\n").filter(Boolean);
+  const missing = (read("draw/assets.required") || "").split("\n").filter(Boolean).filter((f) => !(within(`work/${f}`) && fs.existsSync(`work/${f}`)));
   if (missing.length) return { ok: false, lines: [`✗ the space holds ${missing.length === 1 ? "a file" : "files"} this folder lacks (${missing.join(", ")}), over the 1 MB a read gives: a save without ${missing.length === 1 ? "it" : "them"} would take ${missing.length === 1 ? "it" : "them"} out of the space. Nothing was published. Work in the folder that made ${missing.length === 1 ? "it" : "them"}, or ask the person before dropping ${missing.length === 1 ? "it" : "them"}.`] };
   // An image the page uses that isn't here: the save would take it out of the space (or never put it there).
   const uses = pagesText().replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, "").matchAll(/(?:\b(?:src|href|poster)\s*=\s*["']?|url\(\s*["']?)(assets\/[A-Za-z0-9._-]+)/g);
   const gone = [...new Set([...uses].map((m) => m[1]))].filter((f) => !(within(`work/${f}`) && fs.existsSync(`work/${f}`)));
   if (gone.length) return { ok: false, lines: [`the page uses ${gone.join(", ")}, not in work/assets/: add ${gone.length === 1 ? "it" : "each"} with fold.js image, or take out what uses ${gone.length === 1 ? "it" : "them"}, then save again`] };
   const sent = assetList(), r = deployOnce(message);
-  if (r.ok) write("draw/assets.saved", sent);
+  if (r.ok) { write("draw/assets.saved", sent); remove("draw/base"); }
   return r;
 }
 function deployOnce(message) {
@@ -469,7 +482,9 @@ function deployOnce(message) {
   if (!t) return { ok: false, lines: [`not called: ${lost}`] };
   let page = null;
   try { page = fs.readFileSync("work/index.html"); } catch {}
-  const r = spawnSync(cli[0], [...cli.slice(1), "deploy", "work", "--space", space, "-m", message, ...MADE_WITH], { encoding: "utf8", timeout: t, killSignal: "SIGKILL" });
+  // After a read file by file, the CLI doesn't know the version work/ came from: the read names it.
+  const base = (read("draw/base") || "").trim(), on = /^[0-9a-f]{6,64}$/.test(base) ? ["--base", base] : [];
+  const r = spawnSync(cli[0], [...cli.slice(1), "deploy", "work", "--space", space, "-m", message, ...on, ...MADE_WITH], { encoding: "utf8", timeout: t, killSignal: "SIGKILL" });
   const said = `${r.stdout || ""}\n${r.stderr || ""}`.split("\n").map((l) => l.trim()).filter(Boolean).filter((l) => !/^spacesheep /.test(l));
   if (r.error && r.error.code === "ETIMEDOUT") {
     const s = `${Math.round(t / 1000)} s`, v = landed(message, before, page);

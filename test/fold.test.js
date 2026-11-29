@@ -20,7 +20,9 @@ fs.appendFileSync(path.join(dir, "calls.log"), JSON.stringify(a) + "\\n");
 if (a[0] === "call" && process.env.FAKE_TOO_BIG && (a[1] === "list_files" || a[1] === "get_file")) {
   const q = JSON.parse(fs.readFileSync(0, "utf8"));
   fs.appendFileSync(path.join(dir, "stdin.log"), JSON.stringify(q) + "\\n");
-  if (a[1] === "list_files") { console.log(JSON.stringify({ files: [{ path: "assets/big.png", staged_sha: "b" }, { path: "assets/lift-1.jpg", staged_sha: "a" }, { path: "index.html", staged_sha: "c" }], version: { id: "7e57ed7e57ed" }, page: { next: "" } })); process.exit(0); }
+  // Two pages of files: the second only for the first's version.
+  if (a[1] === "list_files" && !q.after) { console.log(JSON.stringify({ files: [{ path: "assets/big.png", staged_sha: "b" }, { path: "assets/lift-1.jpg", staged_sha: "a" }], version: { id: "7e57ed7e57ed" }, page: { next: "p2" } })); process.exit(0); }
+  if (a[1] === "list_files") { if (q.version !== "7e57ed7e57ed" || q.after !== "p2") process.exit(1); console.log(JSON.stringify({ files: [{ path: "index.html", staged_sha: "c" }], version: { id: "7e57ed7e57ed" }, page: { next: "" } })); process.exit(0); }
   if (q.version !== "7e57ed7e57ed") { console.error("not pinned"); process.exit(1); }
   if (q.file === "assets/big.png") { console.error("  ✗ " + JSON.stringify({ code: "answer_too_large", message: "assets/big.png is 3786004 bytes, over the 1 MB an answer holds." })); process.exit(1); }
   if (q.file === "assets/lift-1.jpg") { console.log(JSON.stringify({ file: { path: q.file, data: Buffer.alloc(2048, 7).toString("base64") }, version: { id: q.version }, next_offset: 0 })); process.exit(0); }
@@ -1311,10 +1313,19 @@ test("a space too big to read whole: read takes every file from one version, kee
   assert.match(r.stdout, /read version 7e57ed7e57ed file by file \(the space is too big to read whole\): 2 read; kept as they are here, each over the 1 MB a read gives: assets\/big\.png/);
   assert.equal(fs.readFileSync(path.join(folder, "work", "index.html"), "utf8"), fs.readFileSync(page, "utf8"), "the page, read in parts, whole");
   assert.deepEqual(fs.readFileSync(path.join(folder, "work", "assets", "lift-1.jpg")), Buffer.alloc(2048, 7), "the image's bytes, from that version");
+  // The save builds on the version read; the one after builds on what the CLI recorded for that save.
   assert.equal(fold(["save", "Bolder", "Saving"], env).status, 0);
   assert.equal(fold(["wait"], env).status, 0);
-  // A folder without the file over 1 MB: named, and the save refuses rather than take it out of the space.
+  const saves = () => calls().filter((c) => c[0] === "deploy" && !c.includes("--json"));
+  assert.equal(saves().pop()[saves().pop().indexOf("--base") + 1], "7e57ed7e57ed");
+  assert.equal(fold(["save", "Bolder", "Saving"], env).status, 0);
+  assert.equal(fold(["wait"], env).status, 0);
+  assert.ok(!saves().pop().includes("--base"));
+  // The file over 1 MB taken out after the read: the save refuses rather than take it out of the space.
   fs.rmSync(path.join(folder, "work", "assets", "big.png"));
+  assert.equal(fold(["save", "Bolder", "Saving"], env).status, 0);
+  assert.match(fold(["wait"], env).stdout, /save refused: the space holds a file this folder lacks \(assets\/big\.png\)/);
+  // A folder without it at the read: named there, and the save refuses too.
   const r2 = fold(["read", "Reading"], env);
   assert.match(r2.stdout, /missing here: assets\/big\.png/);
   const deploys = calls().filter((c) => c[0] === "deploy").length;
