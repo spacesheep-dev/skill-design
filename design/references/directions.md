@@ -14,9 +14,23 @@ A direction is a different answer to "what should this feel like, and what shoul
 | Colour ground | Light ground, colour as accent | Dark or saturated ground, colour as field |
 | Density | A lot of air, few elements | Information-rich, many elements |
 | Shape | Soft: round corners, organic shapes | Hard: square edges, rules and lines |
-| Imagery | Shapes, rules and colour fields drawn in CSS | Type only, no imagery |
+| Imagery | Images made for the brief, with an image tool | Type only, no imagery (shapes, rules and colour fields in CSS between) |
 
 With a brand given, all three directions use the brand's colours, fonts and logo. They differ in layout, lead, density, shape and how the brand's colours are balanced (mostly ground, mostly accent, mostly ink).
+
+## Images
+
+Only with an image tool (one that makes images, such as Codex's image generation); without one, the directions carry themselves with type, colour and shape. Then each direction leads with its own image, one or two, never one image shared, art-directed as its direction: the same subject, a different photograph.
+
+| Direction's idea | Its image |
+|---|---|
+| Sunlit and editorial | Morning light, the thing whole at rest, warm whites, film grain |
+| Loud and sporty | Low angle, hard midday sun, saturated sky, flash |
+| Quiet and premium | Wide, empty space, muted palette, the thing small in its setting |
+
+1. **Ask for them in the frame's message** (SKILL.md, step 2), all at once where your client lets you. Write each prompt from the direction's tokens and line: the subject in plain words, the setting, the light, the lens and framing, its palette named from its colours, the shape (landscape 3:2 for a desktop top, portrait 4:5 for a phone), then "no text, logos or watermark". A kind of thing, never a real one: no likeness of a real person, nor of a real place or product the person named (an e-bike on a palm-lined lane, not their shop's bike or their street).
+2. **Into the space:** as each comes back, `fold.js image <slug> <the file the tool saved>`. It makes it a JPEG under 400 KB in `work/assets/<slug>-1.jpg` (a revision's read can't bring back a file over 1 MB) and prints the `<img>` to use. Run nothing else to copy, convert or shrink one.
+3. **In the design:** its helper's prompt names it ("Its image: `assets/night-watch-1.jpg`, <what it shows>"), and it leads the direction's top with `<span class="k-sample">Generated photograph</span>` (or illustration) beside it. Until a save carries an image, pushes keep its place empty; the frame's save, once every image is in, shows them all. The only images in a design are these: never stock photos or hotlinked ones.
 
 ## A way to get three
 

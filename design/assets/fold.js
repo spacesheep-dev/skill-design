@@ -4,7 +4,7 @@
 // and on one space: `start` stores its id in draw/space, and nothing here takes another. It runs only
 // the spacesheep CLI, with fixed arguments (never a string it was given as a shell command); if the
 // CLI isn't installed, npx downloads it from npm. It reads and writes only inside the folder, never
-// through a link, and says each thing it does: here, in draw/fold.log (the writer) and in
+// through a link (but for the one image `image` is given to copy in), and says each thing it does: here, in draw/fold.log (the writer) and in
 // draw/save.log (a save).
 //
 //   node fold.js -C <folder> start <link> ["<status>"]   a status on the space ("Reading your brief" unless
@@ -15,6 +15,14 @@
 //                                               it is being drawn, then the starter in work/ (below) and
 //                                               its empty canvas pushed at once
 //   node fold.js -C <folder> push                push work/index.html to the space once
+//   node fold.js -C <folder> image <slug> <file>  an image your image tool made for that direction (a PNG, JPEG or
+//                                               WebP, wherever the tool saved it: the one file read from outside
+//                                               the folder, and only if its bytes are an image) into
+//                                               work/assets/<slug>-<n>.jpg, a PNG made a JPEG at most 1600 px
+//                                               on its long side and under 400 KB, so a save carries it and a
+//                                               read brings it back; it prints the <img> to put in a part.
+//                                               A push shows it once a save has carried it (until then the
+//                                               page's <img> keeps its place, empty)
 //   node fold.js -C <folder> write               start the page's only writer in the background (below)
 //   node fold.js -C <folder> brief               wait for draw/BRIEF.md to end with `end brief`, print it
 //   node fold.js -C <folder> save "<message>" "<status>" [pictures]
@@ -83,12 +91,13 @@ const path = require("path");
 const { execFileSync, execFile, execSync, spawn, spawnSync } = require("child_process");
 
 const argv = process.argv.slice(2);
+const CALLED_FROM = process.cwd(); // where a relative path given to `image` starts
 if (argv[0] === "-C") {
   try { process.chdir(argv[1]); } catch { console.error(`fold.js: no folder ${argv[1]}`); process.exit(2); }
   argv.splice(0, 2);
 }
 const cmd = argv[0];
-const COMMANDS = ["start", "push", "write", "brief", "save", "wait", "stop", "read", "focus", "kit", "title", "round", "copy"];
+const COMMANDS = ["start", "push", "image", "write", "brief", "save", "wait", "stop", "read", "focus", "kit", "title", "round", "copy"];
 if (!COMMANDS.includes(cmd)) {
   console.error(`usage: node fold.js -C <folder> ${COMMANDS.join("|")} …  (the header of ${__filename} says what each does)`);
   process.exit(2);
@@ -334,6 +343,90 @@ if (cmd !== "start" && !UUID.test(space)) { console.error(`${cmd}: no space yet 
 // The work card on open tabs: a status puts it up, and a save or an empty status takes it down. draw/card keeps
 // which came last, across commands, so `stop` knows whether a card is still up.
 const card = (state) => swap("draw/card", state);
+// Images (work/assets/): a live push sends the page alone, so an image shows only once a save has carried it
+// to the space. draw/assets.saved lists those (name and size), from the last save that landed or a read; any
+// other assets/ image (not made yet, or changed since) is pushed as an empty one holding its place
+// (data-ss-held names the file), never a broken one.
+// Every page, style and script in work/ as text: what names an image.
+function pagesText() {
+  const out = [], walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory() && e.name !== "assets") walk(p); else if (e.isFile() && /\.(html?|css|js|svg)$/i.test(e.name)) out.push(fs.readFileSync(p, "utf8")); } };
+  if (within("work") && fs.existsSync("work")) walk("work");
+  return out.join("\n");
+}
+function assetList() {
+  const d = "work/assets";
+  if (!within(d) || !fs.existsSync(d) || !fs.lstatSync(d).isDirectory()) return "";
+  return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => `${e.name} ${fs.statSync(`${d}/${e.name}`).size}\n`).sort().join("");
+}
+// A space too big to read whole (its images): the CLI refuses, listing the space's files. Then every file is read
+// from one version, the newest when this starts, by its path (get_file, which also gives an image's bytes), into
+// work/. A file over the 1 MB an answer holds can't be read: one already here is kept as it is, and one that isn't
+// is named. Each over 1 MB goes in draw/assets.required, and a save refuses while one isn't here, since a save
+// without it would take it out of the space; the version read goes in draw/base, for the next save to build on.
+// The answer's words, or null when the refusal wasn't that one.
+const TOO_BIG = /too much to return at once|over the 1 MB an answer holds/;
+function fileOf(file, version) {
+  let bytes = null, text = "", offset = null;
+  for (let calls = 0; calls < 200; calls++) {
+    const t = allowed(30000);
+    if (!t) return { why: lost };
+    let j;
+    try { j = JSON.parse(run(["call", "get_file", "-"], { input: JSON.stringify({ space_id: space, file, version, ...(offset === null ? {} : { offset }) }), timeout: t, maxBuffer: 64 << 20 })); }
+    catch (e) { const w = why(e); return TOO_BIG.test(`${e.stdout || ""} ${w}`) ? { big: true } : { why: w }; }
+    const f = (j && j.file) || {};
+    if (typeof f.data === "string") bytes = Buffer.from(f.data, "base64");
+    else if (typeof f.content === "string") text += f.content;
+    else return { why: `${file} came back with nothing in it` };
+    const next = Number(j.next_offset) || 0;
+    if (bytes || next <= (offset || 0)) return { bytes: bytes || Buffer.from(text, "utf8") };
+    offset = next;
+  }
+  return { why: `${file} didn't end` };
+}
+function readPages(said) {
+  if (!TOO_BIG.test(said)) return null;
+  const t = allowed(30000);
+  if (!t) return null;
+  // Every page of the list, each of the same version: the first answer's.
+  let version = null, after = "";
+  const files = [];
+  for (let pages = 0; pages < 50; pages++) {
+    let listed;
+    try { listed = JSON.parse(run(["call", "list_files", "-"], { input: JSON.stringify({ space_id: space, limit: 200, ...(version ? { version } : {}), ...(after ? { after } : {}) }), timeout: t })); } catch { return null; }
+    const v = listed && listed.version && listed.version.id;
+    if (!v || (version && v !== version)) return null;
+    version = v;
+    files.push(...((listed.files || []).map((f) => f.path).filter(Boolean)));
+    after = (listed.page && listed.page.next) || "";
+    if (!after) break;
+  }
+  if (!version || after || !files.length || files.some((f) => !within(`work/${f}`))) return null;
+  const read = [], kept = [], missing = [];
+  for (const f of files) {
+    const got = fileOf(f, version);
+    if (got.bytes) { mkdir(path.dirname(`work/${f}`)); fs.writeFileSync(`work/${f}`, got.bytes); read.push(f); }
+    else if (got.big && fs.existsSync(`work/${f}`)) kept.push(f);
+    else if (got.big) missing.push(f);
+    else { console.error(`read: ${f} couldn't be read from version ${version}: ${got.why}`); process.exit(1); }
+  }
+  // What a save must carry (each file over 1 MB the space holds) and what it builds on (this version).
+  write("draw/assets.required", [...kept, ...missing].map((f) => `${f}\n`).join(""));
+  write("draw/base", `${version}\n`);
+  write("draw/assets.saved", assetList());
+  const out = [`read version ${version} file by file (the space is too big to read whole): ${read.length} read${kept.length ? `; kept as they are here, each over the 1 MB a read gives: ${kept.join(", ")}` : ""}`];
+  if (missing.length) out.push(`missing here: ${missing.join(", ")}: each is over the 1 MB a read gives and isn't in this folder, so a save would take ${missing.length === 1 ? "it" : "them"} out of the space; saves are refused here (the folder that made ${missing.length === 1 ? "it" : "them"} has ${missing.length === 1 ? "it" : "them"})`);
+  return out.join("\n") + "\n";
+}
+// A whole read: every file the space holds is here now.
+const readWhole = () => { remove("draw/assets.required"); remove("draw/base"); write("draw/assets.saved", assetList()); };
+const EMPTY_PICTURE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+function held(html) {
+  const saved = new Set((read("draw/assets.saved") || "").split("\n").filter(Boolean)), now = new Set(assetList().split("\n").filter(Boolean));
+  return html.replace(/\bsrc="assets\/([^"\/]+)"/g, (all, name) => {
+    const line = [...now].find((l) => l.slice(0, l.lastIndexOf(" ")) === name);
+    return !line || !saved.has(line) ? `src="${EMPTY_PICTURE}" data-ss-held="assets/${name}"` : all;
+  });
+}
 // The page goes through stdin, as JSON to the push_live tool: no argument limit (Linux refuses one over 128 KB).
 // So does an empty status, which takes the work card down: the CLI's --status wants words.
 function push(flag, value) {
@@ -343,7 +436,7 @@ function push(flag, value) {
   if (!t) { log(`${html ? "page" : "status"} not pushed: ${lost}`); return false; }
   try {
     run(json ? ["call", "push_live", "-"] : ["live", "push", "--space", space, flag, value],
-      { input: json ? JSON.stringify(html ? { space, html: value } : { space, status: "" }) : "", stdio: ["pipe", "ignore", "pipe"], timeout: t });
+      { input: json ? JSON.stringify(html ? { space, html: held(value) } : { space, status: "" }) : "", stdio: ["pipe", "ignore", "pipe"], timeout: t });
     log(what);
     if (!html) card(value ? "up" : "down");
     return true;
@@ -369,14 +462,31 @@ function push(flag, value) {
 // A save that ends any other way without a word says how it ended.
 const SAVE_MS = Number(process.env.FOLD_SAVE_MS) || 60000; // a test's shorter limit; 60 s otherwise
 const REFUSED = /Nothing was (?:published|deployed)[^.]*\./;
+// A save that lands carries every image in work/assets/ as it was when the save started. A save without an image
+// the space holds takes it out of the space, so while one a read couldn't bring (draw/assets.required) isn't here, none is made.
 function deploy(message) {
+  const missing = (read("draw/assets.required") || "").split("\n").filter(Boolean).filter((f) => !(within(`work/${f}`) && fs.existsSync(`work/${f}`)));
+  if (missing.length) return { ok: false, lines: [`✗ the space holds ${missing.length === 1 ? "a file" : "files"} this folder lacks (${missing.join(", ")}), over the 1 MB a read gives: a save without ${missing.length === 1 ? "it" : "them"} would take ${missing.length === 1 ? "it" : "them"} out of the space. Nothing was published. Work in the folder that made ${missing.length === 1 ? "it" : "them"}, or ask the person before dropping ${missing.length === 1 ? "it" : "them"}.`] };
+  // An image the page uses that isn't here: the save would take it out of the space (or never put it there).
+  let text = pagesText();
+  for (let last = null; last !== text; ) { last = text; text = text.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, ""); } // until none is left
+  const uses = text.matchAll(/(?:\b(?:src|href|poster)\s*=\s*["']?|url\(\s*["']?)(assets\/[A-Za-z0-9._-]+)/g);
+  const gone = [...new Set([...uses].map((m) => m[1]))].filter((f) => !(within(`work/${f}`) && fs.existsSync(`work/${f}`)));
+  if (gone.length) return { ok: false, lines: [`the page uses ${gone.join(", ")}, not in work/assets/: add ${gone.length === 1 ? "it" : "each"} with fold.js image, or take out what uses ${gone.length === 1 ? "it" : "them"}, then save again`] };
+  const sent = assetList(), r = deployOnce(message);
+  if (r.ok) { write("draw/assets.saved", sent); remove("draw/base"); }
+  return r;
+}
+function deployOnce(message) {
   if (!work()) return { ok: false, lines: ["work/ holds a link"] };
   const before = history(1);
   const t = allowed(SAVE_MS);
   if (!t) return { ok: false, lines: [`not called: ${lost}`] };
   let page = null;
   try { page = fs.readFileSync("work/index.html"); } catch {}
-  const r = spawnSync(cli[0], [...cli.slice(1), "deploy", "work", "--space", space, "-m", message, ...MADE_WITH], { encoding: "utf8", timeout: t, killSignal: "SIGKILL" });
+  // After a read file by file, the CLI doesn't know the version work/ came from: the read names it.
+  const base = (read("draw/base") || "").trim(), on = /^[0-9a-f]{6,64}$/.test(base) ? ["--base", base] : [];
+  const r = spawnSync(cli[0], [...cli.slice(1), "deploy", "work", "--space", space, "-m", message, ...on, ...MADE_WITH], { encoding: "utf8", timeout: t, killSignal: "SIGKILL" });
   const said = `${r.stdout || ""}\n${r.stderr || ""}`.split("\n").map((l) => l.trim()).filter(Boolean).filter((l) => !/^spacesheep /.test(l));
   if (r.error && r.error.code === "ETIMEDOUT") {
     const s = `${Math.round(t / 1000)} s`, v = landed(message, before, page);
@@ -658,8 +768,9 @@ if (cmd === "start") {
     if (!keep(space)) return fail("", 2);
     const status = runAsync(["live", "push", "--space", space, "--status", first]);
     const r = await (reading || runAsync(["read", space, "-o", "work"]));
-    if (r.e) { console.error(`start: read ${link} refused: ${tail(r)}`); process.exit(1); }
-    process.stdout.write(r.out);
+    const pages = r.e ? readPages(`${r.out}\n${r.err}`) : null;
+    if (r.e && pages === null) { console.error(`start: read ${link} refused: ${tail(r)}`); process.exit(1); }
+    if (r.e) process.stdout.write(pages); else { process.stdout.write(r.out); readWhole(); }
     ours(read("work/index.html") || "");
     const aside = retire();
     if (aside) console.log(aside);
@@ -694,7 +805,12 @@ if (cmd === "read") {
   const words = (plain("status", argv[1]) || "Reading your design").slice(0, 200);
   console.log(push("--status", words) ? `status: ${words}` : "status not pushed (draw/fold.log); reading all the same");
   if (!work()) process.exit(2);
-  process.stdout.write(run(["read", space, "-o", "work"]));
+  try { process.stdout.write(run(["read", space, "-o", "work"])); readWhole(); }
+  catch (e) {
+    const pages = readPages(`${e.stdout || ""}\n${e.stderr || ""}`);
+    if (pages === null) { console.error(`read: refused: ${why(e)}`); process.exit(1); }
+    process.stdout.write(pages);
+  }
   ours(read("work/index.html") || "");
   const aside = retire();
   if (aside) console.log(aside);
@@ -1096,10 +1212,9 @@ function pngBad(buf) {
   for (let y = 0; y < h; y++) if (raw[y * row] > 4) return "a PNG with an unknown row filter";
   return null;
 }
-// A phone picture is one strip, often 6,000 px tall, which shrinks to a sliver when viewed whole: cut it into
-// columns at most 1,400 px tall, side by side, so it reads near full size. 8-bit RGB or RGBA PNGs only.
-function columns(file, tall = 1400, gap = 24) {
-  const zlib = require("zlib"), buf = fs.readFileSync(file), idat = [];
+// A PNG's pixels: 8-bit RGB or RGBA, not interlaced (the form pngBad takes). { w, h, bpp, px } with rows unfiltered.
+function pngPixels(buf) {
+  const idat = [];
   let w = 0, h = 0, type = -1, pos = 8;
   while (pos + 8 <= buf.length) {
     const len = buf.readUInt32BE(pos), kind = buf.toString("latin1", pos + 4, pos + 8), data = buf.subarray(pos + 8, pos + 8 + len);
@@ -1109,8 +1224,7 @@ function columns(file, tall = 1400, gap = 24) {
     pos += 12 + len;
   }
   const bpp = { 2: 3, 6: 4 }[type];
-  if (!bpp || h <= tall) return;
-  const raw = zlib.inflateSync(Buffer.concat(idat)), row = w * bpp, px = Buffer.alloc(h * row);
+  const raw = require("zlib").inflateSync(Buffer.concat(idat)), row = w * bpp, px = Buffer.alloc(h * row);
   for (let y = 0; y < h; y++) {
     const f = raw[y * (row + 1)], src = raw.subarray(y * (row + 1) + 1), at = y * row;
     for (let x = 0; x < row; x++) {
@@ -1119,6 +1233,103 @@ function columns(file, tall = 1400, gap = 24) {
       px[at + x] = src[x] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f];
     }
   }
+  return { w, h, bpp, px };
+}
+// RGB pixels at most `max` px on the long side, averaged down (box filter), any alpha laid on white.
+function shrunk({ w, h, bpp, px }, max) {
+  const k = Math.min(1, max / Math.max(w, h)), W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)), out = Buffer.alloc(W * H * 3);
+  for (let Y = 0; Y < H; Y++) {
+    const y0 = Math.floor(Y * h / H), y1 = Math.max(y0 + 1, Math.floor((Y + 1) * h / H));
+    for (let X = 0; X < W; X++) {
+      const x0 = Math.floor(X * w / W), x1 = Math.max(x0 + 1, Math.floor((X + 1) * w / W));
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const i = (y * w + x) * bpp, a = bpp === 4 ? px[i + 3] / 255 : 1;
+        r += px[i] * a + 255 * (1 - a); g += px[i + 1] * a + 255 * (1 - a); b += px[i + 2] * a + 255 * (1 - a); n++;
+      }
+      const o = (Y * W + X) * 3;
+      out[o] = Math.round(r / n); out[o + 1] = Math.round(g / n); out[o + 2] = Math.round(b / n);
+    }
+  }
+  return { w: W, h: H, rgb: out };
+}
+// A baseline JPEG (4:2:0, the standard Huffman tables) of RGB pixels, at a quality from 1 to 100.
+function jpeg({ w, h, rgb }, quality) {
+  const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
+  const LQ = [16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99];
+  const CQ = [17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99, ...Array(32).fill(99)];
+  const s = quality < 50 ? 5000 / quality : 200 - quality * 2;
+  const q = (t) => t.map((v) => Math.min(255, Math.max(1, Math.floor((v * s + 50) / 100))));
+  const lq = q(LQ), cq = q(CQ);
+  const H = (bits, vals) => ({ bits, vals });
+  const DCL = H([0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  const DCC = H([0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  const ACL = H([0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d], Buffer.from("01020300041105122131410613516107227114328191a1082342b1c11552d1f02433627282090a161718191a25262728292a3435363738393a434445464748494a535455565758595a636465666768696a737475767778797a838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae1e2e3e4e5e6e7e8e9eaf1f2f3f4f5f6f7f8f9fa", "hex"));
+  const ACC = H([0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77], Buffer.from("000102031104052131061241510761711322328108144291a1b1c109233352f0156272d10a162434e125f11718191a262728292a35363738393a434445464748494a535455565758595a636465666768696a737475767778797a82838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae2e3e4e5e6e7e8e9eaf2f3f4f5f6f7f8f9fa", "hex"));
+  const codes = (t) => { const c = {}; let code = 0, k = 0; for (let len = 1; len <= 16; len++) { for (let i = 0; i < t.bits[len - 1]; i++) c[t.vals[k++]] = [code++, len]; code <<= 1; } return c; };
+  const dcl = codes(DCL), dcc = codes(DCC), acl = codes(ACL), acc = codes(ACC);
+  const out = [];
+  let acc32 = 0, nbits = 0;
+  const put = (code, len) => { for (let i = len - 1; i >= 0; i--) { acc32 = (acc32 << 1) | ((code >> i) & 1); if (++nbits === 8) { out.push(acc32); if (acc32 === 0xff) out.push(0); acc32 = 0; nbits = 0; } } };
+  const COS = []; for (let x = 0; x < 8; x++) for (let u = 0; u < 8; u++) COS[x * 8 + u] = Math.cos((2 * x + 1) * u * Math.PI / 16) * (u ? 0.5 : 0.5 * Math.SQRT1_2);
+  const tmp = new Float64Array(64), co = new Float64Array(64);
+  // One 8 × 8 block: the 2-D DCT (rows, then columns), quantized, then coded against the last DC.
+  function block(b, qt, dc, ac, prev) {
+    for (let y = 0; y < 8; y++) for (let u = 0; u < 8; u++) { let t = 0; for (let x = 0; x < 8; x++) t += b[y * 8 + x] * COS[x * 8 + u]; tmp[y * 8 + u] = t; }
+    for (let u = 0; u < 8; u++) for (let v = 0; v < 8; v++) { let t = 0; for (let y = 0; y < 8; y++) t += tmp[y * 8 + u] * COS[y * 8 + v]; co[v * 8 + u] = t; }
+    const z = new Int32Array(64);
+    for (let i = 0; i < 64; i++) z[i] = Math.round(co[ZZ[i]] / qt[ZZ[i]]);
+    const bitsOf = (v) => { let a = Math.abs(v), n = 0; while (a) { n++; a >>= 1; } return n; };
+    const val = (v, n) => (v >= 0 ? v : v + (1 << n) - 1);
+    const d = z[0] - prev, dn = bitsOf(d);
+    put(...dc[dn]); if (dn) put(val(d, dn), dn);
+    let run = 0;
+    for (let i = 1; i < 64; i++) {
+      if (!z[i]) { run++; continue; }
+      while (run > 15) { put(...ac[0xf0]); run -= 16; }
+      const n = bitsOf(z[i]);
+      put(...ac[(run << 4) | n]); put(val(z[i], n), n); run = 0;
+    }
+    if (run) put(...ac[0]);
+    return z[0];
+  }
+  const at = (x, y) => (Math.min(y, h - 1) * w + Math.min(x, w - 1)) * 3;
+  const Yb = new Float64Array(64), Cb = new Float64Array(64), Cr = new Float64Array(64);
+  let py = 0, pb = 0, pr = 0;
+  for (let my = 0; my < h; my += 16) for (let mx = 0; mx < w; mx += 16) {
+    for (const [ox, oy] of [[0, 0], [8, 0], [0, 8], [8, 8]]) {
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const i = at(mx + ox + x, my + oy + y); Yb[y * 8 + x] = 0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2] - 128; }
+      py = block(Yb, lq, dcl, acl, py);
+    }
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      let cb = 0, cr = 0;
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = at(mx + x * 2 + dx, my + y * 2 + dy), r = rgb[i], g = rgb[i + 1], b = rgb[i + 2]; cb += -0.168736 * r - 0.331264 * g + 0.5 * b; cr += 0.5 * r - 0.418688 * g - 0.081312 * b; }
+      Cb[y * 8 + x] = cb / 4; Cr[y * 8 + x] = cr / 4;
+    }
+    pb = block(Cb, cq, dcc, acc, pb);
+    pr = block(Cr, cq, dcc, acc, pr);
+  }
+  if (nbits) put((1 << (8 - nbits)) - 1, 8 - nbits);
+  const seg = (m, data) => Buffer.concat([Buffer.from([0xff, m, (data.length + 2) >> 8, (data.length + 2) & 255]), Buffer.from(data)]);
+  const dht = (cls, t) => [cls, ...t.bits, ...t.vals];
+  return Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    seg(0xe0, [0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0]),
+    seg(0xdb, [0, ...ZZ.map((i) => lq[i]), 1, ...ZZ.map((i) => cq[i])]),
+    seg(0xc0, [8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]),
+    seg(0xc4, [...dht(0x00, DCL), ...dht(0x10, ACL), ...dht(0x01, DCC), ...dht(0x11, ACC)]),
+    seg(0xda, [3, 1, 0x00, 2, 0x11, 3, 0x11, 0, 63, 0]),
+    Buffer.from(out),
+    Buffer.from([0xff, 0xd9]),
+  ]);
+}
+// A phone picture is one strip, often 6,000 px tall, which shrinks to a sliver when viewed whole: cut it into
+// columns at most 1,400 px tall, side by side, so it reads near full size. 8-bit RGB or RGBA PNGs only.
+function columns(file, tall = 1400, gap = 24) {
+  const buf = fs.readFileSync(file);
+  if (pngBad(buf)) return;
+  const { w, h, bpp, px } = pngPixels(buf), row = w * bpp, type = bpp === 4 ? 6 : 2;
+  if (h <= tall) return;
   const n = Math.ceil(h / tall), W = n * w + (n - 1) * gap, line = W * bpp + 1, out = Buffer.alloc(tall * line, 0xdd);
   for (let y = 0; y < tall; y++) {
     out[y * line] = 0;
@@ -1126,7 +1337,43 @@ function columns(file, tall = 1400, gap = 24) {
   }
   const chunk =(kind, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(kind, 4, "latin1"); data.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
   const head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(tall, 4); head[8] = 8; head[9] = type;
-  fs.writeFileSync(file, Buffer.concat([buf.subarray(0, 8), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(out)), chunk("IEND", Buffer.alloc(0))]));
+  fs.writeFileSync(file, Buffer.concat([buf.subarray(0, 8), chunk("IHDR", head), chunk("IDAT", require("zlib").deflateSync(out)), chunk("IEND", Buffer.alloc(0))]));
+}
+// An image an image tool made, into work/assets/ as a JPEG small enough for a save to carry and a read to bring
+// back (the store answers a read with files under 1 MB each): a PNG is shrunk and made a JPEG here, with no
+// other program; a JPEG or WebP is taken as it is, if it is small enough already.
+if (cmd === "image") {
+  const slug = argv[1], from = argv[2] && path.resolve(CALLED_FROM, argv[2]);
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug || "") || !from) { console.error("image: give the direction's slug and the image's file: image night-watch /path/to/image.png"); process.exit(2); }
+  let st, buf;
+  try { st = fs.lstatSync(from); } catch { console.error(`image: no file ${from}`); process.exit(2); }
+  if (!st.isFile()) { console.error(`image: ${from} is not a file (a link or a folder)`); process.exit(2); }
+  if (st.size > 40 << 20) { console.error(`image: ${from} is ${Math.round(st.size / 1048576)} MB: an image from an image tool is under 40 MB`); process.exit(2); }
+  buf = fs.readFileSync(from);
+  const LIMIT = 400 * 1024;
+  const kind = buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? "png" : buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff ? "jpg" : buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP" ? "webp" : null;
+  if (!kind) { console.error(`image: ${from} is not a PNG, JPEG or WebP`); process.exit(2); }
+  let out = buf, ext = kind, size = "";
+  if (kind === "png") {
+    const bad = pngBad(buf);
+    if (bad) { console.error(`image: ${from} is ${bad}`); process.exit(2); }
+    const p = pngPixels(buf);
+    for (const [max, q] of [[1600, 80], [1600, 70], [1280, 70], [1024, 65]]) {
+      const s = shrunk(p, max);
+      out = jpeg(s, q); ext = "jpg"; size = ` ${s.w} × ${s.h}`;
+      if (out.length <= LIMIT) break;
+    }
+  }
+  if (out.length > LIMIT) { console.error(`image: ${from} is ${Math.round(out.length / 1024)} KB as a ${ext.toUpperCase()}, over ${LIMIT / 1024} KB: ask the image tool for a PNG, which this makes smaller`); process.exit(2); }
+  mkdir("work/assets");
+  let n = 1;
+  while (["jpg", "webp", "png"].some((e) => here(`work/assets/${slug}-${n}.${e}`))) n++;
+  const name = `${slug}-${n}.${ext}`;
+  if (!within(`work/assets/${name}`)) { refuse(`work/assets/${name}`); process.exit(2); }
+  fs.writeFileSync(`work/assets/${name}`, out);
+  const dims = kind === "png" ? size.trim().split(" × ") : null;
+  console.log(`image: work/assets/${name}${size} (${Math.round(out.length / 1024)} KB)\nin a part: <img src="assets/${name}" alt="<what it shows>"${dims ? ` width="${dims[0]}" height="${dims[1]}"` : ""}> with <span class="k-sample">Generated photograph</span> (or illustration) beside it\nit shows on the page once a save carries it: the frame's save, or the next`);
+  process.exit(0);
 }
 if (cmd === "save" && !bg) {
   if (!argv[1]) { console.error('save: give a message, e.g. save "Three directions" "All three are up"'); process.exit(2); }
@@ -1159,22 +1406,22 @@ if (cmd === "save") {
       if (p === null || areaed(p) === p) continue;
       if (f === "work/index.html" ? rework(kitted(p) || areaed(p)) : swap(f, kitted(p) || areaed(p))) say(`${f}: its directions are now in the canvas area, in place of the whole-page canvas meta`);
     }
-    const sent = read("work/index.html") || "";
+    const sent = read("work/index.html") || "", shown = held(sent);
     const d = deploy(argv[1]);
     if (!d.ok) return end(unsaved(d));
     card("down");
     say(`saved: ${d.lines.filter((l) => /Updated|Created|Merged|⇄|^Saved as version/.test(l)).join(" ") || "ok"}`);
     // Every push must happen, or the save didn't do what it says: it ends "incomplete", never "done".
     // The status first: a deploy takes the page's work card down as done, so mid-run it goes straight back up.
-    // The page goes again only if it changed during the upload (a writer's push): the same page again would
-    // only mark the saved version live.
+    // The page goes again only if it changed during the upload (a writer's push), or the save carried an image a
+    // push held back: the same page again would only mark the saved version live.
     let missed = 0;
     const one = drawnInOneGo(read("work/index.html"));
     if (one) say("no part's status reached the person: the directions were drawn in work/index.html, not as parts (SKILL.md, order of work, steps 2 to 4), so this status names them");
     const status = one ? `${one}${argv[2] ? `. ${argv[2]}` : ""}`.slice(0, 200) : argv[2];
     if (status) say(push("--status", status) ? `status: ${status}` : (missed++, "status push didn't happen (draw/fold.log)"));
     const now = read("work/index.html") || "";
-    if (now !== sent) say(push("--html", now) ? "pushed the page again: it changed during the save" : (missed++, "page push didn't happen (draw/fold.log)"));
+    if (now !== sent || held(now) !== shown) say(push("--html", now) ? `pushed the page again: ${now !== sent ? "it changed during the save" : "its images are saved now"}` : (missed++, "page push didn't happen (draw/fold.log)"));
     if (lost) return end(`save stopped: ${lost}`);
     if (missed) return end(`save incomplete: saved, but ${missed === 1 ? "a push" : `${missed} pushes`} didn't happen`);
     if (argv[3] !== "pictures") return end("save done");

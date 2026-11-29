@@ -2,6 +2,15 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.31
+
+- Images made for the brief. With an image tool (Codex's image generation today), the lead asks it for each direction's lead image in the frame's message, in that direction's own art direction (references/directions.md, "Images"), and `fold.js image <slug> <file>` puts each in `work/assets/<slug>-<n>.jpg`. A PNG becomes a JPEG at most 1600 px on its long side and under 400 KB, in plain Node with no other program. The frame's save waits for them, so the first version carries them; each helper's prompt names its image, which leads its top with a "Generated photograph" Sample mark. Without an image tool, nothing changes. Never a likeness of a real person, nor of a real place or product the person named.
+- A live push sends the page alone, so an image no save has carried yet is pushed as an empty image holding its place (`data-ss-held`), never a broken one; the save that carries it pushes the page again.
+- A space too big to read whole (images over the store's limits) no longer stops `fold.js read` or `start <link>`: every file is read from one version, the newest when the read starts, page by page of its file list, by its path (an image's bytes too), and the next save builds on that version (`--base`). A file over the 1 MB a read gives is kept if the folder has it; one it lacks is named. Either way a save refuses while it isn't in the folder, since a save without it would take it out of the space.
+- A save fails, before anything is sent, while the page uses an image (`src`, `href`, `poster` or `url()`) that isn't in `work/assets/`: a save without it would take it out of the space, or never put it there. Once nothing uses an image, a save may drop it.
+- How to make images moved to references/directions.md ("Images"), and a direction's phone and tablet views, word for word, to a new references/views.md, so SKILL.md stays under the 40,000 characters a version may hold. SKILL.md keeps one line pointing at each.
+- check.js: an `<img>` from another host, one whose file isn't in `work/assets/`, one with no alt, a direction whose made image has no Generated mark, and a file over 1 MB in `work/assets/` are each a failure. So is a heading said twice in one direction (a band's heading repeated as the closing one); the same heading in two directions is fine.
+
 ## v1.2.30
 
 - fold.js names the skill on every deploy (`--skill @spacesheep/design`): the new space at start, each save and a copy. A Design space then counts as made with Design on the skill's page. A CLI or server without the field publishes as before; spacesheep 1.39.0 is the first CLI that sends it.
