@@ -95,6 +95,11 @@ if (a[0] === "spaces" && a[1] === "get") {
   if (process.env.FAKE_SLOW_GET) setTimeout(done, 1500); else done();
   return;
 }
+// FAKE_TOO_BIG: the space holds index.html and two images, too much to read at once; a page is read by its path.
+if (a[0] === "read" && process.env.FAKE_TOO_BIG) {
+  if (a[2] === "-o") { console.error("  ✗ " + JSON.stringify({ truncated: true, message: "3 files, 9.1 MB total — too much to return at once.", files: [{ path: "assets/lift-1.jpg", size: 2048, sha: "a" }, { path: "assets/lift-2.jpg", size: 4096, sha: "b" }, { path: "index.html", size: 900, sha: "c" }] }, null, 2)); process.exit(1); }
+  fs.mkdirSync("work", { recursive: true }); fs.writeFileSync(path.join("work", a[2]), fs.readFileSync(process.env.FAKE_PAGE)); console.error("  ↓ " + a[2]); process.exit(0);
+}
 if (a[0] === "read") { fs.mkdirSync("work", { recursive: true }); fs.writeFileSync("work/index.html", fs.readFileSync(process.env.FAKE_PAGE)); console.log("↓ index.html"); process.exit(0); }
 process.exit(0);
 `;
@@ -1219,4 +1224,89 @@ test("an older page's round lines and views go in the area with its directions, 
   assert.equal(fold(["kit"]).status, 0);
   assert.equal(fs.readFileSync(page, "utf8"), before, "kit again changes nothing");
   assert.equal((before.match(/\n<div data-ss-canvas-area>\n/g) || []).length, 1);
+});
+
+// An image an image tool made: an 8-bit RGB PNG of w x h with every pixel different, as a photo is.
+function photoPng(w, h) {
+  const zlib = require("zlib");
+  const chunk = (k, d) => { const l = Buffer.alloc(4), c = Buffer.alloc(4), kd = Buffer.concat([Buffer.from(k, "latin1"), d]); l.writeUInt32BE(d.length); c.writeUInt32BE(zlib.crc32(kd) >>> 0); return Buffer.concat([l, kd, c]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  const raw = Buffer.alloc(h * (w * 3 + 1));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w * 3; x++) raw[y * (w * 3 + 1) + 1 + x] = (x * 7 + y * 13 + ((x * y) % 17)) & 255;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+test("image makes a PNG a JPEG in work/assets/, named for its direction, and prints the <img> to use", () => {
+  const { root, folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Bikes"]).status, 0);
+  fs.writeFileSync(path.join(root, "photo.png"), photoPng(2000, 1000));
+  const r = fold(["image", "lift", path.join(root, "photo.png")]);
+  assert.equal(r.status, 0, r.stderr);
+  const jpg = fs.readFileSync(path.join(folder, "work", "assets", "lift-1.jpg"));
+  assert.deepEqual([...jpg.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+  assert.ok(jpg.length < 400 * 1024, `${jpg.length} bytes`);
+  // At most 1600 px on its long side: the frame's height and width are in its SOF0 segment.
+  const sof = jpg.indexOf(Buffer.from([0xff, 0xc0]));
+  const [w, h] = [jpg.readUInt16BE(sof + 7), jpg.readUInt16BE(sof + 5)];
+  assert.ok(w <= 1600 && w === h * 2, `${w} x ${h}`);
+  assert.ok(r.stdout.includes(`<img src="assets/lift-1.jpg" alt="<what it shows>" width="${w}" height="${h}">`), r.stdout);
+  assert.match(r.stdout, /Generated photograph/);
+  // The next is -2; a JPEG small enough is taken as it is; a relative path starts where fold.js was called.
+  fs.writeFileSync(path.join(root, "small.jpg"), jpg);
+  const again = spawnSync(process.execPath, [FOLD, "-C", folder, "image", "lift", "small.jpg"], { cwd: root, env: { ...process.env, PATH: `${path.join(root, "bin")}${path.delimiter}${process.env.PATH}`, FAKE_DIR: root }, encoding: "utf8" });
+  assert.equal(again.status, 0, again.stderr);
+  assert.deepEqual(fs.readFileSync(path.join(folder, "work", "assets", "lift-2.jpg")), jpg);
+  // Anything that isn't an image, or a slug that isn't one, is refused and nothing is written.
+  fs.writeFileSync(path.join(root, "notes.png"), "not an image");
+  assert.equal(fold(["image", "lift", path.join(root, "notes.png")]).status, 2);
+  assert.equal(fold(["image", "../up", path.join(root, "photo.png")]).status, 2);
+  assert.deepEqual(fs.readdirSync(path.join(folder, "work", "assets")).sort(), ["lift-1.jpg", "lift-2.jpg"]);
+});
+
+test("a push holds an image back until a save has carried it, then sends it", () => {
+  const { root, folder, fold, sent } = setup();
+  assert.equal(fold(["start", "--new", "Bikes"]).status, 0);
+  fs.writeFileSync(path.join(root, "photo.png"), photoPng(60, 40));
+  assert.equal(fold(["image", "lift", path.join(root, "photo.png")]).status, 0);
+  const page = '<!DOCTYPE html><title>Bikes</title><section class="direction" data-ss-id="direction-lift"><img src="assets/lift-1.jpg" alt="A bike"><img src="assets/lift-2.jpg" alt="Not made yet"></section>';
+  fs.writeFileSync(path.join(folder, "work", "index.html"), page);
+  assert.equal(fold(["push"]).status, 0);
+  const before = sent().filter((s) => s.html).pop().html;
+  assert.doesNotMatch(before, /src="assets\//);
+  assert.match(before, /src="data:image\/gif;base64,[^"]+" data-ss-held="assets\/lift-1\.jpg" alt="A bike"/);
+  assert.match(before, /data-ss-held="assets\/lift-2\.jpg"/);
+  assert.equal(fold(["save", "Frame", "Drawing"]).status, 0);
+  const w = fold(["wait"]);
+  assert.equal(w.status, 0, w.stdout + w.stderr);
+  const after = sent().filter((s) => s.html).pop().html;
+  assert.match(after, /<img src="assets\/lift-1\.jpg" alt="A bike">/);
+  assert.match(after, /data-ss-held="assets\/lift-2\.jpg"/, "an image no save carried is still held");
+  // The saved page itself is never changed: only what a push shows.
+  assert.equal(fs.readFileSync(path.join(root, "deployed.html"), "utf8"), page);
+});
+
+test("a space too big to read whole: read takes its pages one by one, keeps the images here, and a save refuses while one is missing", () => {
+  const { root, folder, fold, calls } = setup();
+  const page = path.join(root, "page.html");
+  fs.writeFileSync(page, '<!DOCTYPE html><title>Bikes</title><section class="direction" data-ss-id="direction-lift"><img src="assets/lift-1.jpg" alt="A bike"></section>');
+  assert.equal(fold(["start", "--new", "Bikes"]).status, 0);
+  fs.mkdirSync(path.join(folder, "work", "assets"));
+  fs.writeFileSync(path.join(folder, "work", "assets", "lift-1.jpg"), Buffer.alloc(2048));
+  fs.writeFileSync(path.join(folder, "work", "assets", "lift-2.jpg"), Buffer.alloc(4096));
+  const env = { FAKE_TOO_BIG: "1", FAKE_PAGE: page };
+  const r = fold(["read", "Reading"], env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /read the pages one by one: the space is too big to read whole; kept 2 files already in work\//);
+  assert.ok(calls().some((c) => c[0] === "read" && c[2] === "index.html"), "index.html read by its path");
+  assert.equal(fs.readFileSync(path.join(folder, "work", "index.html"), "utf8"), fs.readFileSync(page, "utf8"));
+  assert.equal(fs.readFileSync(path.join(folder, "draw", "assets.saved"), "utf8"), "lift-1.jpg 2048\nlift-2.jpg 4096\n");
+  // One image gone from this folder: named, and the save refuses rather than take it out of the space.
+  fs.rmSync(path.join(folder, "work", "assets", "lift-2.jpg"));
+  const r2 = fold(["read", "Reading"], env);
+  assert.match(r2.stdout, /missing here: assets\/lift-2\.jpg/);
+  assert.equal(fold(["save", "Bolder", "Saving"]).status, 0);
+  const w = fold(["wait"]);
+  assert.notEqual(w.status, 0);
+  assert.match(w.stdout, /save refused: the space holds an image this folder lacks \(assets\/lift-2\.jpg\)/);
+  assert.ok(!calls().some((c) => c[0] === "deploy" && !c.includes("--json")), "no save reached the CLI");
 });

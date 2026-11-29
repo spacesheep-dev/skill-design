@@ -2,6 +2,13 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.31
+
+- Images made for the brief. With an image tool (Codex's image generation today), the lead asks it for each direction's lead image in the frame's message, in that direction's own art direction (references/directions.md, "Images"), and `fold.js image <slug> <file>` puts each in `work/assets/<slug>-<n>.jpg`. A PNG becomes a JPEG at most 1600 px on its long side and under 400 KB, in plain Node with no other program. The frame's save waits for them, so the first version carries them; each helper's prompt names its image, which leads its top with a "Generated photograph" Sample mark. Without an image tool, nothing changes. Never a likeness of a real person, nor of a real place or product the person named.
+- A live push sends the page alone, so an image no save has carried yet is pushed as an empty image holding its place (`data-ss-held`), never a broken one; the save that carries it pushes the page again.
+- A space too big to read whole (images over the store's limits) no longer stops `fold.js read` or `start <link>`: its pages are read one by one and the images already in `work/` are kept. An image the space holds that the folder lacks is named, and saves refuse while it is missing, since a save without it would take it out of the space.
+- check.js: an `<img>` from another host, one whose file isn't in `work/assets/`, one with no alt, a direction whose made image has no Generated mark, and a file over 1 MB in `work/assets/` are each a failure.
+
 ## v1.2.30
 
 - fold.js names the skill on every deploy (`--skill @spacesheep/design`): the new space at start, each save and a copy. A Design space then counts as made with Design on the skill's page. A CLI or server without the field publishes as before; spacesheep 1.39.0 is the first CLI that sends it.

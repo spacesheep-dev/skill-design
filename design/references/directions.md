@@ -14,9 +14,21 @@ A direction is a different answer to "what should this feel like, and what shoul
 | Colour ground | Light ground, colour as accent | Dark or saturated ground, colour as field |
 | Density | A lot of air, few elements | Information-rich, many elements |
 | Shape | Soft: round corners, organic shapes | Hard: square edges, rules and lines |
-| Imagery | Shapes, rules and colour fields drawn in CSS | Type only, no imagery |
+| Imagery | Images made for the brief, with an image tool | Type only, no imagery (shapes, rules and colour fields in CSS between) |
 
 With a brand given, all three directions use the brand's colours, fonts and logo. They differ in layout, lead, density, shape and how the brand's colours are balanced (mostly ground, mostly accent, mostly ink).
+
+## Images
+
+With an image tool (SKILL.md, "The images"), each direction leads with its own image, one or two, never one image shared. Art-direct each as its direction: the same subject, a different photograph.
+
+| Direction's idea | Its image |
+|---|---|
+| Sunlit and editorial | Morning light, the thing whole at rest, warm whites, film grain |
+| Loud and sporty | Low angle, hard midday sun, saturated sky, flash |
+| Quiet and premium | Wide, empty space, muted palette, the thing small in its setting |
+
+Write each prompt from the direction's tokens and line: the subject in plain words, the setting, the light, the lens and framing, its palette named from its colours, the shape (landscape 3:2 for a desktop top, portrait 4:5 for a phone), then "no text, logos or watermark". A kind of thing, never a real one the person named: an e-bike on a palm-lined lane, not their shop's bike or their street.
 
 ## A way to get three
 

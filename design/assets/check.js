@@ -172,6 +172,14 @@ function checkUnit(slug, u) {
       else if (a.href.startsWith("#") && !idsAll.has(a.href.slice(1)) && !ssAll.has(decodeURIComponent(a.href.slice(1)))) fail(slug, where(m.index), `link to ${a.href}, which nothing on the page has as its id`);
     }
     for (const k of ["for", "aria-controls"]) if (a[k] && !a[k].split(/\s+/).every((x) => idsAll.has(x))) fail(slug, where(m.index), `${k}="${a[k]}" names no id on the page`);
+    // Images: a file in the space (work/assets/, from fold.js image), never one from another host.
+    if (name === "img") {
+      const src = a.src || "";
+      if (/^(https?:)?\/\//i.test(src)) fail(slug, where(m.index), `<img src="${src.slice(0, 60)}"> comes from another host: make the image with your image tool and fold.js image, or draw it in CSS`);
+      else if (/^assets\//.test(src) && !(within(`work/${src}`) && fs.existsSync(`work/${src}`))) fail(slug, where(m.index), `<img src="${src}">: work/${src} isn't there; the lead adds the image with fold.js image ${slug.replace(/-phone$|-tablet$/, "")} <file> and use the name it prints`);
+      else if (!src) fail(slug, where(m.index), "an <img> with no src");
+      if (a.alt === undefined) fail(slug, where(m.index), `<img src="${src.slice(0, 40)}"> has no alt: say what it shows (alt="" only for decoration)`);
+    }
     if (a.placeholder) {
       // The source can't see a field's font or what shares its row, so the room is a plain limit: in
       // rounds 8 and 9 the narrowest phone field held 20 characters (a 322 px field in large type held 21).
@@ -407,6 +415,7 @@ for (const d of dirs) {
     const r = drawnRatio(x, y, g, bg === "--brand-ground");
     if (r < 4.5) fail(d.slug, "tokens", `contrast ${r.toFixed(1)}:1 for ${what} (${fg} ${hex(x)} on ${bg} ${hex(y)}): 4.5 needed; change the token in the direction's rule`);
   }
+  if (/<img\b[^>]*\ssrc="assets\//.test(all) && ![...all.matchAll(/class="[^"]*\bk-sample\b[^"]*"[^>]*>([^<]*)/g)].some((x) => /generated/i.test(x[1]))) fail(d.slug, units[units.length - 1].file, `an image made for it has no mark: put <span class="k-sample">Generated photograph</span> (or illustration) beside it`);
   if (samples.length && !d.of && !/\bclass="[^"]*\bk-sample\b/.test(all)) fail(d.slug, units[units.length - 1].file, `no Sample tag: put <span class="k-sample">Sample</span> beside what the brief's sample: lines name`);
   for (const f of nots) if (shown.includes(norm(f))) fail(d.slug, (units.find((u) => norm(u.text.replace(/<[^>]+>/g, " ")).includes(norm(f))) || units[0]).file, `shows "${f}", which the brief says no direction may`);
   const told = new Set();
@@ -565,6 +574,11 @@ if (!only) {
   }
 }
 
+// An image over 1 MB is saved, but a read (every revision) can't bring it back, so the next save fails.
+if (isDir("work/assets")) for (const e of fs.readdirSync("work/assets", { withFileTypes: true })) {
+  const size = e.isFile() ? fs.statSync(`work/assets/${e.name}`).size : 0;
+  if (size > 1 << 20) fail("page", `work/assets/${e.name}`, `${Math.round(size / 1024)} KB: a revision's read can't bring back a file over 1 MB; add the image with fold.js image, which makes it smaller`);
+}
 if (!fails.length) {
   const n = dirs.filter((d) => !d.of).length, v = dirs.length - n;
   console.log(`all pass: ${n} direction${n === 1 ? "" : "s"}${v ? `, ${v} view${v === 1 ? "" : "s"}` : ""}, ${facts.length} facts, ${nots.length} not-lines, ${seen.size} anchors`);

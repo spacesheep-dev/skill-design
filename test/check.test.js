@@ -695,3 +695,29 @@ test("each direction's about block has an intro of 2 or 3 sentences, a spec row 
   const clash = ABOUT_FILLED.replaceAll("second", "first-about");
   assert.match(aboutLines(clash).join("\n"), /^first-about  work\/index\.html  its slug is first's about block's part name: give it another slug$/m);
 });
+
+test("an image comes from work/assets/, has an alt and a Generated mark; one over 1 MB is named", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
+  try {
+    fs.mkdirSync(path.join(folder, "work", "assets"), { recursive: true });
+    fs.mkdirSync(path.join(folder, "draw", "first"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "work", "index.html"), BASE);
+    fs.writeFileSync(path.join(folder, "work", "assets", "first-1.jpg"), Buffer.alloc(2048));
+    const part = (body) => fs.writeFileSync(path.join(folder, "draw", "first", "01.html"), `<!-- status: First: top -->\n${body}\n`);
+    const lines = () => spawnSync(process.execPath, [CHECK, "-C", folder, "first"], { encoding: "utf8" }).stdout.split("\n").filter((l) => /img|image|alt/.test(l));
+    part('<img src="assets/first-1.jpg" alt="A bike under palms" data-ss-id="first-image"><span class="k-sample">Generated photograph</span>');
+    assert.deepEqual(lines(), []);
+    part('<img src="assets/first-1.jpg" alt="A bike"><span class="k-sample">Sample</span>');
+    assert.match(lines().join("\n"), /an image made for it has no mark/);
+    part('<img src="https://example.com/bike.jpg" alt="A bike"><img src="assets/first-9.jpg" alt="x"><img src="assets/first-1.jpg"><span class="k-sample">Generated photograph</span>');
+    const said = lines().join("\n");
+    assert.match(said, /comes from another host/);
+    assert.match(said, /work\/assets\/first-9\.jpg isn't there/);
+    assert.match(said, /has no alt/);
+    fs.writeFileSync(path.join(folder, "work", "assets", "big.png"), Buffer.alloc(1100 * 1024));
+    const all = spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8" }).stdout;
+    assert.match(all, /work\/assets\/big\.png +1100 KB: a revision's read can't bring back a file over 1 MB/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
