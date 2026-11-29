@@ -837,6 +837,7 @@ test("a part that changes the lead's tokens, or names a face the lead's stacks d
     assert.match(said("<style>.t { font: 700 clamp(2rem, 4vw, 3rem)/1 Impact; }</style>").join(""), /a part sets font-family "impact"/);
     assert.match(said("<style>.t { font: 700 calc(1rem + min(2vw, 12px))/1.1 Impact, sans-serif; }</style>").join(""), /a part sets font-family "impact"/);
     assert.deepEqual(said("<style>.t { font: 700 clamp(2rem, 4vw, 3rem)/1 var(--font-display); }</style>"), []);
+    for (const size of ["8cqw", "6vmin", "10dvh", "3lh"]) assert.match(said(`<style>.t { font: 700 ${size}/1 Impact; }</style>`).join(""), /a part sets font-family "impact"/, size);
     assert.match(said(`<style>.t { font: italic 600 2rem/1 "Cal Sans", serif; }</style>`).join(""), /a part sets font-family "cal sans"/);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });

@@ -235,7 +235,7 @@ function checkUnit(slug, u) {
       // a size written as clamp(), min(), max() or calc() is read as one size, so its commas aren't taken for the list's
       let short = v;
       for (let last = null; last !== short; ) { last = short; short = short.replace(/\b(?:clamp|min|max|calc)\(([^()]*)\)/g, "0px"); }
-      const list = d.prop === "font" ? (short.match(/(?:^|\s)(?:[\d.]+(?:px|r?em|%|pt|cqi|vw|vh|ch|ex)|xx?x?-small|xx?x?-large|small|medium|large|smaller|larger)(?:\s*\/\s*\S+)?\s+(.+)$/) || [])[1] || "" : v;
+      const list = d.prop === "font" ? (short.match(/(?:^|\s)(?:[\d.]+(?:[a-z]+|%)|xx?x?-small|xx?x?-large|small|medium|large|smaller|larger)(?:\s*\/\s*\S+)?\s+(.+)$/) || [])[1] || "" : v;
       // faces after the direction's own font token are only its fallback (var(--font-body), Arial, sans-serif passes);
       // another custom property's fallback is a face like any (var(--hero-face, Impact) names Impact)
       let rest = /^\s*var\(\s*--font-(?:display|body)\s*[,)]/.test(list) ? "" : list;
