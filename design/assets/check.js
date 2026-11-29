@@ -232,7 +232,10 @@ function checkUnit(slug, u) {
     if (part && /^--(brand-(ground|ink|surface|on-surface|accent|on-accent|muted)|font-(display|body))$/.test(d.prop)) (partTokens.get(slug) || partTokens.set(slug, []).get(slug)).push({ prop: d.prop, value: d.value, w, file: u.file });
     if (part && (d.prop === "font-family" || d.prop === "font")) {
       // the shorthand's families come after its size (700 32px/1.1 Impact, sans-serif)
-      const list = d.prop === "font" ? (v.match(/(?:^|\s)(?:[\d.]+(?:px|r?em|%|pt|cqi|vw|vh|ch|ex)|xx?x?-small|xx?x?-large|small|medium|large|smaller|larger)(?:\s*\/\s*\S+)?\s+(.+)$/) || [])[1] || "" : v;
+      // a size written as clamp(), min(), max() or calc() is read as one size, so its commas aren't taken for the list's
+      let short = v;
+      for (let last = null; last !== short; ) { last = short; short = short.replace(/\b(?:clamp|min|max|calc)\(([^()]*)\)/g, "0px"); }
+      const list = d.prop === "font" ? (short.match(/(?:^|\s)(?:[\d.]+(?:px|r?em|%|pt|cqi|vw|vh|ch|ex)|xx?x?-small|xx?x?-large|small|medium|large|smaller|larger)(?:\s*\/\s*\S+)?\s+(.+)$/) || [])[1] || "" : v;
       // faces after the direction's own font token are only its fallback (var(--font-body), Arial, sans-serif passes);
       // another custom property's fallback is a face like any (var(--hero-face, Impact) names Impact)
       let rest = /^\s*var\(\s*--font-(?:display|body)\s*[,)]/.test(list) ? "" : list;
