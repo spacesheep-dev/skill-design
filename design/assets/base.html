@@ -1034,7 +1034,7 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
     const cs = getComputedStyle(sec);
     for (const v of ['--font-display', '--font-body']) {
       const f = (cs.getPropertyValue(v).split(',')[0] || '').trim().replace(/^["']|["']$/g, '');
-      if (!f || /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|BlinkMacSystemFont|inherit|initial|var\()/i.test(f) || told.has(f) || has(f)) continue;
+      if (!f || /^(serif|sans-serif|monospace|cursive|fantasy|math|emoji|fangsong|system-ui|ui-[a-z-]+|-apple-system|BlinkMacSystemFont|inherit|initial|unset)$|^var\(/i.test(f) || told.has(f) || has(f)) continue;
       told.add(f);
       new Image().src = `ss-note/font-missing.png?t=${encodeURIComponent(f.slice(0, 60))}&d=${encodeURIComponent((sec.dataset.ssId || '').replace(/^direction-/, ''))}`;
     }
@@ -1051,6 +1051,13 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
       const i = new Image();
       i.src = `ss-fault/${slug}/${kind}/${encodeURIComponent(name(el) + when)}.png?t=${encodeURIComponent(text.replace(/\s+/g, ' ').trim().slice(0, 40))}`;
     };
+    const anyBreak = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+    const words = (text, el) => {
+      const lang = el.closest('[lang]')?.lang || document.documentElement.lang || undefined, out = [];
+      const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(lang, { granularity: 'word' }).segment(text) : [...text.matchAll(/[^\s]+/g)].map((m) => ({ segment: m[0], index: m.index, isWordLike: true }));
+      for (const w of seg) if (w.isWordLike && w.segment.length >= 3 && !anyBreak.test(w.segment) && !/[-\u2010-\u2014/@.]/.test(w.segment)) out.push(w);
+      return out;
+    };
     const measure = (when) => {
       const box = sec.getBoundingClientRect();
       const k = box.width / (sec.offsetWidth || box.width); // a canvas may scale the direction
@@ -1058,14 +1065,16 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
       const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
       for (let n; (n = walk.nextNode()); ) {
         const t = n.textContent.replace(/\s+/g, ' ').trim(), el = n.parentElement;
-        if (t.length < 12 || !el || el.closest(skip) || !shown(el)) continue;
+        if (t.length < 3 || !el || el.closest(skip) || !shown(el)) continue;
         const tops = new Set(lines(n).map((x) => Math.round(x.top / k / 4)));
-        if (tops.size >= 4 && t.length / tops.size < 4) fault('narrow', el, t, when);
-        // broken: a word that starts on one line and ends on the next with no hyphen of its own (Cangg/u)
-        if (tops.size > 1) for (const w of n.textContent.matchAll(/[^\s\-\u2010-\u2014/@.]{3,}/g)) {
-          const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w[0].length);
+        if (t.length >= 12 && tops.size >= 4 && t.length / tops.size < 4) fault('narrow', el, t, when);
+        // broken: a word that starts on one line and ends on the next with no hyphen of its own (Cangg/u), a word
+        // being what the page's language calls one; scripts that break between letters anyway (Chinese, Japanese,
+        // Korean, Thai and their neighbours) are left out
+        if (tops.size > 1) for (const w of words(n.textContent, el)) {
+          const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w.segment.length);
           const ys = new Set([...g.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top / k / 4)));
-          if (ys.size > 1) { fault('broken', el, w[0], when); break; }
+          if (ys.size > 1) { fault('broken', el, w.segment, when); break; }
         }
       }
       const past = (q) => (q.right - box.right) / k > 2 || (box.left - q.left) / k > 2;
