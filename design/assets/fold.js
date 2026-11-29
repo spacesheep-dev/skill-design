@@ -1447,7 +1447,7 @@ if (cmd === "save") {
     // A prototype's flow is pictured in each state the Prototype bar offers: each screen once more for every value
     // of each switch or choice but the one it opens on (<slug>-<token>-<value>-390.png), the page told which by its address.
     const faults = new Map(), notes = new Set();
-    // A page whose check script predates states (no ss-state in it) would picture each as it opens: none is taken.
+    // A page whose check script predates states (it reads no ss-state) would picture each as it opens: none is taken.
     const states = [], STATES = 48;
     let statesLeft = [];
     if (isFlow(directionsOf(saved))) {
@@ -1458,7 +1458,9 @@ if (cmd === "save") {
           for (let k = 0; k < n; k++) if (String(k) !== own) states.push({ d, token: m[1], k });
         }
       }
-      if (states.length && !saved.includes("ss-state")) { notes.add(`states not pictured: this page's check script predates them; fold.js kit brings it, then save with pictures again`); states.length = 0; }
+      // Read by the check script itself (between its marks, which fold.js kit replaces), not merely named on the page.
+      const check = saved.slice(Math.max(0, saved.indexOf("/* check: start */")), saved.indexOf("/* check: end */") + 1 || 0);
+      if (states.length && !(saved.includes("/* check: start */") && /\.get\(\s*["']ss-state["']\s*\)/.test(check))) { notes.add(`states not pictured: this page's check script predates them; fold.js kit brings it, then save with pictures again`); states.length = 0; }
       statesLeft = states.splice(STATES);
     }
     // A page without the starter's script (written whole, or a person's own page) has nothing to measure it.

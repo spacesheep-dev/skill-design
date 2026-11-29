@@ -1376,7 +1376,7 @@ test("a prototype's flow: each phone screen pictured at 390 only, and again in e
   const { folder, fold, calls } = setup();
   assert.equal(fold(["start", "--new", "Booking"]).status, 0);
   const screen = (slug, x) => `<section class="direction" data-ss-frame="phone" data-ss-section data-ss-id="direction-${slug}" data-ss-label="${slug}" data-full="0" data-ss-x="${x}" data-ss-y="0"><p>Dune Rider</p></section>`;
-  fs.writeFileSync(path.join(folder, "work", "index.html"), '<!DOCTYPE html><title>Booking</title><script>/* ss-state */</script><details class="tweaks" open><label>State <input type="range" data-var="--full" data-kind="choice" data-options="Empty|Full" min="0" max="1" step="1"></label></details><div data-ss-canvas-area>'
+  fs.writeFileSync(path.join(folder, "work", "index.html"), '<!DOCTYPE html><title>Booking</title><script>/* check: start */ new URLSearchParams(location.search).get("ss-state"); /* check: end */</script><details class="tweaks" open><label>State <input type="range" data-var="--full" data-kind="choice" data-options="Empty|Full" min="0" max="1" step="1"></label></details><div data-ss-canvas-area>'
     + '<aside class="about no-print" data-about-of="first" data-ss-id="first-about"><!-- part:first-about --><p data-ss-id="first-about-drawing">What First is for and how to try it, once it is drawn.</p><!-- /part:first-about --></aside>'
     + screen("dates", 0) + screen("bike", 470) + "</div>");
   assert.equal(fold(["push"]).status, 0);
@@ -1402,20 +1402,24 @@ test("a flow's state pictures: at most 48, the rest named in the save's last lin
   const shots = () => calls().filter((c) => c[0] === "spaces" && c[1] === "screenshot");
   const save = () => { assert.equal(fold(["save", "Flow", "Checking", "pictures"], { FAKE_SHOT: "1" }).status, 0); return fold(["wait"]); };
   // 3 screens x 8 states x 3 other values = 72: 48 pictured, 24 named.
-  fs.writeFileSync(path.join(folder, "work", "index.html"), page("<script>/* ss-state */</script>", screen("a", 0) + screen("b", 470) + screen("c", 940)));
+  fs.writeFileSync(path.join(folder, "work", "index.html"), page("<script>/* check: start */ new URLSearchParams(location.search).get('ss-state'); /* check: end */</script>", screen("a", 0) + screen("b", 470) + screen("c", 940)));
   let w = save();
   assert.equal(w.status, 0, w.stdout);
   assert.match(w.stdout, /pictures done: 51 pictures, no layout faults; 24 states not pictured, past the 48 a save takes \(.+\): look at them on the page itself/);
   assert.equal(shots().filter((c) => c.join(" ").includes("ss-state")).length, 48);
-  // The same page with a check from before states: the screens alone, and a line saying what brings them.
-  let before = shots().length;
-  fs.writeFileSync(path.join(folder, "work", "index.html"), page("", screen("a", 0) + screen("b", 470) + screen("c", 940)));
-  w = save();
-  assert.match(w.stdout, /states not pictured: this page's check script predates them; fold\.js kit brings it/);
-  assert.equal(shots().length - before, 3);
+  // The same page with a check from before states, ss-state named elsewhere on it: the screens alone, and a line
+  // saying what brings them.
+  for (const old of ["<script>/* check: start */ old(); /* check: end */</script><p>ss-state</p>", "<script>u.get('ss-state')</script>"]) {
+    const before = shots().length;
+    fs.writeFileSync(path.join(folder, "work", "index.html"), page(old, screen("a", 0) + screen("b", 470) + screen("c", 940)));
+    w = save();
+    assert.match(w.stdout, /states not pictured: this page's check script predates them; fold\.js kit brings it/);
+    assert.equal(shots().length - before, 3);
+  }
+  let before;
   // A phone design with a view of it is no flow: no state pictures.
   before = shots().length;
-  fs.writeFileSync(path.join(folder, "work", "index.html"), page("<script>/* ss-state */</script>", screen("a", 0) + screen("a-tablet", 470, ' data-view-of="a"').replace('data-ss-frame="phone"', 'data-ss-frame="tablet"')));
+  fs.writeFileSync(path.join(folder, "work", "index.html"), page("<script>/* check: start */ new URLSearchParams(location.search).get('ss-state'); /* check: end */</script>", screen("a", 0) + screen("a-tablet", 470, ' data-view-of="a"').replace('data-ss-frame="phone"', 'data-ss-frame="tablet"')));
   w = save();
   assert.equal(shots().length - before, 2);
   assert.ok(!shots().slice(before).some((c) => c.join(" ").includes("ss-state")));
