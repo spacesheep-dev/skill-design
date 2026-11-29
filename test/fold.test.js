@@ -1452,3 +1452,31 @@ test("a save of the same page as the newest version says which version holds it,
   assert.match(w.stdout, /unchanged: version "Big Day, red 18" already holds this page, so no version "Three directions" was made/);
   assert.doesNotMatch(w.stdout, /saved: ok/);
 });
+
+test("font puts a repo's font file in the page's head as a data URI, once per family, weight and style", () => {
+  const { root, folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Billing"]).status, 0);
+  const woff2 = Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(2000, 9)]);
+  fs.writeFileSync(path.join(root, "CalSans-SemiBold.woff2"), woff2);
+  const r = fold(["font", path.join(root, "CalSans-SemiBold.woff2"), "Cal Sans", "600"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /font: "Cal Sans" 600 \(2 KB woff2\) in the page's head/);
+  const page = () => fs.readFileSync(path.join(folder, "work", "index.html"), "utf8");
+  const rules = () => [...page().matchAll(/@font-face \{ font-family: "Cal Sans"; src: url\(data:font\/woff2;base64,([^)]+)\) format\("woff2"\); font-weight: 600; font-style: normal; font-display: swap; \}/g)];
+  assert.equal(rules().length, 1);
+  assert.deepEqual(Buffer.from(rules()[0][1], "base64"), woff2);
+  assert.ok(page().indexOf('<style data-ss-id="ss-fonts">') < page().indexOf("</head>"));
+  // The same family and weight again replaces it; another weight joins it.
+  assert.equal(fold(["font", path.join(root, "CalSans-SemiBold.woff2"), "Cal Sans", "600"]).status, 0);
+  assert.equal(fold(["font", path.join(root, "CalSans-SemiBold.woff2"), "Cal Sans", "700"]).status, 0);
+  assert.equal(rules().length, 1);
+  assert.equal((page().match(/@font-face/g) || []).length, 2);
+  // Not a font, a family that could break out of its quotes, or a file over 400 KB: refused, nothing written.
+  fs.writeFileSync(path.join(root, "notes.woff2"), "not a font");
+  fs.writeFileSync(path.join(root, "big.woff2"), Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(500 * 1024)]));
+  const before = page();
+  assert.equal(fold(["font", path.join(root, "notes.woff2"), "Cal Sans"]).status, 2);
+  assert.equal(fold(["font", path.join(root, "CalSans-SemiBold.woff2"), 'Cal"; } body { color: red']).status, 2);
+  assert.equal(fold(["font", path.join(root, "big.woff2"), "Cal Sans"]).status, 2);
+  assert.equal(page(), before);
+});

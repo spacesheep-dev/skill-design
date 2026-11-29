@@ -2,9 +2,11 @@
 
 Read this when the design is a screen, page or panel inside a product that already exists: its code is in this folder or one the person names (Spacesheep, their dashboard, their app). The screen must look like the rest of that product, so its look and its chrome come from the code, and the directions differ only in the screen itself.
 
-## 1. The look file, before the helpers
+## 1. The frame first, then the look file, before the helpers
 
-In one message, before step 2's frame and its helpers (or, without helpers, before your own tops in step 4): a Glob for the theme, type, button and shell (header, sidebar, nav) files, a Grep for colour tokens and font families, then Read the 3 to 5 files they point to, including the screen nearest the one asked for. Then write `draw/DESIGN.md` in one Write, at most 80 lines, every value copied from the code:
+The person sees the canvas and the directions' names while you read: `fold.js start <link> "Reading <app>'s look"` (the app's name), then step 2's frame from the brief alone, pushed, as for any design. Then read the look, below, and only then start the helpers (or draw your own tops). The first top is due by 3 minutes, not 2.
+
+In one message, after the frame's push and before the helpers (or, without helpers, before your own tops in step 4): a Glob for the theme, type, button and shell (header, sidebar, nav) files, a Grep for colour tokens and font families, then Read the 3 to 5 files they point to, including the screen nearest the one asked for. Then write `draw/DESIGN.md` in one Write, at most 80 lines, every value copied from the code:
 
 | Part | What it holds |
 |---|---|
@@ -16,6 +18,10 @@ In one message, before step 2's frame and its helpers (or, without helpers, befo
 | Parts | the app's header, sidebar, breadcrumb, tabs, badges, segmented control, avatar, empty state, as the code draws them |
 | Today's screen | the nearest screen as it is now, to grow from |
 | Voice | how its words sound, with one line from the app |
+
+**The app's own font.** A font file in the repo (a `.woff2` under `public/fonts`, `assets/fonts` or a `next/font/local` import) counts as given: `fold.js font <file> "<family>" <weight>`, one call per weight the screen uses, and name the family first in DESIGN.md's Type and in the tokens' stacks. A family the app loads from a service (Google Fonts) and doesn't ship: name it first, with the system stack after it, and say in your reply that the pictures show the stack's next face.
+
+**The app's own pairs.** Copy every colour as the code has it, even a pair under 4.5:1 (muted text on a muted surface). Never lighten or darken it to pass: add a brief line `app: --brand-muted on --brand-surface` per such pair, and check.js reports it instead of failing it. Say it in your reply, in one line: "<App>'s muted text on its grey is 4.3:1, under AA; kept as the app has it".
 
 With it, write `draw/CHROME.html` in the same message: the app's header and sidebar (or bottom bar on a phone) as one block, with the real logo, labels in their order, and the person's avatar, styled only with DESIGN.md's values. Put its tokens on every direction's section (the same values in each) and its styles once in `draw/frame.html`, each selector under the chrome's own root class (`.ss-app .ss-rail-row`), so a direction's link and button rules can't recolour it. No colour in a `style` attribute (check.js flags it): give it a class there. The logo goes once in the frame as `<svg style="display:none"><symbol id="…-logo">…</symbol></svg>` (an svg ignores `hidden`), and CHROME.html draws it with `<use href="#…-logo"/>`, so three directions don't carry three copies.
 

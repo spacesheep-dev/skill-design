@@ -781,3 +781,25 @@ test("CSS that breaks words anywhere is named; nowrap still is", () => {
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("an app: line in the brief turns the app's own pair under 4.5:1 into a note; without it the pair fails", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
+  try {
+    fs.mkdirSync(path.join(folder, "work"), { recursive: true });
+    fs.mkdirSync(path.join(folder, "draw", "first"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "work", "index.html"), BASE.replace("</head>", '<style>[data-ss-id="direction-first"] { --brand-ground: #f1f5f9; --brand-muted: #64748b; }</style></head>'));
+    fs.writeFileSync(path.join(folder, "draw", "DESIGN.md"), "Taken from styles/globals.css\n");
+    fs.writeFileSync(path.join(folder, "draw", "first", "01.html"), "<!-- status: First: top -->\n<p>Billing</p>\n");
+    const run = () => spawnSync(process.execPath, [CHECK, "-C", folder, "first"], { encoding: "utf8" }).stdout;
+    const failing = run().split("\n").filter((l) => /contrast/.test(l));
+    assert.ok(failing.length >= 1, "the pair fails without the line");
+    assert.match(failing[0], /^first +tokens +contrast 4\.\d:1 for muted text on the ground .*or, when these are the app's own values, add the brief line app: --brand-muted on --brand-ground/);
+    const pairs = failing.map((l) => l.match(/add the brief line (app: --[a-z-]+ on --[a-z-]+)/)[1]);
+    fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), `ask: Billing for taxonomy.\n${pairs.join("\n")}\n<!-- end brief -->\n`);
+    const out = run();
+    assert.doesNotMatch(out, /^first +tokens +contrast/m);
+    assert.equal(out.split("\n").filter((l) => /^note: contrast .* in first: the app's own pair \(the brief's app: line\), kept as the app has it/.test(l)).length, pairs.length);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
