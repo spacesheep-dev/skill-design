@@ -82,6 +82,8 @@ if (a[0] === "versions") {
   console.log(JSON.stringify({ versions: all.slice(0, n).map(({ html, ...v }) => v), page: { next: all.length > n ? all[n - 1].id : "" } }));
   process.exit(0);
 }
+// FAKE_UNCHANGED: the same files as the newest version, as the CLI says it: nothing deployed.
+if (a[0] === "deploy" && process.env.FAKE_UNCHANGED) { console.error("  = index.html unchanged"); console.error("  = Already live: these files are the live version of https://stage.test/s (a8a114a8aa44, published by james). Nothing was deployed; this folder now builds on that version."); process.exit(0); }
 // What each save sent; FAKE_TOUCH changes work/ during the upload, as a writer's fold can.
 if (a[0] === "deploy") {
   fs.copyFileSync("work/index.html", path.join(dir, "deployed.html"));
@@ -1438,4 +1440,15 @@ test("a word broken mid-word is a layout fault, and a face the pictures lack is 
   assert.notEqual(w.status, 0);
   assert.match(w.stdout, /fault at \d+ px: bunting: p\.bunting-note "Canggu": a word split across two lines with no hyphen of its own/);
   assert.match(w.stdout, /layout check failed/);
+});
+
+test("a save of the same page as the newest version says which version holds it, never just saved", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  fs.writeFileSync(path.join(folder, "work", "index.html"), '<!DOCTYPE html><title>Poster</title><section class="direction" data-ss-id="direction-bunting"><p>Street party</p></section>');
+  assert.equal(fold(["save", "Three directions", "Checking"], { FAKE_UNCHANGED: "1" }).status, 0);
+  const w = fold(["wait"]);
+  assert.equal(w.status, 0, w.stdout);
+  assert.match(w.stdout, /unchanged: version "Big Day, red 18" already holds this page, so no version "Three directions" was made/);
+  assert.doesNotMatch(w.stdout, /saved: ok/);
 });
