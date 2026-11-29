@@ -1359,7 +1359,7 @@ if (cmd === "font") {
   if (!st.isFile()) { console.error(`font: ${from} is not a file (a link or a folder)`); process.exit(2); }
   if (st.size > 400 * 1024) { console.error(`font: ${from} is ${Math.round(st.size / 1024)} KB, over 400 KB: use the WOFF2 the app ships, or one weight of it`); process.exit(2); }
   const buf = fs.readFileSync(from), sig = buf.toString("latin1", 0, 4);
-  const kind = sig === "wOF2" ? ["woff2", "font/woff2"] : sig === "wOFF" ? ["woff", "font/woff"] : sig === "OTTO" ? ["opentype", "font/otf"] : buf.readUInt32BE(0) === 0x10000 || sig === "true" ? ["truetype", "font/ttf"] : null;
+  const kind = buf.length < 12 ? null : sig === "wOF2" ? ["woff2", "font/woff2"] : sig === "wOFF" ? ["woff", "font/woff"] : sig === "OTTO" ? ["opentype", "font/otf"] : buf.readUInt32BE(0) === 0x10000 || sig === "true" ? ["truetype", "font/ttf"] : null;
   if (!kind) { console.error(`font: ${from} is not a WOFF2, WOFF, TTF or OTF file`); process.exit(2); }
   const rule = `@font-face { font-family: "${family}"; src: url(data:${kind[1]};base64,${buf.toString("base64")}) format("${kind[0]}"); font-weight: ${weight}; font-style: ${italic ? "italic" : "normal"}; font-display: swap; }`;
   const key = `/* font: ${family} ${weight} ${italic ? "italic" : "normal"} */`;
@@ -1369,6 +1369,9 @@ if (cmd === "font") {
     const css = `<style data-ss-id="ss-fonts">\n${[...kept, `${key} ${rule}`].join("\n")}\n</style>`;
     return block ? html.slice(0, block.index) + css + html.slice(block.index + block[0].length) : html.replace(/<\/head>/i, () => `${css}\n</head>`);
   };
+  // A read can't bring back a file over 1 MB: the page with its fonts stays under 900 KB, so a revision can still read it.
+  const PAGE = 900 * 1024, page = read("work/index.html");
+  if (page !== null && Buffer.byteLength(put(page)) > PAGE) { console.error(`font: the page would be ${Math.round(Buffer.byteLength(put(page)) / 1024)} KB with it, over the ${PAGE / 1024} KB a revision can still read back: use fewer weights, or the app's WOFF2 of this one`); process.exit(2); }
   let done = 0;
   for (const f of ["work/index.html", "draw/frame.html"]) {
     const p = read(f);

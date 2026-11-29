@@ -1476,7 +1476,18 @@ test("font puts a repo's font file in the page's head as a data URI, once per fa
   fs.writeFileSync(path.join(root, "big.woff2"), Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(500 * 1024)]));
   const before = page();
   assert.equal(fold(["font", path.join(root, "notes.woff2"), "Cal Sans"]).status, 2);
+  assert.equal(page(), before);
   assert.equal(fold(["font", path.join(root, "CalSans-SemiBold.woff2"), 'Cal"; } body { color: red']).status, 2);
   assert.equal(fold(["font", path.join(root, "big.woff2"), "Cal Sans"]).status, 2);
-  assert.equal(page(), before);
+  fs.writeFileSync(path.join(root, "one.woff2"), "w");
+  const one = fold(["font", path.join(root, "one.woff2"), "Cal Sans"]);
+  assert.equal(one.status, 2);
+  assert.match(one.stderr, /is not a WOFF2, WOFF, TTF or OTF file/);
+  // Under 400 KB each, but three weights would take the page past the 900 KB a revision can read back.
+  fs.writeFileSync(path.join(root, "w.woff2"), Buffer.concat([Buffer.from("wOF2"), Buffer.alloc(390 * 1024, 7)]));
+  assert.equal(fold(["font", path.join(root, "w.woff2"), "Cal Sans", "400"]).status, 0);
+  const third = fold(["font", path.join(root, "w.woff2"), "Cal Sans", "500"]);
+  assert.equal(third.status, 2);
+  assert.match(third.stderr, /font: the page would be \d+ KB with it, over the 900 KB a revision can still read back/);
+  assert.equal((page().match(/@font-face/g) || []).length, 3);
 });

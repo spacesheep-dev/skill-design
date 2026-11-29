@@ -306,9 +306,10 @@ function declaredTwice(src) {
 const stripped = (s, re, by = "") => { for (let last = null; last !== s; ) { last = s; s = s.replace(re, by); } return s; };
 const norm = (s) => s.replace(/&nbsp;| /g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;|[“”]/g, '"').replace(/&#39;|&rsquo;|[‘’]/g, "'").replace(/[–—]/g, "-").replace(/\s+/g, " ").toLowerCase();
 const brief = read("draw/BRIEF.md") || "";
-// `app: --brand-muted on --brand-surface`: a pair the product itself sets under 4.5:1. A screen in that product keeps
-// it (its look is the product's), so the check reports it once instead of failing it.
-const appPairs = new Set([...brief.split("<!-- end brief -->")[0].matchAll(/^\s*[-*]?\s*app:\s*(--[a-z0-9-]+)\s+on\s+(--[a-z0-9-]+)\s*$/gim)].map((m) => `${m[1]} ${m[2]}`));
+// `app: --brand-muted #64748b on --brand-surface #f1f5f9`: a pair the product itself sets under 4.5:1, with its values. A
+// screen in that product keeps it (its look is the product's), so the check reports it instead of failing it, while
+// the tokens hold those very values: a changed colour is the design's, and fails as any other.
+const appPairs = new Map([...brief.split("<!-- end brief -->")[0].matchAll(/^\s*[-*]?\s*app:\s*(--[a-z0-9-]+)\s+(#[0-9a-f]{3,8})\s+on\s+(--[a-z0-9-]+)\s+(#[0-9a-f]{3,8})\s*$/gim)].map((m) => [`${m[1]} ${m[3]}`, [m[2], m[4]]]));
 const notes = new Set(), note = (l) => notes.add(l);
 const isFile = (f) => within(f) && fs.existsSync(f) && fs.lstatSync(f).isFile();
 const facts = [...brief.matchAll(/^\s*[-*]?\s*fact:\s*(.+?)\s*$/gim)].map((m) => m[1]);
@@ -425,8 +426,9 @@ for (const d of dirs) {
     const x = rgb(tok[fg], tok), y = rgb(tok[bg], tok), g = rgb(tok["--brand-ground"], tok);
     if (!x || !y || !g) continue; // a colour this check can't read (oklch, a gradient): the look checks it
     const r = drawnRatio(x, y, g, bg === "--brand-ground");
-    if (r < 4.5 && appPairs.has(`${fg} ${bg}`)) note(`contrast ${r.toFixed(1)}:1 for ${what} (${fg} ${hex(x)} on ${bg} ${hex(y)}) in ${d.slug}: the app's own pair (the brief's app: line), kept as the app has it; say so in your reply`);
-    else if (r < 4.5) fail(d.slug, "tokens", `contrast ${r.toFixed(1)}:1 for ${what} (${fg} ${hex(x)} on ${bg} ${hex(y)}): 4.5 needed; change the token in the direction's rule${isFile("draw/DESIGN.md") ? `, or, when these are the app's own values, add the brief line app: ${fg} on ${bg}` : ""}`);
+    const app = appPairs.get(`${fg} ${bg}`), same = app && rgb(app[0], tok) && rgb(app[1], tok) && hex(rgb(app[0], tok)) === hex(x) && hex(rgb(app[1], tok)) === hex(y);
+    if (r < 4.5 && same) note(`contrast ${r.toFixed(1)}:1 for ${what} (${fg} ${hex(x)} on ${bg} ${hex(y)}) in ${d.slug}: the app's own pair (the brief's app: line), kept as the app has it; say so in your reply`);
+    else if (r < 4.5) fail(d.slug, "tokens", `contrast ${r.toFixed(1)}:1 for ${what} (${fg} ${hex(x)} on ${bg} ${hex(y)}): 4.5 needed; change the token in the direction's rule${isFile("draw/DESIGN.md") ? `, or, when these are the app's own values, add the brief line app: ${fg} ${hex(x)} on ${bg} ${hex(y)}` : ""}`);
   }
   // A heading said twice in one direction (a band's heading again as the closing one): the second adds nothing.
   const heads = new Map();
