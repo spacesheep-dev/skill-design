@@ -231,8 +231,11 @@ function checkUnit(slug, u) {
     const w = where(s.at + d.at), v = d.value.toLowerCase();
     if (part && /^--(brand-(ground|ink|surface|on-surface|accent|on-accent|muted)|font-(display|body))$/.test(d.prop)) (partTokens.get(slug) || partTokens.set(slug, []).get(slug)).push({ prop: d.prop, value: d.value, w, file: u.file });
     if (part && (d.prop === "font-family" || d.prop === "font")) {
-      const faces = v.replace(/var\([^)]*\)/g, "").split(",").map((f) => f.trim().replace(/^["']|["']$/g, "").split(/\s+/).slice(d.prop === "font" ? -1 : 0).join(" ").replace(/^["']|["']$/g, "")).filter((f) => f && !GENERIC.test(f) && !/^\d|^(normal|bold|italic)$/.test(f));
-      if (d.prop === "font-family") for (const face of faces) (partFaces.get(slug) || partFaces.set(slug, []).get(slug)).push({ face, w, file: u.file });
+      // the shorthand's families come after its size (700 32px/1.1 Impact, sans-serif)
+      const list = d.prop === "font" ? (v.match(/(?:^|\s)[\d.]+(?:px|r?em|%|pt|cqi|vw|vh|ch|ex)(?:\s*\/\s*\S+)?\s+(.+)$/) || [])[1] || "" : v;
+      // faces after the direction's own var() are only its fallback: var(--font-body), Arial, sans-serif passes
+      const faces = (/^\s*var\(/.test(list) ? "" : list).replace(/var\([^)]*\)/g, "").split(",").map((f) => f.trim().replace(/^["']|["']$/g, "")).filter((f) => f && !GENERIC.test(f));
+      for (const face of faces) (partFaces.get(slug) || partFaces.set(slug, []).get(slug)).push({ face, w, file: u.file });
     }
     // On the canvas each frame has its own width and the window another: a rule on the window's width gives a
     // phone frame the wide layout (and a desktop frame the phone one, on a phone). The frame is the container.
@@ -444,7 +447,7 @@ for (const d of dirs) {
   const units = sources(d);
   for (const u of units) checkUnit(d.slug, u);
   const lead = (partTokens.get(d.slug) || partFaces.get(d.slug) || []).length ? frameTokens(d.slug) : null, flat = (v) => v.replace(/[\s"']+/g, "").toLowerCase();
-  const changed = lead ? partTokens.get(d.slug).filter((t) => lead[t.prop] !== undefined && flat(lead[t.prop]) !== flat(t.value)) : [];
+  const changed = lead ? (partTokens.get(d.slug) || []).filter((t) => lead[t.prop] !== undefined && flat(lead[t.prop]) !== flat(t.value)) : [];
   // A face the lead's stacks don't name is a new one (a helper's Impact): one line per part.
   const stacks = lead ? flat(`${lead["--font-display"] || ""},${lead["--font-body"] || ""}`).split(",") : null;
   const strange = stacks ? (partFaces.get(d.slug) || []).filter((f) => !stacks.includes(flat(f.face))) : [];

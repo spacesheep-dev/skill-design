@@ -825,6 +825,13 @@ test("a part that changes the lead's tokens, or names a face the lead's stacks d
     assert.equal(lines.length, 2, lines.join(" | "));
     assert.match(lines.join("\n"), /a part sets --brand-ground to #f4f1e8, --brand-ink to #111, not the lead's/);
     assert.match(lines.join("\n"), /a part sets font-family "impact", a face the lead's tokens don't name/);
+    // A face alone (no token set), the lead's or a new one, and a new face in the font shorthand.
+    assert.deepEqual(said(`<style>.t { font-family: ${display.split(",")[0]}, serif; }</style>`), []);
+    assert.equal(said("<style>.t { font-family: Impact, sans-serif; }</style>").length, 1);
+    assert.match(said("<style>.t { font: 700 32px/1.1 Impact, sans-serif; }</style>").join(""), /a part sets font-family "impact"/);
+    assert.deepEqual(said("<style>.t { font: 700 32px/1.1 var(--font-display); }</style>"), []);
+    assert.deepEqual(said("<style>.t { font-family: var(--font-body), Arial, sans-serif; }</style>"), []);
+    assert.match(said(`<style>.t { font: italic 600 2rem/1 "Cal Sans", serif; }</style>`).join(""), /a part sets font-family "cal sans"/);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
