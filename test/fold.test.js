@@ -98,7 +98,7 @@ if (a[0] === "spaces" && a[1] === "screenshot" && process.env.FAKE_SHOT) {
   const head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(H, 4); head[8] = 8; head[9] = 2;
   const raw = Buffer.alloc(H * (W * 3 + 1), 255); for (let y = 0; y < H; y++) raw[y * (W * 3 + 1)] = 0;
   const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
-  console.log(JSON.stringify({ png: png.toString("base64"), resource_failures: [] }));
+  console.log(JSON.stringify({ png: png.toString("base64"), resource_failures: JSON.parse(process.env.FAKE_FAILURES || "[]") }));
   process.exit(0);
 }
 // FAKE_SLOW_GET: the space's details take 1.5 s, and the times log says when each call started and ended.
@@ -1423,4 +1423,19 @@ test("a flow's state pictures: at most 48, the rest named in the save's last lin
   w = save();
   assert.equal(shots().length - before, 2);
   assert.ok(!shots().slice(before).some((c) => c.join(" ").includes("ss-state")));
+});
+
+test("a word broken mid-word is a layout fault, and a face the pictures lack is a font line, not a fault", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  fs.writeFileSync(path.join(folder, "work", "index.html"), '<!DOCTYPE html><title>Poster</title><section class="direction" data-ss-id="direction-bunting" data-ss-label="Bunting"><p>Street party</p></section><script>/* ss-fault/ */</script>');
+  const save = (failures) => { assert.equal(fold(["save", "Bunting", "Checking", "pictures"], { FAKE_SHOT: "1", FAKE_FAILURES: JSON.stringify(failures) }).status, 0); return fold(["wait"]); };
+  const font = { url: "https://stage.test/s/ss-note/font-missing.png?t=Avenir%20Condensed&d=bunting" };
+  let w = save([font]);
+  assert.equal(w.status, 0, w.stdout);
+  assert.match(w.stdout, /font: the pictures lack Avenir Condensed, named first in bunting's stack, so they show the next face in it/);
+  w = save([font, { url: "https://stage.test/s/ss-fault/bunting/broken/p.bunting-note.png?t=Canggu" }]);
+  assert.notEqual(w.status, 0);
+  assert.match(w.stdout, /fault at \d+ px: bunting: p\.bunting-note "Canggu": a word split across two lines with no hyphen of its own/);
+  assert.match(w.stdout, /layout check failed/);
 });

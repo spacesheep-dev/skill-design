@@ -2,6 +2,11 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.33
+
+- The pictures are honest about type. The save's layout check names a word split across two lines with no hyphen of its own (Cangg/u) as a fault, `broken`, at the width it happens. check.js names the CSS that causes it, `overflow-wrap: anywhere` and `word-break: break-all`, with the fix: room for the column or a smaller size, never `nowrap`.
+- A face a direction names first for its display or body type, and the picture's browser lacks, is a `font:` line of its own after the save. The pictures show the next face in that stack, as a phone without it does, so the look checks that face. It is measured by text width, since the browser's font check says yes to any name. It is a note, not a fault.
+
 ## v1.2.32
 
 - Prototypes have their own mode. A page whose every direction is a phone frame is one flow of screens: check.js asks for each fact in the brief on some screen (not on every one) and the Sample tag on one, and no screen needs an about block (push takes the starter's away). On design-run-a's booking prototype that is 22 failures down to none.

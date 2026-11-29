@@ -957,6 +957,7 @@ document.addEventListener('click', (e) => {
      wide    words or a control running past the direction's edge
      cut     words drawn outside a box that hides or scrolls its overflow, past its sides or its top or bottom
              (up and down, a glyph may overhang its line by a third of the font size: tight display type)
+     broken  a word split across two lines with no hyphen of its own (Cangg/u)
      redraw  words, parts or their order a live push changes for good: a script drew them once, not through ssDraw
    It outlines each in red and asks for ss-fault/<slug>/<kind>/<element>.png, which doesn't exist: the
    picture's answer lists that request, and fold.js prints it as a fault. First the canvas goes off and
@@ -997,6 +998,20 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
     }
     ssMirror();
   };
+  // font: the face a direction names first for its display or body type, when this browser hasn't it (the picture
+  // shows the next face in the stack, as a phone without it does). Measured, since fonts.check says yes to any name.
+  const has = (f) => { const c = document.createElement('canvas').getContext('2d'), t = 'mmmmmmmmmmlli 0O@ WQgy';
+    return ['monospace', 'serif', 'sans-serif'].some((g) => { c.font = `72px ${g}`; const a = c.measureText(t).width; c.font = `72px "${f}", ${g}`; return c.measureText(t).width !== a; }); };
+  const told = new Set();
+  for (const sec of document.querySelectorAll('section.direction')) {
+    const cs = getComputedStyle(sec);
+    for (const v of ['--font-display', '--font-body']) {
+      const f = (cs.getPropertyValue(v).split(',')[0] || '').trim().replace(/^["']|["']$/g, '');
+      if (!f || /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|BlinkMacSystemFont|inherit|initial|var\()/i.test(f) || told.has(f) || has(f)) continue;
+      told.add(f);
+      new Image().src = `ss-note/font-missing.png?t=${encodeURIComponent(f.slice(0, 60))}&d=${encodeURIComponent((sec.dataset.ssId || '').replace(/^direction-/, ''))}`;
+    }
+  }
   for (const sec of document.querySelectorAll('section.direction')) {
     const slug = (sec.dataset.ssId || '').replace(/^direction-/, '');
     if (!sec.getBoundingClientRect().width || !shown(sec)) continue;
@@ -1019,6 +1034,12 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
         if (t.length < 12 || !el || el.closest(skip) || !shown(el)) continue;
         const tops = new Set(lines(n).map((x) => Math.round(x.top / k / 4)));
         if (tops.size >= 4 && t.length / tops.size < 4) fault('narrow', el, t, when);
+        // broken: a word that starts on one line and ends on the next with no hyphen of its own (Cangg/u)
+        if (tops.size > 1) for (const w of n.textContent.matchAll(/[^\s\-\u2010-\u2014/@.]{3,}/g)) {
+          const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w[0].length);
+          const ys = new Set([...g.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top / k / 4)));
+          if (ys.size > 1) { fault('broken', el, w[0], when); break; }
+        }
       }
       const past = (q) => (q.right - box.right) / k > 2 || (box.left - q.left) / k > 2;
       const inside = (q) => q.right > box.left + 1 && q.left < box.right - 1;
