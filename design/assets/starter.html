@@ -1039,11 +1039,13 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
       const box = sec.getBoundingClientRect();
       const k = box.width / (sec.offsetWidth || box.width); // a canvas may scale the direction
       const lines = (n) => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].filter((x) => x.width > 0); };
+      // a line's box held to its own block's: tall display type reaches past its block, where its glyphs never go
+      const clip = (r, el) => { const b = el.getBoundingClientRect(); return { left: Math.max(r.left, b.left), right: Math.min(r.right, b.right), top: Math.max(r.top, b.top), bottom: Math.min(r.bottom, b.bottom) }; };
       const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT), texts = [];
       for (let n; (n = walk.nextNode()); ) {
         const t = n.textContent.replace(/\s+/g, ' ').trim(), el = n.parentElement;
         if (t.length < 3 || !el || el.closest(skip) || !shown(el)) continue;
-        lines(n).forEach((r, i) => texts.push({ el, n, i, r, t }));
+        lines(n).forEach((r, i) => texts.push({ el, n, i, r: clip(r, el), t }));
         const tops = new Set(lines(n).map((x) => Math.round(x.top / k / 4)));
         if (t.length >= 12 && tops.size >= 4 && t.length / tops.size < 4) fault('narrow', el, t, when);
         // broken: a word that starts on one line and ends on the next with no hyphen of its own (Cangg/u), a word
@@ -1061,11 +1063,15 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
       const pics = [...sec.querySelectorAll('img, picture, video, canvas, svg')].filter((e) => !e.closest(skip) || e.localName === 'svg').filter(shown).map((e) => ({ el: e, r: e.getBoundingClientRect() }));
       const kin = (a, b) => a.contains(b) || b.contains(a);
       for (const x of texts) {
-        if (!pics.some((p) => !kin(p.el, x.el) && meets(p.r, x.r)) && !texts.some((y) => y.el !== x.el && !kin(y.el, x.el) && meets(y.r, x.r))) continue;
-        let r = lines(x.n)[x.i] || x.r; // where it is now: an earlier line may have scrolled the page
-        if (r.top < 0 || r.bottom > innerHeight) { scrollBy(0, r.top + r.height / 2 - innerHeight / 2); r = lines(x.n)[x.i] || r; }
-        const on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        if (on && !kin(on, x.el) && sec.contains(on)) fault('overlap', x.el, x.t, `${when} under ${name(on)}`);
+        const near = [...pics.filter((p) => !kin(p.el, x.el) && meets(p.r, x.r)), ...texts.filter((y) => y.el !== x.el && !kin(y.el, x.el) && meets(y.r, x.r))].slice(0, 6);
+        for (const c of near) {
+          // where they meet, as they are now (an earlier line may have scrolled the page), in view, then what is on top there
+          const now = () => [lines(x.n)[x.i] ? clip(lines(x.n)[x.i], x.el) : x.r, c.n ? (lines(c.n)[c.i] ? clip(lines(c.n)[c.i], c.el) : c.r) : c.el.getBoundingClientRect()];
+          let [a, b] = now(), y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2;
+          if (y < 0 || y > innerHeight) { scrollBy(0, y - innerHeight / 2); [a, b] = now(); y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2; }
+          const on = document.elementFromPoint((Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2, y);
+          if (on && !kin(on, x.el) && sec.contains(on)) { fault('overlap', x.el, x.t, `${when} under ${name(on)}`); break; }
+        }
       }
       scrollTo(0, 0);
       const past = (q) => (q.right - box.right) / k > 2 || (box.left - q.left) / k > 2;
