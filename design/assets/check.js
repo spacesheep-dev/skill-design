@@ -232,9 +232,12 @@ function checkUnit(slug, u) {
     if (part && /^--(brand-(ground|ink|surface|on-surface|accent|on-accent|muted)|font-(display|body))$/.test(d.prop)) (partTokens.get(slug) || partTokens.set(slug, []).get(slug)).push({ prop: d.prop, value: d.value, w, file: u.file });
     if (part && (d.prop === "font-family" || d.prop === "font")) {
       // the shorthand's families come after its size (700 32px/1.1 Impact, sans-serif)
-      const list = d.prop === "font" ? (v.match(/(?:^|\s)[\d.]+(?:px|r?em|%|pt|cqi|vw|vh|ch|ex)(?:\s*\/\s*\S+)?\s+(.+)$/) || [])[1] || "" : v;
-      // faces after the direction's own var() are only its fallback: var(--font-body), Arial, sans-serif passes
-      const faces = (/^\s*var\(/.test(list) ? "" : list).replace(/var\([^)]*\)/g, "").split(",").map((f) => f.trim().replace(/^["']|["']$/g, "")).filter((f) => f && !GENERIC.test(f));
+      const list = d.prop === "font" ? (v.match(/(?:^|\s)(?:[\d.]+(?:px|r?em|%|pt|cqi|vw|vh|ch|ex)|xx?x?-small|xx?x?-large|small|medium|large|smaller|larger)(?:\s*\/\s*\S+)?\s+(.+)$/) || [])[1] || "" : v;
+      // faces after the direction's own font token are only its fallback (var(--font-body), Arial, sans-serif passes);
+      // another custom property's fallback is a face like any (var(--hero-face, Impact) names Impact)
+      let rest = /^\s*var\(\s*--font-(?:display|body)\s*[,)]/.test(list) ? "" : list;
+      for (let last = null; last !== rest; ) { last = rest; rest = rest.replace(/var\(\s*--[\w-]+\s*(?:,([^()]*(?:\([^()]*\))?[^()]*))?\)/g, (m, fb) => fb || ""); }
+      const faces = rest.split(",").map((f) => f.trim().replace(/^["']|["']$/g, "")).filter((f) => f && !GENERIC.test(f));
       for (const face of faces) (partFaces.get(slug) || partFaces.set(slug, []).get(slug)).push({ face, w, file: u.file });
     }
     // On the canvas each frame has its own width and the window another: a rule on the window's width gives a
