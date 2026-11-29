@@ -144,6 +144,22 @@ const idsAll = new Set([...everything.matchAll(/\sid="([^"]+)"/g)].map((m) => m[
 const ssAll = new Set([...everything.matchAll(/data-ss-id="([^"]+)"/g)].map((m) => m[1]));
 const seen = new Map(); // data-ss-id -> first place
 
+const partTokens = new Map(); // slug -> the direction tokens its parts set: [{ prop, value, w, file }]
+const partFaces = new Map(); // slug -> the faces its parts name by family: [{ face, w, file }]
+// The direction's tokens as the lead set them in the frame (draw/frame.html), or null before the writer made it.
+function frameTokens(slug) {
+  const frame = read("draw/frame.html");
+  if (frame === null) return null;
+  const out = {}, mine = `[data-ss-id="direction-${slug}"]`;
+  for (const b of split(frame.replace(/<!-- part:([a-z0-9-]+) -->[\s\S]*?<!-- \/part:\1 -->/g, ""))) {
+    if (b.kind !== "style") continue;
+    for (const m of b.body.replace(/\/\*[\s\S]*?\*\//g, " ").matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+      if (!m[1].split(",").some((sel) => sel.trim() === mine)) continue;
+      for (const x of m[2].matchAll(/(--(?:brand|font)-[\w-]+)\s*:\s*([^;]+)/g)) out[x[1]] = x[2].trim();
+    }
+  }
+  return out;
+}
 function checkUnit(slug, u) {
   const blocks = split(u.text);
   const phoneWidths = [];
@@ -207,8 +223,17 @@ function checkUnit(slug, u) {
   const styles = blocks.filter((b) => b.kind === "style").map((b) => ({ body: b.body, at: b.bodyAt }));
   for (const s of u.text.matchAll(/\sstyle="([^"]*)"/g)) styles.push({ body: `x{${s[1]}}`, at: s.index + 8 - 2 });
   const windowed = new Set();
+  // A part's look comes from its direction's tokens, set by the lead in the frame: a part that sets its own ground,
+  // ink, accent or faces (a helper's cream ground and Impact) makes the direction another one.
+  const part = /^draw\/[a-z0-9-]+\/\d+\.html$/.test(u.file);
+  const GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-[a-z-]+|-apple-system|blinkmacsystemfont|math|emoji|inherit|initial|unset)$/;
   for (const s of styles) for (const d of decls(s.body)) {
     const w = where(s.at + d.at), v = d.value.toLowerCase();
+    if (part && /^--(brand-(ground|ink|surface|on-surface|accent|on-accent|muted)|font-(display|body))$/.test(d.prop)) (partTokens.get(slug) || partTokens.set(slug, []).get(slug)).push({ prop: d.prop, value: d.value, w, file: u.file });
+    if (part && (d.prop === "font-family" || d.prop === "font")) {
+      const faces = v.replace(/var\([^)]*\)/g, "").split(",").map((f) => f.trim().replace(/^["']|["']$/g, "").split(/\s+/).slice(d.prop === "font" ? -1 : 0).join(" ").replace(/^["']|["']$/g, "")).filter((f) => f && !GENERIC.test(f) && !/^\d|^(normal|bold|italic)$/.test(f));
+      if (d.prop === "font-family") for (const face of faces) (partFaces.get(slug) || partFaces.set(slug, []).get(slug)).push({ face, w, file: u.file });
+    }
     // On the canvas each frame has its own width and the window another: a rule on the window's width gives a
     // phone frame the wide layout (and a desktop frame the phone one, on a phone). The frame is the container.
     if (d.media && !windowed.has(d.media)) {
@@ -418,6 +443,19 @@ for (const v of dirs.filter((d) => d.of)) {
 for (const d of dirs) {
   const units = sources(d);
   for (const u of units) checkUnit(d.slug, u);
+  const lead = (partTokens.get(d.slug) || partFaces.get(d.slug) || []).length ? frameTokens(d.slug) : null, flat = (v) => v.replace(/[\s"']+/g, "").toLowerCase();
+  const changed = lead ? partTokens.get(d.slug).filter((t) => lead[t.prop] !== undefined && flat(lead[t.prop]) !== flat(t.value)) : [];
+  // A face the lead's stacks don't name is a new one (a helper's Impact): one line per part.
+  const stacks = lead ? flat(`${lead["--font-display"] || ""},${lead["--font-body"] || ""}`).split(",") : null;
+  const strange = stacks ? (partFaces.get(d.slug) || []).filter((f) => !stacks.includes(flat(f.face))) : [];
+  for (const file of new Set(strange.map((f) => f.file))) {
+    const mine = strange.filter((f) => f.file === file), names = [...new Set(mine.map((f) => f.face))];
+    fail(d.slug, mine[0].w, `a part sets font-family ${names.map((n) => `"${n}"`).join(", ")}, a face the lead's tokens don't name: use var(--font-display) or var(--font-body); a new face is the lead's call, in draw/frame.html`);
+  }
+  for (const file of new Set(changed.map((t) => t.file))) {
+    const mine = changed.filter((t) => t.file === file);
+    fail(d.slug, mine[0].w, `a part sets ${mine.map((t) => `${t.prop} to ${t.value.trim().slice(0, 40)}`).join(", ")}, not the lead's ${mine.map((t) => lead[t.prop].slice(0, 40)).join(", ")}: a direction's tokens are set once, in draw/frame.html; use them with var() and take these lines out`);
+  }
   const all = units.map((u) => u.text).join("\n");
   const shown = norm(shownText(all));
   if (!FLOW) for (const f of facts) if (!shown.includes(norm(f))) fail(d.slug, units[units.length - 1].file, `missing fact: "${f}"`);

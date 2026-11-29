@@ -807,3 +807,25 @@ test("an app: line in the brief turns the app's own pair under 4.5:1 into a note
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("a part that changes the lead's tokens, or names a face the lead's stacks don't, is named once per part", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
+  try {
+    fs.mkdirSync(path.join(folder, "work"), { recursive: true });
+    fs.mkdirSync(path.join(folder, "draw", "first"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "work", "index.html"), BASE);
+    const lead = BASE.match(/\[data-ss-id="direction-first"\]\s*\{[^}]*\}/)[0];
+    const ground = lead.match(/--brand-ground:\s*([^;]+);/)[1].trim(), display = lead.match(/--font-display:\s*([^;]+);/)[1].trim();
+    fs.writeFileSync(path.join(folder, "draw", "frame.html"), BASE);
+    const said = (part) => { fs.writeFileSync(path.join(folder, "draw", "first", "01.html"), `<!-- status: First: top -->\n${part}\n`); return spawnSync(process.execPath, [CHECK, "-C", folder, "first"], { encoding: "utf8" }).stdout.split("\n").filter((l) => /a part sets/.test(l)); };
+    // The lead's own values again, and its own faces by name: fine.
+    assert.deepEqual(said(`<style>[data-ss-id="direction-first"] { --brand-ground: ${ground}; --font-display: ${display}; } .t { font-family: ${display.split(",")[0]}, serif; }</style>`), []);
+    // A new ground and a new face: one line each, naming what changed.
+    const lines = said('<style>[data-ss-id="direction-first"] { --brand-ground: #f4f1e8; --brand-ink: #111; } .first-title { font-family: Impact, sans-serif; } .first-note { font-family: "Impact"; }</style>');
+    assert.equal(lines.length, 2, lines.join(" | "));
+    assert.match(lines.join("\n"), /a part sets --brand-ground to #f4f1e8, --brand-ink to #111, not the lead's/);
+    assert.match(lines.join("\n"), /a part sets font-family "impact", a face the lead's tokens don't name/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
