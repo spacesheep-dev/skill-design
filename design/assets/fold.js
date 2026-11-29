@@ -1005,7 +1005,7 @@ const num = (v) => (v !== null && v.trim() !== "" && isFinite(+v) ? +v : null);
 // the page (the starter's CSS names a section tag in a comment).
 const blanked = (html) => html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, (c) => " ".repeat(c.length));
 // A prototype's flow: every direction is a phone screen (no desktop frame, no view), so its screens are one design.
-const isFlow = (dirs) => { const own = dirs.filter((d) => !d.view); return own.length > 0 && own.every((d) => d.frame === "phone"); };
+const isFlow = (dirs) => dirs.length > 0 && dirs.every((d) => !d.view && d.frame === "phone"); // as check.js's FLOW
 // Each direction's section, views too: its slug, attributes, size and place, and where it starts and ends.
 function directionsOf(html) {
   const page = blanked(html);
@@ -1446,15 +1446,21 @@ if (cmd === "save") {
     const widths = (d) => sizes.get(d) || [1440, 390];
     // A prototype's flow is pictured in each state the Prototype bar offers: each screen once more for every value
     // of each switch or choice but the one it opens on (<slug>-<token>-<value>-390.png), the page told which by its address.
-    const states = [];
-    if (isFlow(directionsOf(saved))) for (const m of saved.matchAll(/<input\b[^>]*\sdata-var="--([a-z0-9-]+)"[^>]*>/g)) {
-      const kind = attrOf(m[0], "data-kind"), n = kind === "choice" ? (attrOf(m[0], "data-options") || "").split("|").length : kind === "switch" ? 2 : 0;
-      for (const d of slugs) {
-        const tag = opens.get(d) || "", own = attrOf(tag, `data-${m[1]}`) ?? ((tag.match(new RegExp(`--${m[1]}:\\s*(\\d+)`)) || [])[1]) ?? "0";
-        for (let k = 0; k < n && states.length < 40; k++) if (String(k) !== own) states.push({ d, token: m[1], k });
-      }
-    }
     const faults = new Map(), notes = new Set();
+    // A page whose check script predates states (no ss-state in it) would picture each as it opens: none is taken.
+    const states = [], STATES = 48;
+    let statesLeft = [];
+    if (isFlow(directionsOf(saved))) {
+      for (const m of saved.matchAll(/<input\b[^>]*\sdata-var="--([a-z0-9-]+)"[^>]*>/g)) {
+        const kind = attrOf(m[0], "data-kind"), n = kind === "choice" ? (attrOf(m[0], "data-options") || "").split("|").length : kind === "switch" ? 2 : 0;
+        for (const d of slugs) {
+          const tag = opens.get(d) || "", own = attrOf(tag, `data-${m[1]}`) ?? ((tag.match(new RegExp(`--${m[1]}:\\s*(\\d+)`)) || [])[1]) ?? "0";
+          for (let k = 0; k < n; k++) if (String(k) !== own) states.push({ d, token: m[1], k });
+        }
+      }
+      if (states.length && !saved.includes("ss-state")) { notes.add(`states not pictured: this page's check script predates them; fold.js kit brings it, then save with pictures again`); states.length = 0; }
+      statesLeft = states.splice(STATES);
+    }
     // A page without the starter's script (written whole, or a person's own page) has nothing to measure it.
     if (slugs.length && !saved.includes("ss-fault/")) notes.add("layout not measured: the page doesn't carry the starter's check script, so no fault can be reported; look at each picture closely");
     const KIND = { narrow: "words run under 4 characters a line", wide: "runs past the direction's edge", cut: "words cut off by the box around them",
@@ -1486,8 +1492,11 @@ if (cmd === "save") {
       return false;
     };
     const files = [...slugs.flatMap((d) => widths(d).map((w) => `${d}-${w}.png`)), ...states.map((x) => `${x.d}-${x.token}-${x.k}-${widths(x.d)[0]}.png`)];
-    const shots = await Promise.all([...slugs.flatMap((d) => widths(d).map((w) => shot(d, w))), ...states.map((x) => shot(x.d, widths(x.d)[0], x))]);
+    // At most 8 pictures asked for at once: a flow in many states is many pictures.
+    const jobs = [...slugs.flatMap((d) => widths(d).map((w) => () => shot(d, w))), ...states.map((x) => () => shot(x.d, widths(x.d)[0], x))], shots = [];
+    for (let i = 0; i < jobs.length; i += 8) shots.push(...await Promise.all(jobs.slice(i, i + 8).map((j) => j())));
     for (const l of faults.values()) say(l);
+    if (statesLeft.length && faults.size) say(`${statesLeft.length} state${statesLeft.length > 1 ? "s" : ""} not pictured, past the ${STATES} a save takes: look at them on the page itself`);
     for (const l of notes) say(l); // not a fault: the save passes or fails on the rest
     // The last line says what to do, in its first words: a picture missing means save again; a layout fault
     // means fix it once in its part, then stop. The fix isn't measured again, so a second save can't help.
@@ -1496,7 +1505,9 @@ if (cmd === "save") {
     if (missing.length) return end(`pictures incomplete: ${missing.length} of ${files.length} missing (${missing.join(", ")}), each refused above: fix that, then save again`);
     const n = faults.size;
     if (n) return end(`layout check failed: ${n} fault${n > 1 ? "s" : ""}, listed above: fix each once in its part, then fold.js stop; don't save again for them`);
-    end(`pictures done: ${files.length} pictures, no layout faults`);
+    // States past the ones a save pictures are named, so nobody takes the set for whole; saving again can't take them.
+    const left = statesLeft.length ? `; ${statesLeft.length} state${statesLeft.length > 1 ? "s" : ""} not pictured, past the ${STATES} a save takes (${statesLeft.slice(0, 6).map((x) => `${x.d} --${x.token} ${x.k}`).join(", ")}${statesLeft.length > 6 ? ", …" : ""}): look at ${statesLeft.length > 1 ? "them" : "it"} on the page itself` : "";
+    end(`pictures done: ${files.length} pictures, no layout faults${left}`);
   })();
   return;
 }
@@ -1515,7 +1526,7 @@ if (cmd === "wait") {
   if (e.state !== "done") { console.log(e.state === "open" ? `still saving: ${e.why}; run wait again` : `can't tell how the save went: ${e.why}`); process.exit(1); }
   // Success only for a save that did all it says: saved, pushed the page and status (and took every picture,
   // each a whole PNG, with no layout fault measured).
-  process.exit(/^(save done|save done, no pictures: the page has no direction to picture|pictures done: \d+ pictures, no layout faults)$/.test(e.how) && !note.includes("refused") ? 0 : 1);
+  process.exit(/^(save done|save done, no pictures: the page has no direction to picture|pictures done: \d+ pictures, no layout faults(; \d+ states? not pictured, .*)?)$/.test(e.how) && !note.includes("refused") ? 0 : 1);
 }
 if (cmd === "write" && !bg) {
   const j = launchable("writer", "write");
