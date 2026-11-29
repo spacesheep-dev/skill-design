@@ -4,40 +4,12 @@ Read this before building any prototype ("clickable", "tap through", "mock up th
 
 ## The shape
 
-- **One space, many screens.** Each screen is a `<section class="screen" data-ss-frame="phone" data-ss-section data-ss-id="screen-<name>" data-ss-thing="screen/<name>" data-ss-label="<Screen name>">`. Every screen stays visible on the working canvas, inside the page's one `<div data-ss-canvas-area>` (Spacesheep's canvas is only what that block holds). Without the canvas area, the client copy shows only the current screen. The `data-ss-thing` path keeps comments on a screen while another one is showing (the house rule for parts that move). Name the parts people will talk about the same way: `data-ss-thing="screen/passengers/row-child"`.
-- **Navigation by hash.** A link to `#screen-passengers` moves to that screen, and the back gesture goes back. The browser history does the work, so you don't need a router.
-- **Phone frames in the review.** Mark each screen `data-ss-frame="phone"` so Spacesheep frames it at 390 × 844. Without the canvas area, the client copy uses one centred device frame on wide screens and fills the viewport on a phone.
-- **Start on the first screen.** With no hash, show the first one. With an unknown hash, also show the first one.
-
-```html
-<style>
-  .screen { display: none; min-height: 100dvh; }
-  .screen.on { display: block; }
-  html:has([data-ss-canvas-area]) .screen { display: block; min-height: 0; }
-  html:has([data-ss-canvas-area]) .device { display: contents; }
-  @media (min-width: 600px) {
-    .device { width: 390px; height: 844px; margin: 24px auto; border-radius: 40px; overflow: auto; outline: 10px solid var(--brand-ink); }
-    .screen { min-height: 100%; }
-  }
-</style>
-<div class="device">
-  <section class="screen" data-ss-frame="phone" data-ss-section data-ss-id="screen-route" data-ss-thing="screen/route" data-ss-label="Route">…<a href="#screen-passengers" class="btn">Choose passengers</a></section>
-  <section class="screen" data-ss-frame="phone" data-ss-section data-ss-id="screen-passengers" data-ss-thing="screen/passengers" data-ss-label="Passengers">…</section>
-  <section class="screen" data-ss-frame="phone" data-ss-section data-ss-id="screen-pay" data-ss-thing="screen/pay" data-ss-label="Pay">…</section>
-</div>
-<script>
-  (() => {
-    const screens = [...document.querySelectorAll('.screen')];
-    const show = () => {
-      const id = location.hash.slice(1);
-      const on = screens.find(s => s.dataset.ssId === id) || screens[0];
-      screens.forEach(s => s.classList.toggle('on', s === on));
-      on.scrollTop = 0;
-    };
-    addEventListener('hashchange', show); show();
-  })();
-</script>
-```
+- **One space, many screens, one flow.** Each screen is a phone frame on the canvas, built like a direction so it gets its own parts, status, menu and picture: `<section class="direction" data-ss-frame="phone" data-ss-section data-ss-id="direction-<screen>" data-ss-thing="direction/<screen>" data-ss-label="1 · Dates" data-line="<what this screen is for>" data-ss-x="<n × 470>" data-ss-y="0">`, in the flow's order, 470 px apart in one row. Its parts are `draw/<screen>/01.html` and on; with helpers, one per screen or one per two or three.
+- **A page whose every direction is a phone frame is a prototype's flow,** and is checked as one design: each fact in the brief must show on some screen (not on every one), the Sample tag on one, and no screen gets an about block (push takes the starter's away). The save pictures each screen at 390 only, and once more in each other value of every switch or choice on the Prototype bar (`dates-full-1-390.png`), so Empty and Full are both seen.
+- **Navigation by hash.** A link to `#direction-passengers` opens that screen, as the switcher opens any direction, and the back gesture goes back. No router of your own.
+- **Start on the first screen:** it is the first section, so the switcher opens it with no hash.
+- **Every screen stays visible on the canvas,** inside the page's one `<div data-ss-canvas-area>`: never hide one. Name the parts people will talk about by screen: `data-ss-thing="direction/passengers/row-child"`.
+- **States land per screen.** On the canvas a Prototype bar value goes to every screen; on a phone, only to the one open. So each screen draws from its own section's value (`section.dataset.full`), never from one screen's for all, in a function run with `ssDraw`, and redraws when its section's attribute changes.
 
 ## State that really works
 

@@ -980,10 +980,12 @@ function eachAbout(page, fn) {
 }
 // Each about block where its direction is. One the starter made for a direction that is gone (one design keeps one
 // section) goes with it; one for no direction otherwise stays as it is, for check.js to name.
+// A prototype's screens are one design: the starter's blocks, still saying they are being drawn, go.
 function placeAbout(page) {
-  const by = new Map(directionsOf(page).filter((d) => !d.view).map((d) => [d.slug, d]));
+  const dirs = directionsOf(page), by = new Map(dirs.filter((d) => !d.view).map((d) => [d.slug, d])), flow = isFlow(dirs);
   return eachAbout(page, (block, of) => {
     const open = block.match(/^<aside\b[^>]*>/)[0], d = by.get(of || "");
+    if (flow && /data-ss-id="[a-z0-9-]+-about-drawing"/.test(block)) return "";
     if (!d) return /data-ss-id="(first|second|third)-about-drawing"/.test(block) ? "" : block;
     if ([d.x, d.y, d.w].some((v) => v === null)) return block;
     let tag = open;
@@ -1002,6 +1004,8 @@ const num = (v) => (v !== null && v.trim() !== "" && isFinite(+v) ? +v : null);
 // The page with its comments, styles and scripts blanked to spaces, so what's found in it is at the same place in
 // the page (the starter's CSS names a section tag in a comment).
 const blanked = (html) => html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, (c) => " ".repeat(c.length));
+// A prototype's flow: every direction is a phone screen (no desktop frame, no view), so its screens are one design.
+const isFlow = (dirs) => { const own = dirs.filter((d) => !d.view); return own.length > 0 && own.every((d) => d.frame === "phone"); };
 // Each direction's section, views too: its slug, attributes, size and place, and where it starts and ends.
 function directionsOf(html) {
   const page = blanked(html);
@@ -1430,24 +1434,37 @@ if (cmd === "save") {
     // A device view (data-view-of) is drawn for one width, its frame's, so it gets that one picture.
     const saved = read("work/index.html") || "";
     const slugs = [...new Set([...saved.matchAll(/data-ss-id="direction-([a-z0-9-]+)"/g)].map((m) => m[1]))];
-    const sizes = new Map();
+    // A view, a phone or tablet screen, or a frame of a set size is drawn for one width, its frame's: one picture.
+    const sizes = new Map(), opens = new Map();
     for (const [tag, d] of saved.matchAll(/<section\b[^>]*data-ss-id="direction-([a-z0-9-]+)"[^>]*>/g)) {
-      if (sizes.has(d) || !/\sdata-view-of="[^"]+"/.test(tag)) continue;
+      if (sizes.has(d)) continue;
+      opens.set(d, tag);
       const f = (tag.match(/\sdata-ss-frame="([^"]*)"/) || [])[1] || "";
+      if (!/\sdata-view-of="[^"]+"/.test(tag) && !/^(phone|tablet|\d{3,4}x\d+)$/.test(f)) continue;
       sizes.set(d, [{ phone: 390, tablet: 820 }[f] || Math.min(Math.max(+(f.match(/^(\d{3,4})x\d+$/) || [])[1] || 390, 320), 1920)]);
     }
     const widths = (d) => sizes.get(d) || [1440, 390];
+    // A prototype's flow is pictured in each state the Prototype bar offers: each screen once more for every value
+    // of each switch or choice but the one it opens on (<slug>-<token>-<value>-390.png), the page told which by its address.
+    const states = [];
+    if (isFlow(directionsOf(saved))) for (const m of saved.matchAll(/<input\b[^>]*\sdata-var="--([a-z0-9-]+)"[^>]*>/g)) {
+      const kind = attrOf(m[0], "data-kind"), n = kind === "choice" ? (attrOf(m[0], "data-options") || "").split("|").length : kind === "switch" ? 2 : 0;
+      for (const d of slugs) {
+        const tag = opens.get(d) || "", own = attrOf(tag, `data-${m[1]}`) ?? ((tag.match(new RegExp(`--${m[1]}:\\s*(\\d+)`)) || [])[1]) ?? "0";
+        for (let k = 0; k < n && states.length < 40; k++) if (String(k) !== own) states.push({ d, token: m[1], k });
+      }
+    }
     const faults = new Map(), notes = new Set();
     // A page without the starter's script (written whole, or a person's own page) has nothing to measure it.
     if (slugs.length && !saved.includes("ss-fault/")) notes.add("layout not measured: the page doesn't carry the starter's check script, so no fault can be reported; look at each picture closely");
     const KIND = { narrow: "words run under 4 characters a line", wide: "runs past the direction's edge", cut: "words cut off by the box around them",
       redraw: "a live push puts it back as the source has it, and nothing draws it again: build it in the function the script runs with ssDraw" };
-    const shot = async (d, w) => {
-      const f = `${d}-${w}.png`;
+    const shot = async (d, w, state) => {
+      const f = state ? `${d}-${state.token}-${state.k}-${w}.png` : `${d}-${w}.png`;
       if (!within(f)) { refuse(f); say(`picture ${f} refused: it is a link`); return false; }
       remove(f); // an earlier save's picture never stands in for this one
       for (let t = 1; t <= 2; t++) {
-        const r = await runAsync(["spaces", "screenshot", space, "--path", "/?ss-check=1", "--width", String(w), "--height", String({ 390: 844, 820: 1180 }[w] || 1000), "--section", `direction-${d}`, "--json"]);
+        const r = await runAsync(["spaces", "screenshot", space, "--path", state ? `/?ss-check=1&ss-state=--${state.token}:${state.k}` : "/?ss-check=1", "--width", String(w), "--height", String({ 390: 844, 820: 1180 }[w] || 1000), "--section", `direction-${d}`, "--json"]);
         let a = null;
         try { a = JSON.parse(r.out.slice(r.out.indexOf("{"))); } catch {}
         const png = !r.e && a && typeof a.png === "string" ? Buffer.from(a.png, "base64") : null, bad = png && pngBad(png);
@@ -1468,8 +1485,8 @@ if (cmd === "save") {
       }
       return false;
     };
-    const files = slugs.flatMap((d) => widths(d).map((w) => `${d}-${w}.png`));
-    const shots = await Promise.all(slugs.flatMap((d) => widths(d).map((w) => shot(d, w))));
+    const files = [...slugs.flatMap((d) => widths(d).map((w) => `${d}-${w}.png`)), ...states.map((x) => `${x.d}-${x.token}-${x.k}-${widths(x.d)[0]}.png`)];
+    const shots = await Promise.all([...slugs.flatMap((d) => widths(d).map((w) => shot(d, w))), ...states.map((x) => shot(x.d, widths(x.d)[0], x))]);
     for (const l of faults.values()) say(l);
     for (const l of notes) say(l); // not a fault: the save passes or fails on the rest
     // The last line says what to do, in its first words: a picture missing means save again; a layout fault

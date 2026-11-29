@@ -2,6 +2,13 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.32
+
+- Prototypes have their own mode. A page whose every direction is a phone frame is one flow of screens: check.js asks for each fact in the brief on some screen (not on every one) and the Sample tag on one, and no screen needs an about block (push takes the starter's away). On design-run-a's booking prototype that is 22 failures down to none.
+- The save pictures a phone, tablet or fixed-size frame once, at its frame's width (a phone screen at 390, never stretched to 1440). A prototype's flow is pictured once more in each other value of every switch or choice on the Prototype bar (`dates-full-1-390.png`), so Full is seen as well as Empty: the starter's check reads `?ss-state=--full:1` from the picture's address, sets that value on every direction as the bar does, and runs each ssDraw function again.
+- A switch or choice a script reads (`dataset.full`, `data-full`, `getPropertyValue('--full')`) counts as drawn: check.js no longer asks for a CSS rule per value then.
+- references/prototypes.md: each screen is a `section.direction` phone frame (`direction-<screen>`), so it gets parts, a status, a menu and pictures; links go to `#direction-<screen>`; each screen draws a state from its own section, since on a phone a value lands only on the screen that's open.
+
 ## v1.2.31
 
 - Images made for the brief. With an image tool (Codex's image generation today), the lead asks it for each direction's lead image in the frame's message, in that direction's own art direction (references/directions.md, "Images"), and `fold.js image <slug> <file>` puts each in `work/assets/<slug>-<n>.jpg`. A PNG becomes a JPEG at most 1600 px on its long side and under 400 KB, in plain Node with no other program. The frame's save waits for them, so the first version carries them; each helper's prompt names its image, which leads its top with a "Generated photograph" Sample mark. Without an image tool, nothing changes. Never a likeness of a real person, nor of a real place or product the person named.

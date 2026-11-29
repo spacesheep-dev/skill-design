@@ -71,7 +71,8 @@ function directions(text) {
     let t;
     while (depth && (t = tag.exec(text))) depth += t[1] ? -1 : 1;
     const end = t ? t.index + t[0].length : text.length;
-    out.push({ slug: id, start: m.index, end, of: attrs(m[0].slice(8, -1))["data-view-of"] || "" });
+    const a = attrs(m[0].slice(8, -1));
+    out.push({ slug: id, start: m.index, end, of: a["data-view-of"] || "", frame: a["data-ss-frame"] || "" });
     open.lastIndex = end;
   }
   return out;
@@ -394,6 +395,9 @@ function tokens(d, texts) {
   return tok;
 }
 const every = directions(page);
+// A prototype's flow: every direction is a phone screen (no desktop frame, no view). Its screens are one design:
+// the brief's facts and the Sample tag are asked of the flow as a whole, and no screen needs an about block.
+const FLOW = every.some((d) => !d.of) && every.every((d) => !d.of && d.frame === "phone");
 // The canvas numbers frames in page order, and its number keys open them: views come after the last direction,
 // so the directions keep 1 to n and match the switcher's tabs.
 for (const v of dirs.filter((d) => d.of)) {
@@ -409,7 +413,7 @@ for (const d of dirs) {
   for (const u of units) checkUnit(d.slug, u);
   const all = units.map((u) => u.text).join("\n");
   const shown = norm(shownText(all));
-  for (const f of facts) if (!shown.includes(norm(f))) fail(d.slug, units[units.length - 1].file, `missing fact: "${f}"`);
+  if (!FLOW) for (const f of facts) if (!shown.includes(norm(f))) fail(d.slug, units[units.length - 1].file, `missing fact: "${f}"`);
   const tok = tokens(d, [page, ...units.map((u) => u.text)]);
   for (const [fg, bg, what] of PAIRS) {
     const x = rgb(tok[fg], tok), y = rgb(tok[bg], tok), g = rgb(tok["--brand-ground"], tok);
@@ -426,7 +430,7 @@ for (const d of dirs) {
     else heads.set(t, at);
   }
   if (/<img\b[^>]*\ssrc="assets\//.test(all) && ![...all.matchAll(/class="[^"]*\bk-sample\b[^"]*"[^>]*>([^<]*)/g)].some((x) => /generated/i.test(x[1]))) fail(d.slug, units[units.length - 1].file, `an image made for it has no mark: put <span class="k-sample">Generated photograph</span> (or illustration) beside it`);
-  if (samples.length && !d.of && !/\bclass="[^"]*\bk-sample\b/.test(all)) fail(d.slug, units[units.length - 1].file, `no Sample tag: put <span class="k-sample">Sample</span> beside what the brief's sample: lines name`);
+  if (samples.length && !d.of && !FLOW && !/\bclass="[^"]*\bk-sample\b/.test(all)) fail(d.slug, units[units.length - 1].file, `no Sample tag: put <span class="k-sample">Sample</span> beside what the brief's sample: lines name`);
   for (const f of nots) if (shown.includes(norm(f))) fail(d.slug, (units.find((u) => norm(u.text.replace(/<[^>]+>/g, " ")).includes(norm(f))) || units[0]).file, `shows "${f}", which the brief says no direction may`);
   const told = new Set();
   for (const u of units) {
@@ -451,7 +455,14 @@ const aboutPage = aboutTags.length > 0 || /window\.ssAbout\s*=/.test(page);
 // Each about block is the part <slug>-about, so no direction's slug may be another's and -about.
 if (aboutPage) for (const d of dirs) if (dirs.some((o) => d.slug === `${o.slug}-about`))
   fail(d.slug, "work/index.html", `its slug is ${d.slug.replace(/-about$/, "")}'s about block's part name: give it another slug`);
-if (aboutPage) for (const d of dirs.filter((x) => !x.of)) {
+// The flow as a whole: each fact on some screen, and the Sample tag on one (a helper's check of one screen skips it).
+if (FLOW && !only) {
+  const screens = every.map((d) => ({ d, units: sources(d) })), last = screens[screens.length - 1];
+  const shownAll = norm(shownText(screens.flatMap((x) => x.units.map((u) => u.text)).join("\n")));
+  for (const f of facts) if (!shownAll.includes(norm(f))) fail("flow", last.units[last.units.length - 1].file, `missing fact: "${f}": no screen shows it`);
+  if (samples.length && !screens.some((x) => x.units.some((u) => /\bclass="[^"]*\bk-sample\b/.test(u.text)))) fail("flow", last.units[last.units.length - 1].file, `no Sample tag on any screen: put <span class="k-sample">Sample</span> beside what the brief's sample: lines name`);
+}
+if (aboutPage && !FLOW) for (const d of dirs.filter((x) => !x.of)) {
   const open = page.slice(d.start, page.indexOf(">", d.start) + 1), a = attrs(open.slice(8, -1));
   const tag = aboutTags.find((m) => attrs(m[0].slice(6, -1))["data-about-of"] === d.slug);
   const fix = `write its about block, draw/${d.slug}-about/01.html: a <p class="about-intro">, a <dl class="about-spec"> and an <ol class="about-frames"> (references/directions.md, About blocks)`;
@@ -579,7 +590,10 @@ if (!only) {
       // Every value but the one a direction opens on needs a rule; which one that is may differ by direction.
       const bare = [];
       for (let k = 0; k <= values; k++) if (!new RegExp(`\\[data-${v.slice(2)}=["']?${k}["']?\\]`).test(css)) bare.push(k);
-      if (values && bare.length > 1) said(m, `nothing is styled for ${bare.map((k) => `[data-${v.slice(2)}="${k}"]`).join(" or ")}: style every value but the one each direction opens on, or those values change nothing`);
+      // A script that reads the state draws each value itself (a prototype's screens, built by ssDraw).
+      const name = v.slice(2), camel = name.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+      const drawn = new RegExp(`dataset\\.${camel}\\b|dataset\\[["']${camel}["']\\]|data-${name}["'\\]]|getPropertyValue\\(\\s*["']${esc}["']`).test(split(css).filter((b) => b.kind === "script").map((b) => b.body).join("\n"));
+      if (values && bare.length > 1 && !drawn) said(m, `nothing is styled for ${bare.map((k) => `[data-${v.slice(2)}="${k}"]`).join(" or ")}: style every value but the one each direction opens on, or those values change nothing`);
     } else if (!new RegExp(`var\\(\\s*${esc}\\s*[,)]`).test(css)) said(m, "nothing uses it, so it changes nothing");
   }
 }
@@ -591,7 +605,7 @@ if (isDir("work/assets")) for (const e of fs.readdirSync("work/assets", { withFi
 }
 if (!fails.length) {
   const n = dirs.filter((d) => !d.of).length, v = dirs.length - n;
-  console.log(`all pass: ${n} direction${n === 1 ? "" : "s"}${v ? `, ${v} view${v === 1 ? "" : "s"}` : ""}, ${facts.length} facts, ${nots.length} not-lines, ${seen.size} anchors`);
+  console.log(`all pass: ${FLOW ? `a flow of ${n} screen${n === 1 ? "" : "s"}` : `${n} direction${n === 1 ? "" : "s"}`}${v ? `, ${v} view${v === 1 ? "" : "s"}` : ""}, ${facts.length} facts, ${nots.length} not-lines, ${seen.size} anchors`);
   process.exit(0);
 }
 const groups = new Map();

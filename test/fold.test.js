@@ -1371,3 +1371,24 @@ test("a tall phone picture is cut into columns at most 1,400 px tall, side by si
   const png = fs.readFileSync(path.join(folder, "bunting-390.png"));
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [3 * 2 + 2 * 24, 1400]);
 });
+
+test("a prototype's flow: each phone screen pictured at 390 only, and again in each other value of a state; the starter's about blocks go", () => {
+  const { folder, fold, calls } = setup();
+  assert.equal(fold(["start", "--new", "Booking"]).status, 0);
+  const screen = (slug, x) => `<section class="direction" data-ss-frame="phone" data-ss-section data-ss-id="direction-${slug}" data-ss-label="${slug}" data-full="0" data-ss-x="${x}" data-ss-y="0"><p>Dune Rider</p></section>`;
+  fs.writeFileSync(path.join(folder, "work", "index.html"), '<!DOCTYPE html><title>Booking</title><details class="tweaks" open><label>State <input type="range" data-var="--full" data-kind="choice" data-options="Empty|Full" min="0" max="1" step="1"></label></details><div data-ss-canvas-area>'
+    + '<aside class="about no-print" data-about-of="first" data-ss-id="first-about"><!-- part:first-about --><p data-ss-id="first-about-drawing">What First is for and how to try it, once it is drawn.</p><!-- /part:first-about --></aside>'
+    + screen("dates", 0) + screen("bike", 470) + "</div>");
+  assert.equal(fold(["push"]).status, 0);
+  assert.doesNotMatch(fs.readFileSync(path.join(folder, "work", "index.html"), "utf8"), /first-about-drawing/, "the starter's about block is gone");
+  assert.equal(fold(["save", "Flow", "Checking", "pictures"], { FAKE_SHOT: "1" }).status, 0);
+  const w = fold(["wait"]);
+  assert.equal(w.status, 0, w.stdout);
+  assert.match(w.stdout, /pictures done: 4 pictures/);
+  const shots = calls().filter((c) => c[0] === "spaces" && c[1] === "screenshot").map((c) => [c[c.indexOf("--section") + 1], c[c.indexOf("--width") + 1], c[c.indexOf("--path") + 1]]);
+  assert.deepEqual(shots.sort(), [
+    ["direction-bike", "390", "/?ss-check=1"], ["direction-bike", "390", "/?ss-check=1&ss-state=--full:1"],
+    ["direction-dates", "390", "/?ss-check=1"], ["direction-dates", "390", "/?ss-check=1&ss-state=--full:1"],
+  ]);
+  for (const f of ["dates-390.png", "dates-full-1-390.png", "bike-390.png", "bike-full-1-390.png"]) assert.ok(fs.existsSync(path.join(folder, f)), f);
+});

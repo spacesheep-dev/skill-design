@@ -965,6 +965,14 @@ if (/[?&]ss-check\b/.test(location.search)) {
   const area = document.querySelector('[data-ss-canvas-area]');
   if (area) area.removeAttribute('data-ss-canvas-area');
   document.head.append(Object.assign(document.createElement('style'), { textContent: 'section.direction { display: block !important; } .switcher { display: none !important; }' }));
+  /* ss-state=--full:1 (the save's picture of a prototype in a state): that value on every direction, as the
+     Prototype bar sets it, then each ssDraw function runs again */
+  const want = (new URLSearchParams(location.search).get('ss-state') || '').split(',').map((p) => p.split(':')).filter(([v, x]) => /^--[a-z0-9-]+$/.test(v || '') && /^-?\d+(\.\d+)?$/.test(x || ''));
+  if (want.length) {
+    for (const d of document.querySelectorAll('section.direction')) for (const [v, x] of want) d.style.setProperty(v, x);
+    if (typeof ssMirror === 'function') ssMirror();
+    addEventListener('load', () => document.dispatchEvent(new CustomEvent('ss:live', { detail: { mode: 'state' } })));
+  }
 }
 if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
   const own = (v) => v && !/^auto-/.test(v) ? v : ''; // the renderer gives unnamed blocks auto- ids

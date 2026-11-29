@@ -740,3 +740,28 @@ test("a heading said twice in one direction is named; the same heading in two di
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("a prototype's phone screens are one flow: facts across the flow, one Sample tag, no about blocks, a state a script reads", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
+  try {
+    fs.mkdirSync(path.join(folder, "work"), { recursive: true });
+    const screen = (slug, x) => `<section class="direction" data-ss-frame="phone" data-ss-section data-ss-id="direction-${slug}" data-ss-thing="direction/${slug}" data-ss-label="${slug}" data-line="One step of the booking." data-ss-x="${x}" data-ss-y="0"><!-- part:${slug} --><!-- /part:${slug} --></section>`;
+    const flow = BASE.replace(/<section class="direction"[\s\S]*?<\/section>\n*/g, "").replace(/<aside class="about[\s\S]*?<\/aside>\n*/g, "")
+      .replace(/(<div data-ss-canvas-area[^>]*>)/, `$1\n${screen("dates", 0)}\n${screen("bike", 470)}`);
+    fs.writeFileSync(path.join(folder, "work", "index.html"), flow);
+    fs.mkdirSync(path.join(folder, "draw", "dates"), { recursive: true });
+    fs.mkdirSync(path.join(folder, "draw", "bike"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), "ask: A booking flow for Dune Rider.\nfact: Dune Rider\nfact: Fat-tyre\nfact: deposit\nsample: the deposit amount\n<!-- end brief -->\n");
+    fs.writeFileSync(path.join(folder, "draw", "dates", "01.html"), '<!-- status: Dates: top -->\n<h1 data-ss-id="dates-title">Dune Rider: pick your dates</h1>\n');
+    fs.writeFileSync(path.join(folder, "draw", "bike", "01.html"), '<!-- status: Bike: top -->\n<h1 data-ss-id="bike-title">City or Fat-tyre</h1><p data-ss-id="bike-deposit">A deposit holds it <span class="k-sample">Sample</span></p>\n');
+    const run = () => spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8" }).stdout;
+    const out = run();
+    assert.doesNotMatch(out, /missing fact|no Sample tag|about block/, out);
+    fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), "ask: A booking flow for Dune Rider.\nfact: Dune Rider\nfact: helmet included\n<!-- end brief -->\n");
+    const lines = run().split("\n").filter((l) => /missing fact/.test(l));
+    assert.equal(lines.length, 1, lines.join(" | "));
+    assert.match(lines[0], /^flow +draw\/bike\/01\.html +missing fact: "helmet included": no screen shows it/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
