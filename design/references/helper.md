@@ -14,7 +14,7 @@ You are a helper: you draw one direction of a design, and the lead draws nothing
    <dl class="about-spec" data-ss-id="night-watch-about-spec"><div><dt>Type</dt><dd>…</dd></div><div><dt>Colour</dt><dd>…</dd></div><div><dt>Density</dt><dd>…</dd></div><div><dt>Modes</dt><dd>…</dd></div></dl>
    <ol class="about-frames" data-ss-id="night-watch-about-frames"><li data-frame="direction-night-watch">Name or state · Desktop 1280 × 800 · what it shows</li></ol>
    ```
-6. **A view, if your prompt names one** (`night-watch-phone`): once your direction's parts are out, draw it the same way in `<folder>/draw/night-watch-phone/`, ids starting `night-watch-phone-`, every fact again, laid out for that width (SKILL.md section 2), never your desktop parts copied, and add its caption to your about part, `<li data-frame="direction-night-watch-phone">… · Phone 390 × 844 · …</li>`.
+6. **A view, if your prompt names one** (`night-watch-phone`): once your direction's parts are out, draw it the same way in `<folder>/draw/night-watch-phone/`, ids starting `night-watch-phone-`, every fact again, laid out for that width (references/views.md), never your desktop parts copied, and add its caption to your about part, `<li data-frame="direction-night-watch-phone">… · Phone 390 × 844 · …</li>`.
 7. **Check once:** `node <skill>/assets/check.js -C <folder> night-watch` (and `… night-watch-phone` for a view), and fix what it lists, once, with Edit calls. Then stop: no other checks or rewrites.
 
 Never push, save or touch another direction's files, and run no other command. If a Write is refused, stop at once and say only: refused.
