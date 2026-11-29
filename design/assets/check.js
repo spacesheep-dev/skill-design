@@ -300,6 +300,8 @@ function declaredTwice(src) {
 }
 
 // The brief's facts: `fact: …` shows in every direction, `not: …` in none.
+// A replace run until nothing changes, so stripping tags or comments can't leave a new one behind (<scr<script>ipt>).
+const stripped = (s, re, by = "") => { for (let last = null; last !== s; ) { last = s; s = s.replace(re, by); } return s; };
 const norm = (s) => s.replace(/&nbsp;| /g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;|[“”]/g, '"').replace(/&#39;|&rsquo;|[‘’]/g, "'").replace(/[–—]/g, "-").replace(/\s+/g, " ").toLowerCase();
 const brief = read("draw/BRIEF.md") || "";
 const facts = [...brief.matchAll(/^\s*[-*]?\s*fact:\s*(.+?)\s*$/gim)].map((m) => m[1]);
@@ -418,9 +420,9 @@ for (const d of dirs) {
   // A heading said twice in one direction (a band's heading again as the closing one): the second adds nothing.
   const heads = new Map();
   for (const u of units) for (const h of u.text.matchAll(/<(h[1-4])\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
-    const t = norm(h[2].replace(/<[^>]+>/g, " ")).trim(), at = `${u.file}:${u.base + lineAt(u.text, h.index)}`;
+    const t = norm(stripped(h[2], /<[^>]+>/g, " ")).trim(), at = `${u.file}:${u.base + lineAt(u.text, h.index)}`;
     if (t.length < 12) continue;
-    if (heads.has(t)) fail(d.slug, at, `the heading "${h[2].replace(/<[^>]+>/g, "").trim().slice(0, 60)}" is said twice (also ${heads.get(t)}): give this one its own words, or drop it`);
+    if (heads.has(t)) fail(d.slug, at, `the heading "${stripped(h[2], /<[^>]+>/g).trim().slice(0, 60)}" is said twice (also ${heads.get(t)}): give this one its own words, or drop it`);
     else heads.set(t, at);
   }
   if (/<img\b[^>]*\ssrc="assets\//.test(all) && ![...all.matchAll(/class="[^"]*\bk-sample\b[^"]*"[^>]*>([^<]*)/g)].some((x) => /generated/i.test(x[1]))) fail(d.slug, units[units.length - 1].file, `an image made for it has no mark: put <span class="k-sample">Generated photograph</span> (or illustration) beside it`);

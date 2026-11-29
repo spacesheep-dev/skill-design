@@ -468,7 +468,9 @@ function deploy(message) {
   const missing = (read("draw/assets.required") || "").split("\n").filter(Boolean).filter((f) => !(within(`work/${f}`) && fs.existsSync(`work/${f}`)));
   if (missing.length) return { ok: false, lines: [`✗ the space holds ${missing.length === 1 ? "a file" : "files"} this folder lacks (${missing.join(", ")}), over the 1 MB a read gives: a save without ${missing.length === 1 ? "it" : "them"} would take ${missing.length === 1 ? "it" : "them"} out of the space. Nothing was published. Work in the folder that made ${missing.length === 1 ? "it" : "them"}, or ask the person before dropping ${missing.length === 1 ? "it" : "them"}.`] };
   // An image the page uses that isn't here: the save would take it out of the space (or never put it there).
-  const uses = pagesText().replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, "").matchAll(/(?:\b(?:src|href|poster)\s*=\s*["']?|url\(\s*["']?)(assets\/[A-Za-z0-9._-]+)/g);
+  let text = pagesText();
+  for (let last = null; last !== text; ) { last = text; text = text.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, ""); } // until none is left
+  const uses = text.matchAll(/(?:\b(?:src|href|poster)\s*=\s*["']?|url\(\s*["']?)(assets\/[A-Za-z0-9._-]+)/g);
   const gone = [...new Set([...uses].map((m) => m[1]))].filter((f) => !(within(`work/${f}`) && fs.existsSync(`work/${f}`)));
   if (gone.length) return { ok: false, lines: [`the page uses ${gone.join(", ")}, not in work/assets/: add ${gone.length === 1 ? "it" : "each"} with fold.js image, or take out what uses ${gone.length === 1 ? "it" : "them"}, then save again`] };
   const sent = assetList(), r = deployOnce(message);
