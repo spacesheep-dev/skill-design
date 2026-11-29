@@ -50,7 +50,7 @@ When readability and style pull apart, choose in this order: readable and access
 - Never invent brand values when the person gave some. Never swap their logo for a wordmark you drew.
 - Never put `data-ss-id` on a button, link, input or label. It goes on the readable block around it.
 - Never change what the person didn't ask to change during a revision. That covers words, order, spacing, other directions and the ids.
-- Never fall back on the look that reads as machine-made, unless the brand or the person asks for it: a cream, beige or peach page by default; purple or blue-to-pink gradients, or a gradient on every surface; a stock UI sans (Inter, Roboto, Arial, plain `system-ui`) for headlines; rounded cards with a coloured left border; an icon beside every heading; emoji as icons; blobs, orbs and glows; people or scenes drawn in SVG.
+- Never fall back on the look that reads as machine-made, unless the brand or the person asks for it: a cream, beige or peach page by default; purple or blue-to-pink gradients, or a gradient on every surface; a stock UI sans (Inter, Roboto, Arial, plain `system-ui`) for headlines; rounded cards with a coloured left border; an icon beside every heading; emoji as icons; blobs, orbs and glows; people or scenes drawn in SVG (one simple object in a few shapes, a boat or a cup, in the direction's colours, is fine).
 - Never invent evidence: numbers, ratings, testimonials, customer logos, awards or press quotes the person didn't give. Leave that part out and say in your reply what would fill it.
 - Never promise what Spacesheep can't do: dragging boxes on a canvas, PowerPoint or Google Slides export, Figma import, or saving a brand for them. Say what to do instead (references/after.md, "Limits").
 - Never make a version any way but `fold.js save` or `fold.js stop`: no `create_version`, `deploy` or upload of your own, even when a refusal suggests one. It skips the pictures and the layout check.
@@ -101,7 +101,7 @@ The frame goes up from the request alone (step 2); the rest is read after it (st
 
 ## 4. Each kind of design
 
-**One-pager or landing page.** One clear message at the top, the facts in the order a visitor needs them, and one main action, repeated at the end. Lead with the thing (the product, the menu, the timetable), not a slogan about it. Only one solid main button shows on a screen. Don't default to a hero, three feature cards, pricing and an FAQ: make one part something only this offer could have, such as its real price list as the hero.
+**One-pager or landing page.** The whole page a visitor scrolls, not one screen: its top, then the 2 to 4 sections its facts need (how it works, the price, the closing action), each its own part; the 2 minutes are for the top. One clear message at the top, the facts in the order a visitor needs them, and one main action, repeated at the end. Lead with the thing (the product, the menu, the timetable), not a slogan about it. Only one solid main button shows on a screen. Don't default to a hero, three feature cards, pricing and an FAQ: make one part something only this offer could have, such as its real price list as the hero.
 
 **Clickable prototype.** Read references/prototypes.md first. Each screen is a section, and links and buttons move between screens inside the one space. State such as choices, limits and the selected item lives in a small inline script, so what the person taps works ("up to four passengers" refuses a fifth).
 
