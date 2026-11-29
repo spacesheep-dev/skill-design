@@ -721,3 +721,22 @@ test("an image comes from work/assets/, has an alt and a Generated mark; one ove
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("a heading said twice in one direction is named; the same heading in two directions is not", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
+  try {
+    fs.mkdirSync(path.join(folder, "work"), { recursive: true });
+    for (const d of ["first", "second"]) fs.mkdirSync(path.join(folder, "draw", d), { recursive: true });
+    fs.writeFileSync(path.join(folder, "work", "index.html"), BASE);
+    const said = () => spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8" }).stdout.split("\n").filter((l) => /said twice/.test(l));
+    fs.writeFileSync(path.join(folder, "draw", "first", "01.html"), "<!-- status: First: top -->\n<h2>Less admin. More time afloat.</h2>\n");
+    fs.writeFileSync(path.join(folder, "draw", "second", "01.html"), "<!-- status: Second: top -->\n<h2>Less admin. More time afloat.</h2>\n");
+    assert.deepEqual(said(), []);
+    fs.writeFileSync(path.join(folder, "draw", "first", "02.html"), "<!-- status: First: sign up -->\n<h3>Less admin. <em>More time afloat.</em></h3>\n");
+    const lines = said();
+    assert.equal(lines.length, 1, lines.join(" | "));
+    assert.match(lines[0], /^first +draw\/first\/02\.html:2 +the heading "Less admin. More time afloat." is said twice \(also draw\/first\/01\.html:2\)/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});

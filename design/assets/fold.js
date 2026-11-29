@@ -347,29 +347,61 @@ const card = (state) => swap("draw/card", state);
 // to the space. draw/assets.saved lists those (name and size), from the last save that landed or a read; any
 // other assets/ image (not made yet, or changed since) is pushed as an empty one holding its place
 // (data-ss-held names the file), never a broken one.
+// Every page, style and script in work/ as text: what names an image.
+function pagesText() {
+  const out = [], walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory() && e.name !== "assets") walk(p); else if (e.isFile() && /\.(html?|css|js|svg)$/i.test(e.name)) out.push(fs.readFileSync(p, "utf8")); } };
+  if (within("work") && fs.existsSync("work")) walk("work");
+  return out.join("\n");
+}
 function assetList() {
   const d = "work/assets";
   if (!within(d) || !fs.existsSync(d) || !fs.lstatSync(d).isDirectory()) return "";
   return fs.readdirSync(d, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => `${e.name} ${fs.statSync(`${d}/${e.name}`).size}\n`).sort().join("");
 }
-// A space too big to read whole (its images): the CLI refuses with the space's file list. Then its pages are read one
-// by one and the images already in work/ are kept, since a save sends them again. An image the space holds that this
-// folder lacks, or holds at another size, goes in draw/assets.missing, and saves refuse while one does.
+// A space too big to read whole (its images): the CLI refuses, listing the space's files. Then every file is read
+// from one version, the newest when this starts, by its path (get_file, which also gives an image's bytes), into
+// work/. A file over the 1 MB an answer holds can't be read: one already here is kept as it is, and one that isn't
+// goes in draw/assets.missing, since a save without it would take it out of the space; saves refuse while one does.
 // The answer's words, or null when the refusal wasn't that one.
 const TOO_BIG = /too much to return at once|over the 1 MB an answer holds/;
+function fileOf(file, version) {
+  let bytes = null, text = "", offset = null;
+  for (let calls = 0; calls < 200; calls++) {
+    const t = allowed(30000);
+    if (!t) return { why: lost };
+    let j;
+    try { j = JSON.parse(run(["call", "get_file", "-"], { input: JSON.stringify({ space_id: space, file, version, ...(offset === null ? {} : { offset }) }), timeout: t, maxBuffer: 64 << 20 })); }
+    catch (e) { const w = why(e); return TOO_BIG.test(`${e.stdout || ""} ${w}`) ? { big: true } : { why: w }; }
+    const f = (j && j.file) || {};
+    if (typeof f.data === "string") bytes = Buffer.from(f.data, "base64");
+    else if (typeof f.content === "string") text += f.content;
+    else return { why: `${file} came back with nothing in it` };
+    const next = Number(j.next_offset) || 0;
+    if (bytes || next <= (offset || 0)) return { bytes: bytes || Buffer.from(text, "utf8") };
+    offset = next;
+  }
+  return { why: `${file} didn't end` };
+}
 function readPages(said) {
   if (!TOO_BIG.test(said)) return null;
-  const files = [...said.matchAll(/"path":\s*"([^"]+)",\s*"size":\s*(\d+)/g)].map((m) => ({ path: m[1], size: +m[2] }));
-  if (!files.length || files.some((f) => !within(`work/${f.path}`))) return null;
-  const pages = files.filter((f) => !f.path.startsWith("assets/") && f.size < 1 << 20 && /\.(html?|css|js|json|md|txt|svg)$/i.test(f.path));
-  const out = [];
-  for (const f of pages) { const said = run(["read", space, f.path, "-o", "work"]).trim(); if (said) out.push(said); }
-  const same = (f) => fs.existsSync(`work/${f.path}`) && fs.statSync(`work/${f.path}`).size === f.size;
-  const kept = files.filter((f) => !pages.includes(f) && same(f)), missing = files.filter((f) => !pages.includes(f) && !same(f));
-  write("draw/assets.missing", missing.map((f) => `${f.path} ${f.size}\n`).join(""));
-  write("draw/assets.saved", kept.filter((f) => f.path.startsWith("assets/")).map((f) => `${f.path.slice(7)} ${f.size}\n`).sort().join(""));
-  out.push(`read the pages one by one: the space is too big to read whole; kept ${kept.length} file${kept.length === 1 ? "" : "s"} already in work/`);
-  if (missing.length) out.push(`missing here: ${missing.map((f) => f.path).join(", ")}: the space holds ${missing.length === 1 ? "it" : "them"} and this folder doesn't, so a save would take ${missing.length === 1 ? "it" : "them"} out of the space; saves are refused here until ${missing.length === 1 ? "it is" : "they are"} back in work/ (the folder that made ${missing.length === 1 ? "it" : "them"} has ${missing.length === 1 ? "it" : "them"})`);
+  const t = allowed(30000);
+  if (!t) return null;
+  let listed;
+  try { listed = JSON.parse(run(["call", "list_files", "-"], { input: JSON.stringify({ space_id: space, limit: 200 }), timeout: t })); } catch { return null; }
+  const version = listed && listed.version && listed.version.id, files = ((listed && listed.files) || []).map((f) => f.path).filter(Boolean);
+  if (!version || !files.length || files.some((f) => !within(`work/${f}`))) return null;
+  const read = [], kept = [], missing = [];
+  for (const f of files) {
+    const got = fileOf(f, version);
+    if (got.bytes) { mkdir(path.dirname(`work/${f}`)); fs.writeFileSync(`work/${f}`, got.bytes); read.push(f); }
+    else if (got.big && fs.existsSync(`work/${f}`)) kept.push(f);
+    else if (got.big) missing.push(f);
+    else { console.error(`read: ${f} couldn't be read from version ${version}: ${got.why}`); process.exit(1); }
+  }
+  write("draw/assets.missing", missing.map((f) => `${f}\n`).join(""));
+  write("draw/assets.saved", assetList());
+  const out = [`read version ${version} file by file (the space is too big to read whole): ${read.length} read${kept.length ? `; kept as they are here, each over the 1 MB a read gives: ${kept.join(", ")}` : ""}`];
+  if (missing.length) out.push(`missing here: ${missing.join(", ")}: each is over the 1 MB a read gives and isn't in this folder, so a save would take ${missing.length === 1 ? "it" : "them"} out of the space; saves are refused here (the folder that made ${missing.length === 1 ? "it" : "them"} has ${missing.length === 1 ? "it" : "them"})`);
   return out.join("\n") + "\n";
 }
 // A whole read: every file the space holds is here now.
@@ -420,8 +452,12 @@ const REFUSED = /Nothing was (?:published|deployed)[^.]*\./;
 // A save that lands carries every image in work/assets/ as it was when the save started. A save without an image
 // the space holds takes it out of the space, so while a read found one missing here (draw/assets.missing), none is made.
 function deploy(message) {
-  const missing = (read("draw/assets.missing") || "").split("\n").filter(Boolean).map((l) => l.slice(0, l.lastIndexOf(" ")));
-  if (missing.length) return { ok: false, lines: [`✗ the space holds ${missing.length === 1 ? "an image" : "images"} this folder lacks (${missing.join(", ")}): a save without ${missing.length === 1 ? "it" : "them"} would take ${missing.length === 1 ? "it" : "them"} out of the space. Nothing was published. Work in the folder that made ${missing.length === 1 ? "it" : "them"}, or ask the person before dropping ${missing.length === 1 ? "it" : "them"}.`] };
+  const missing = (read("draw/assets.missing") || "").split("\n").filter(Boolean);
+  if (missing.length) return { ok: false, lines: [`✗ the space holds ${missing.length === 1 ? "a file" : "files"} this folder lacks (${missing.join(", ")}), over the 1 MB a read gives: a save without ${missing.length === 1 ? "it" : "them"} would take ${missing.length === 1 ? "it" : "them"} out of the space. Nothing was published. Work in the folder that made ${missing.length === 1 ? "it" : "them"}, or ask the person before dropping ${missing.length === 1 ? "it" : "them"}.`] };
+  // An image the page uses that isn't here: the save would take it out of the space (or never put it there).
+  const uses = pagesText().replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, "").matchAll(/(?:\b(?:src|href|poster)\s*=\s*["']?|url\(\s*["']?)(assets\/[A-Za-z0-9._-]+)/g);
+  const gone = [...new Set([...uses].map((m) => m[1]))].filter((f) => !(within(`work/${f}`) && fs.existsSync(`work/${f}`)));
+  if (gone.length) return { ok: false, lines: [`the page uses ${gone.join(", ")}, not in work/assets/: add ${gone.length === 1 ? "it" : "each"} with fold.js image, or take out what uses ${gone.length === 1 ? "it" : "them"}, then save again`] };
   const sent = assetList(), r = deployOnce(message);
   if (r.ok) write("draw/assets.saved", sent);
   return r;
@@ -1284,7 +1320,7 @@ function columns(file, tall = 1400, gap = 24) {
   }
   const chunk =(kind, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(kind, 4, "latin1"); data.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
   const head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(tall, 4); head[8] = 8; head[9] = type;
-  fs.writeFileSync(file, Buffer.concat([buf.subarray(0, 8), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(out)), chunk("IEND", Buffer.alloc(0))]));
+  fs.writeFileSync(file, Buffer.concat([buf.subarray(0, 8), chunk("IHDR", head), chunk("IDAT", require("zlib").deflateSync(out)), chunk("IEND", Buffer.alloc(0))]));
 }
 // An image an image tool made, into work/assets/ as a JPEG small enough for a save to carry and a read to bring
 // back (the store answers a read with files under 1 MB each): a PNG is shrunk and made a JPEG here, with no

@@ -415,6 +415,14 @@ for (const d of dirs) {
     const r = drawnRatio(x, y, g, bg === "--brand-ground");
     if (r < 4.5) fail(d.slug, "tokens", `contrast ${r.toFixed(1)}:1 for ${what} (${fg} ${hex(x)} on ${bg} ${hex(y)}): 4.5 needed; change the token in the direction's rule`);
   }
+  // A heading said twice in one direction (a band's heading again as the closing one): the second adds nothing.
+  const heads = new Map();
+  for (const u of units) for (const h of u.text.matchAll(/<(h[1-4])\b[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const t = norm(h[2].replace(/<[^>]+>/g, " ")).trim(), at = `${u.file}:${u.base + lineAt(u.text, h.index)}`;
+    if (t.length < 12) continue;
+    if (heads.has(t)) fail(d.slug, at, `the heading "${h[2].replace(/<[^>]+>/g, "").trim().slice(0, 60)}" is said twice (also ${heads.get(t)}): give this one its own words, or drop it`);
+    else heads.set(t, at);
+  }
   if (/<img\b[^>]*\ssrc="assets\//.test(all) && ![...all.matchAll(/class="[^"]*\bk-sample\b[^"]*"[^>]*>([^<]*)/g)].some((x) => /generated/i.test(x[1]))) fail(d.slug, units[units.length - 1].file, `an image made for it has no mark: put <span class="k-sample">Generated photograph</span> (or illustration) beside it`);
   if (samples.length && !d.of && !/\bclass="[^"]*\bk-sample\b/.test(all)) fail(d.slug, units[units.length - 1].file, `no Sample tag: put <span class="k-sample">Sample</span> beside what the brief's sample: lines name`);
   for (const f of nots) if (shown.includes(norm(f))) fail(d.slug, (units.find((u) => norm(u.text.replace(/<[^>]+>/g, " ")).includes(norm(f))) || units[0]).file, `shows "${f}", which the brief says no direction may`);

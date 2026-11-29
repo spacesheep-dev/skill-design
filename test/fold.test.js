@@ -17,6 +17,17 @@ const CLI = `#!/usr/bin/env node
 const fs = require("fs"), path = require("path");
 const a = process.argv.slice(2), dir = process.env.FAKE_DIR;
 fs.appendFileSync(path.join(dir, "calls.log"), JSON.stringify(a) + "\\n");
+if (a[0] === "call" && process.env.FAKE_TOO_BIG && (a[1] === "list_files" || a[1] === "get_file")) {
+  const q = JSON.parse(fs.readFileSync(0, "utf8"));
+  fs.appendFileSync(path.join(dir, "stdin.log"), JSON.stringify(q) + "\\n");
+  if (a[1] === "list_files") { console.log(JSON.stringify({ files: [{ path: "assets/big.png", staged_sha: "b" }, { path: "assets/lift-1.jpg", staged_sha: "a" }, { path: "index.html", staged_sha: "c" }], version: { id: "7e57ed7e57ed" }, page: { next: "" } })); process.exit(0); }
+  if (q.version !== "7e57ed7e57ed") { console.error("not pinned"); process.exit(1); }
+  if (q.file === "assets/big.png") { console.error("  ✗ " + JSON.stringify({ code: "answer_too_large", message: "assets/big.png is 3786004 bytes, over the 1 MB an answer holds." })); process.exit(1); }
+  if (q.file === "assets/lift-1.jpg") { console.log(JSON.stringify({ file: { path: q.file, data: Buffer.alloc(2048, 7).toString("base64") }, version: { id: q.version }, next_offset: 0 })); process.exit(0); }
+  const html = fs.readFileSync(process.env.FAKE_PAGE, "utf8"), from = q.offset || 0, part = html.slice(from, from + 100);
+  console.log(JSON.stringify({ file: { path: q.file, content: part }, version: { id: q.version }, next_offset: from + 100 < html.length ? from + 100 : 0 }));
+  process.exit(0);
+}
 if (a[0] === "call" && a[1] !== "get_file") { fs.appendFileSync(path.join(dir, "stdin.log"), JSON.stringify(JSON.parse(fs.readFileSync(0, "utf8"))) + "\\n"); process.exit(0); }
 if (a[0] === "deploy" && a.includes("--json")) {
   fs.writeFileSync(path.join(dir, "first.html"), fs.readFileSync("work/index.html"));
@@ -80,8 +91,10 @@ if (a[0] === "deploy") {
 if (a[0] === "spaces" && a[1] === "screenshot" && process.env.FAKE_SHOT) {
   const zlib = require("zlib");
   const chunk = (k, d) => { const l = Buffer.alloc(4), c = Buffer.alloc(4), kd = Buffer.concat([Buffer.from(k, "latin1"), d]); l.writeUInt32BE(d.length); c.writeUInt32BE(zlib.crc32(kd) >>> 0); return Buffer.concat([l, kd, c]); };
-  const head = Buffer.alloc(13); head.writeUInt32BE(2, 0); head.writeUInt32BE(2, 4); head[8] = 8; head[9] = 2;
-  const raw = Buffer.alloc(14, 255); raw[0] = 0; raw[7] = 0;
+  // FAKE_SHOT=tall: a phone's picture is one strip 3,000 px tall, as a long direction's is.
+  const W = 2, H = process.env.FAKE_SHOT === "tall" && a[a.indexOf("--width") + 1] === "390" ? 3000 : 2;
+  const head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(H, 4); head[8] = 8; head[9] = 2;
+  const raw = Buffer.alloc(H * (W * 3 + 1), 255); for (let y = 0; y < H; y++) raw[y * (W * 3 + 1)] = 0;
   const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
   console.log(JSON.stringify({ png: png.toString("base64"), resource_failures: [] }));
   process.exit(0);
@@ -95,11 +108,8 @@ if (a[0] === "spaces" && a[1] === "get") {
   if (process.env.FAKE_SLOW_GET) setTimeout(done, 1500); else done();
   return;
 }
-// FAKE_TOO_BIG: the space holds index.html and two images, too much to read at once; a page is read by its path.
-if (a[0] === "read" && process.env.FAKE_TOO_BIG) {
-  if (a[2] === "-o") { console.error("  ✗ " + JSON.stringify({ truncated: true, message: "3 files, 9.1 MB total — too much to return at once.", files: [{ path: "assets/lift-1.jpg", size: 2048, sha: "a" }, { path: "assets/lift-2.jpg", size: 4096, sha: "b" }, { path: "index.html", size: 900, sha: "c" }] }, null, 2)); process.exit(1); }
-  fs.mkdirSync("work", { recursive: true }); fs.writeFileSync(path.join("work", a[2]), fs.readFileSync(process.env.FAKE_PAGE)); console.error("  ↓ " + a[2]); process.exit(0);
-}
+// FAKE_TOO_BIG: the space (version 7e57ed7e57ed) holds index.html, a small image and one over 1 MB, too much to read at once.
+if (a[0] === "read" && process.env.FAKE_TOO_BIG) { console.error("  ✗ " + JSON.stringify({ truncated: true, message: "3 files, 9.1 MB total — too much to return at once." })); process.exit(1); }
 if (a[0] === "read") { fs.mkdirSync("work", { recursive: true }); fs.writeFileSync("work/index.html", fs.readFileSync(process.env.FAKE_PAGE)); console.log("↓ index.html"); process.exit(0); }
 process.exit(0);
 `;
@@ -1275,38 +1285,78 @@ test("a push holds an image back until a save has carried it, then sends it", ()
   assert.doesNotMatch(before, /src="assets\//);
   assert.match(before, /src="data:image\/gif;base64,[^"]+" data-ss-held="assets\/lift-1\.jpg" alt="A bike"/);
   assert.match(before, /data-ss-held="assets\/lift-2\.jpg"/);
+  // An image not made yet stops the save; once it is made, the save carries both and the page shows them.
+  assert.equal(fold(["save", "Frame", "Drawing"]).status, 0);
+  assert.match(fold(["wait"]).stdout, /save failed: the page uses assets\/lift-2\.jpg/);
+  assert.equal(fold(["image", "lift", path.join(root, "photo.png")]).status, 0);
   assert.equal(fold(["save", "Frame", "Drawing"]).status, 0);
   const w = fold(["wait"]);
   assert.equal(w.status, 0, w.stdout + w.stderr);
   const after = sent().filter((s) => s.html).pop().html;
-  assert.match(after, /<img src="assets\/lift-1\.jpg" alt="A bike">/);
-  assert.match(after, /data-ss-held="assets\/lift-2\.jpg"/, "an image no save carried is still held");
+  assert.match(after, /<img src="assets\/lift-1\.jpg" alt="A bike"><img src="assets\/lift-2\.jpg" alt="Not made yet">/);
   // The saved page itself is never changed: only what a push shows.
   assert.equal(fs.readFileSync(path.join(root, "deployed.html"), "utf8"), page);
 });
 
-test("a space too big to read whole: read takes its pages one by one, keeps the images here, and a save refuses while one is missing", () => {
+test("a space too big to read whole: read takes every file from one version, keeps one over 1 MB that is here, and a save refuses without it", () => {
   const { root, folder, fold, calls } = setup();
   const page = path.join(root, "page.html");
-  fs.writeFileSync(page, '<!DOCTYPE html><title>Bikes</title><section class="direction" data-ss-id="direction-lift"><img src="assets/lift-1.jpg" alt="A bike"></section>');
+  fs.writeFileSync(page, '<!DOCTYPE html><title>Bikes</title><section class="direction" data-ss-id="direction-lift"><img src="assets/lift-1.jpg" alt="A bike"></section>' + "<!-- long -->".repeat(30));
   assert.equal(fold(["start", "--new", "Bikes"]).status, 0);
   fs.mkdirSync(path.join(folder, "work", "assets"));
-  fs.writeFileSync(path.join(folder, "work", "assets", "lift-1.jpg"), Buffer.alloc(2048));
-  fs.writeFileSync(path.join(folder, "work", "assets", "lift-2.jpg"), Buffer.alloc(4096));
+  fs.writeFileSync(path.join(folder, "work", "assets", "big.png"), Buffer.alloc(4096));
   const env = { FAKE_TOO_BIG: "1", FAKE_PAGE: page };
   const r = fold(["read", "Reading"], env);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /read the pages one by one: the space is too big to read whole; kept 2 files already in work\//);
-  assert.ok(calls().some((c) => c[0] === "read" && c[2] === "index.html"), "index.html read by its path");
-  assert.equal(fs.readFileSync(path.join(folder, "work", "index.html"), "utf8"), fs.readFileSync(page, "utf8"));
-  assert.equal(fs.readFileSync(path.join(folder, "draw", "assets.saved"), "utf8"), "lift-1.jpg 2048\nlift-2.jpg 4096\n");
-  // One image gone from this folder: named, and the save refuses rather than take it out of the space.
-  fs.rmSync(path.join(folder, "work", "assets", "lift-2.jpg"));
+  assert.match(r.stdout, /read version 7e57ed7e57ed file by file \(the space is too big to read whole\): 2 read; kept as they are here, each over the 1 MB a read gives: assets\/big\.png/);
+  assert.equal(fs.readFileSync(path.join(folder, "work", "index.html"), "utf8"), fs.readFileSync(page, "utf8"), "the page, read in parts, whole");
+  assert.deepEqual(fs.readFileSync(path.join(folder, "work", "assets", "lift-1.jpg")), Buffer.alloc(2048, 7), "the image's bytes, from that version");
+  assert.equal(fold(["save", "Bolder", "Saving"], env).status, 0);
+  assert.equal(fold(["wait"], env).status, 0);
+  // A folder without the file over 1 MB: named, and the save refuses rather than take it out of the space.
+  fs.rmSync(path.join(folder, "work", "assets", "big.png"));
   const r2 = fold(["read", "Reading"], env);
-  assert.match(r2.stdout, /missing here: assets\/lift-2\.jpg/);
+  assert.match(r2.stdout, /missing here: assets\/big\.png/);
+  const deploys = calls().filter((c) => c[0] === "deploy").length;
+  assert.equal(fold(["save", "Bolder", "Saving"], env).status, 0);
+  const w = fold(["wait"], env);
+  assert.notEqual(w.status, 0);
+  assert.match(w.stdout, /save refused: the space holds a file this folder lacks \(assets\/big\.png\)/);
+  assert.equal(calls().filter((c) => c[0] === "deploy").length, deploys, "no save reached the CLI");
+});
+
+test("a save fails while the page uses an image that isn't in work/assets/, and goes once nothing uses it", () => {
+  const { root, folder, fold, calls } = setup();
+  assert.equal(fold(["start", "--new", "Bikes"]).status, 0);
+  fs.writeFileSync(path.join(root, "photo.png"), photoPng(60, 40));
+  assert.equal(fold(["image", "lift", path.join(root, "photo.png")]).status, 0);
+  assert.equal(fold(["image", "lift", path.join(root, "photo.png")]).status, 0);
+  const page = (imgs) => '<!DOCTYPE html><title>Bikes</title><!-- assets/fold.js says so --><section class="direction" data-ss-id="direction-lift">' + imgs + "</section>";
+  fs.writeFileSync(path.join(folder, "work", "index.html"), page('<img src="assets/lift-1.jpg" alt="A bike"><div style="background:url(assets/lift-2.jpg)"></div>'));
+  assert.equal(fold(["save", "Frame", "Drawing"]).status, 0);
+  assert.equal(fold(["wait"]).status, 0);
+  const deploys = () => calls().filter((c) => c[0] === "deploy").length, before = deploys();
+  // Taken out of the folder while the page still uses it: no save.
+  fs.rmSync(path.join(folder, "work", "assets", "lift-2.jpg"));
   assert.equal(fold(["save", "Bolder", "Saving"]).status, 0);
   const w = fold(["wait"]);
   assert.notEqual(w.status, 0);
-  assert.match(w.stdout, /save refused: the space holds an image this folder lacks \(assets\/lift-2\.jpg\)/);
-  assert.ok(!calls().some((c) => c[0] === "deploy" && !c.includes("--json")), "no save reached the CLI");
+  assert.match(w.stdout, /save failed: the page uses assets\/lift-2\.jpg, not in work\/assets\/: add it with fold\.js image, or take out what uses it/);
+  assert.equal(deploys(), before);
+  // The person asked to drop it: once nothing uses it, the save goes, and the space drops it with it.
+  fs.writeFileSync(path.join(folder, "work", "index.html"), page('<img src="assets/lift-1.jpg" alt="A bike">'));
+  assert.equal(fold(["save", "Bolder", "Saving"]).status, 0);
+  assert.equal(fold(["wait"]).status, 0);
+  assert.equal(deploys(), before + 1);
+});
+
+test("a tall phone picture is cut into columns at most 1,400 px tall, side by side", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  fs.writeFileSync(path.join(folder, "work", "index.html"), '<!DOCTYPE html><title>Poster</title><section class="direction" data-ss-id="direction-bunting" data-ss-label="Bunting"><p>Street party</p></section>');
+  assert.equal(fold(["save", "Bunting", "Checking details", "pictures"], { FAKE_SHOT: "tall" }).status, 0);
+  const w = fold(["wait"]);
+  assert.doesNotMatch(w.stdout, /kept as one strip/);
+  const png = fs.readFileSync(path.join(folder, "bunting-390.png"));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [3 * 2 + 2 * 24, 1400]);
 });
