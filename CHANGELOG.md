@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.38
+
+- An about block's words sit at the foot of its 560 px, just over its direction's label, instead of at the top, so a short intro no longer leaves an empty band between the words and the design. They end about 40 px on screen over the frame at any zoom: zoomed in, they come down into the 120 px under the block, which the label row needs only at Fit. A row's blocks now end on one line. Words taller than the block take a smaller type, as before, measured from their first line to their last (base.html, starter.html, shepherd.html; references/directions.md).
+
 ## v1.2.37
 
 - Pictures without an image tool. `fold.js image <slug> --make "<prompt>" [--aspect 3:2]` has Spacesheep draw a direction's image from the prompt (`spacesheep images generate`, CLI 1.42 or later, on the person's or their group's Gemini key, about 15 s), then takes it as it takes an image tool's: into `work/assets/<slug>-<n>.jpg` with the `<img>` to use. An agent with no image tool of its own (Claude Code) runs one per direction, all at once, right after the frame's push. With no Gemini key it adds nothing, says so, and the directions carry themselves; the lead says once that Settings → Integrations gives pictures. Shapes are the ones Spacesheep draws: 3:2, 2:3, 4:3, 3:4, 16:9, 9:16, 1:1 and 21:9 (3:4 for a phone). Its picture is kept byte for byte up to 768 KB, so the content credentials Spacesheep signs into it stay; a bigger one is made smaller like any other. The visible Generated photograph mark stays either way.
