@@ -14,7 +14,7 @@ A direction is a different answer to "what should this feel like, and what shoul
 | Colour ground | Light ground, colour as accent | Dark or saturated ground, colour as field |
 | Density | A lot of air, few elements | Information-rich, many elements |
 | Shape | Soft: round corners, organic shapes | Hard: square edges, rules and lines |
-| Imagery | Images made for the brief, with an image tool | Type only, no imagery (shapes, rules and colour fields in CSS between) |
+| Imagery | Images made for the brief, with an image tool | Type only, no imagery (shapes, rules, colour fields and one simple drawn object between) |
 
 With a brand given, all three directions use the brand's colours, fonts and logo. They differ in layout, lead, density, shape and how the brand's colours are balanced (mostly ground, mostly accent, mostly ink).
 

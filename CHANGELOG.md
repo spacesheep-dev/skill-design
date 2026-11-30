@@ -2,6 +2,11 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.36
+
+- A landing-page direction is the whole page a visitor scrolls, not one screen: its top, then the 2 to 4 sections its facts need (how it works, the price, the closing action), each its own part. The 2-minute budget is for the top. SKILL.md section 4 and helper.md say so.
+- One simple object drawn in a few SVG shapes (a boat, a cup), in the direction's colours, is allowed; people and scenes drawn in SVG still aren't. directions.md's Imagery axis has it between photographs and type alone.
+
 ## v1.2.35
 
 - Helpers keep the lead's look. check.js names a part that sets its direction's tokens (ground, ink, surface, accent, muted, `--font-display`, `--font-body`) to other values than the lead's in draw/frame.html, or names a font family the lead's stacks don't hold (a helper's cream ground and Impact), once per part. A part repeating the lead's own values passes. helper.md says the look is the lead's, and that nothing from the Never list goes in.
