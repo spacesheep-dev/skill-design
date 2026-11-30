@@ -1491,3 +1491,17 @@ test("font puts a repo's font file in the page's head as a data URI, once per fa
   assert.match(third.stderr, /font: the page would be \d+ KB with it, over the 900 KB a revision can still read back/);
   assert.equal((page().match(/@font-face/g) || []).length, 3);
 });
+
+test("start --new makes its folder when it isn't there yet; another step in a missing folder still stops", () => {
+  const { root, fold } = setup();
+  const env = { ...process.env, PATH: `${path.join(root, "bin")}${path.delimiter}${process.env.PATH}`, FAKE_DIR: root };
+  const run = (folder, args) => spawnSync(process.execPath, [FOLD, "-C", folder, ...args], { env, encoding: "utf8" });
+  const fresh = path.join(root, "runs", "a1", "site");
+  const r = run(fresh, ["start", "--new", "Dune Rider"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(path.join(fresh, "work", "index.html")));
+  const missing = run(path.join(root, "nowhere"), ["push"]);
+  assert.equal(missing.status, 2);
+  assert.match(missing.stderr, /fold\.js: no folder/);
+  assert.ok(!fs.existsSync(path.join(root, "nowhere")));
+});

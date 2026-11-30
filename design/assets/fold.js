@@ -99,6 +99,8 @@ const { execFileSync, execFile, execSync, spawn, spawnSync } = require("child_pr
 const argv = process.argv.slice(2);
 const CALLED_FROM = process.cwd(); // where a relative path given to `image` starts
 if (argv[0] === "-C") {
+  // A new space's folder may not be there yet: start --new makes it (and only it, never a link's way out).
+  if (argv[2] === "start" && argv[3] === "--new" && argv[1] && !fs.existsSync(argv[1])) try { fs.mkdirSync(argv[1], { recursive: true }); } catch {}
   try { process.chdir(argv[1]); } catch { console.error(`fold.js: no folder ${argv[1]}`); process.exit(2); }
   argv.splice(0, 2);
 }

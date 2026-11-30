@@ -2,6 +2,13 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.35
+
+- Helpers keep the lead's look. check.js names a part that sets its direction's tokens (ground, ink, surface, accent, muted, `--font-display`, `--font-body`) to other values than the lead's in draw/frame.html, or names a font family the lead's stacks don't hold (a helper's cream ground and Impact), once per part. A part repeating the lead's own values passes. helper.md says the look is the lead's, and that nothing from the Never list goes in.
+- The lead writes the Prototype bar's Sample note, naming each `sample:` line; helpers never write the bar.
+- `fold.js -C <folder> start --new "<title>"` makes its folder when it isn't there yet. Any other step in a missing folder still stops.
+- `grep` in a command is allowed where the client has no Grep tool (Codex has none); Read, Grep and Glob stay first.
+
 ## v1.2.34
 
 - A screen in an existing product puts the frame up first. `fold.js start <link> "Reading <app>'s look"` shows what's happening, the frame goes up from the brief within 90 seconds as for any design, and only then come the look file and chrome (references/product.md), before the helpers. Its first top is due by 3 minutes, not 2. Before this, the frame waited for the look and took 217 s.
