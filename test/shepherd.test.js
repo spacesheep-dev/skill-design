@@ -284,14 +284,21 @@ test("Keep these hides on a bar of states only, and an about block's words take 
   const hide = '.switcher.switcher .tweaks.tweaks:not(:has(input[data-var]:not([data-kind="switch"], [data-kind="choice"]))) [data-tweaks-keep] { display: none; }';
   assert.ok(BASE.includes(hide), "base.html hides Keep these when every input is a switch or a choice");
   assert.ok(PAGE.includes('.switcher.switcher .tweaks.tweaks:not(:has(input[data-var]:not([data-kind="switch"],[data-kind="choice"]))) [data-tweaks-keep]{display:none;}'), "shepherd.html keeps the rule");
+  assert.match(BASE, /\.about \{[^}]*height: 560px;[^}]*justify-content: flex-end;/, "an about block's words sit at its foot, just over its direction");
+  assert.match(PAGE, /\.about\{[^}]*justify-content:flex-end;/, "shepherd.html too");
+  const lift = ".about > :last-child { margin-bottom: calc(40px / var(--ss-cz, 1) - 120px); }";
+  assert.ok(BASE.includes(lift), "the words end about 40 px on screen over the frame at any zoom");
+  assert.ok(PAGE.includes(".about > :last-child{margin-bottom:calc(40px / var(--ss-cz,1) - 120px);}"), "shepherd.html too");
+  assert.ok(BASE.includes(".about { opacity: clamp(0, calc((var(--ss-cz, 1) - .09) * 100), 1); }"), "under 10% zoom the blocks hide");
+  assert.ok(PAGE.includes(".about{opacity:clamp(0,calc((var(--ss-cz,1) - .09) * 100),1);}"), "shepherd.html too");
   assert.match(BASE, /\.about \{[^}]*font: 400 calc\(clamp\(20px, calc\(13px \/ var\(--ss-cz, 1\)\), 36px\) \* var\(--about-fit, 1\)\)/);
   assert.match(BASE, /\/\* about: fit \*\/[\s\S]*adoptedStyleSheets[\s\S]*\/\* about: fit end \*\//, "the about script measures each block");
   assert.doesNotMatch(PAGE, /about: fit|adoptedStyleSheets/, "shepherd.html leaves the fitting out, for its size: fold.js kit brings it");
 });
 
-// base.html's about script on a stand-in layout: a block is 560 px tall and its words are as tall as their type, so
-// a long about text runs past its foot (into the frame's label below) unless the script takes its type down.
-test("a long about text that would run past its block's foot is fitted inside it; a short one is left at full size", () => {
+// base.html's about script on a stand-in layout: a block is 560 px tall, its words sit at its foot and are as tall
+// as their type, so a long about text runs out of its top unless the script takes its type down.
+test("a long about text taller than its block is fitted inside it; a short one is left at full size", () => {
   const js = BASE.match(/\/\* about: each about block[\s\S]*?\/\* about: done \*\//)[0];
   class Sheet { constructor() { this.text = ""; } replaceSync(t) { this.text = t; } }
   const document = { adoptedStyleSheets: [] };
@@ -300,10 +307,11 @@ test("a long about text that would run past its block's foot is fitted inside it
     for (const s of document.adoptedStyleSheets) for (const m of s.text.matchAll(/\.about\[data-ss-id="([^"]+)"\] \{ --about-fit: ([\d.]+); \}/g)) if (m[1] === id) f = +m[2];
     return f;
   };
-  // words: their height at full size. Each block's last line's foot is its top plus that height times the fit.
+  // words: their height at full size. Each block's last line ends at its foot; its first line starts that height
+  // times the fit above it (above the block's top, at 0, when they don't fit).
   const block = (id, words) => {
-    const last = { getBoundingClientRect: () => ({ bottom: words * fit(id) }) };
-    return { dataset: { ssId: id }, offsetHeight: 560, lastElementChild: last, getBoundingClientRect: () => ({ bottom: 560 }) };
+    const first = { getBoundingClientRect: () => ({ top: 560 - words * fit(id) }) }, last = { getBoundingClientRect: () => ({ bottom: 560 }) };
+    return { dataset: { ssId: id }, offsetHeight: 560, firstElementChild: first, lastElementChild: last, getBoundingClientRect: () => ({ top: 0, bottom: 560, height: 560 }) };
   };
   const blocks = [block("long-about", 800), block("short-about", 300), block("endless-about", 2000)];
   const area = { clientWidth: 1280, hasAttribute: () => false, toggleAttribute() {},
@@ -312,16 +320,42 @@ test("a long about text that would run past its block's foot is fitted inside it
   const win = { document, CSSStyleSheet: Sheet, CSS: { escape: (s) => s }, MutationObserver: class { observe() {} },
     addEventListener() {}, requestAnimationFrame() {}, cancelAnimationFrame() {}, getComputedStyle: () => ({ getPropertyValue: () => "" }) };
   win.window = win;
-  const foot = (b) => b.lastElementChild.getBoundingClientRect().bottom;
-  assert.ok(foot(blocks[0]) > 560, "without the fitting, the long text runs 240 px past the foot");
+  const top = (b) => b.firstElementChild.getBoundingClientRect().top;
+  assert.ok(top(blocks[0]) < 0, "without the fitting, the long text runs 240 px out of the top");
   vm.runInNewContext(js, win);
   assert.equal(fit("long-about"), 0.7, "its type steps down by 5% until it fits");
-  assert.ok(foot(blocks[0]) <= 560, `the long text now ends at ${foot(blocks[0])} px, inside the block`);
+  assert.ok(top(blocks[0]) >= 0, `the long text now starts at ${top(blocks[0])} px, inside the block`);
   assert.equal(fit("short-about"), 1, "a text that fits keeps its size");
   assert.equal(fit("endless-about"), 0.6, "never under 60%");
   blocks.splice(0, 1, block("long-about", 500));
   win.ssAbout();
   assert.equal(fit("long-about"), 1, "measured again from full size: shorter words give the size back");
+});
+
+// The same script at the canvas's zooms: the words end 40 px on screen over the frame (680 canvas px under the
+// block's top, the CSS's margin taken from base.html), so their room is the block's 560 px plus or minus that lift.
+test("at 15% and 10% zoom the words stay 40 px on screen over the frame and fit; zoomed in, they get the room below", () => {
+  const js = BASE.match(/\/\* about: each about block[\s\S]*?\/\* about: done \*\//)[0];
+  const rule = BASE.match(/\.about > :last-child \{ margin-bottom: calc\((\d+)px \/ var\(--ss-cz, 1\) - (\d+)px\); \}/);
+  assert.ok(rule, "base.html lifts the words by the zoom");
+  const margin = (cz) => +rule[1] / cz - +rule[2];
+  for (const [cz, words, want] of [[1, 600, 1], [2, 600, 1], [0.15, 400, 1], [0.15, 500, 0.8], [0.1, 300, 0.9], [0.1, 450, 0.6]]) {
+    class Sheet { constructor() { this.text = ""; } replaceSync(t) { this.text = t; } }
+    const document = { adoptedStyleSheets: [] };
+    const fit = () => { const m = document.adoptedStyleSheets.map((s) => s.text).join("").match(/--about-fit: ([\d.]+)/); return m ? +m[1] : 1; };
+    const foot = 560 - margin(cz);
+    assert.equal(Math.round((680 - foot) * cz), 40, `at ${cz * 100}% the words end 40 px on screen over the frame`);
+    const first = { getBoundingClientRect: () => ({ top: foot - words * fit() }) }, last = { getBoundingClientRect: () => ({ bottom: foot }) };
+    const a = { dataset: { ssId: "x-about" }, offsetHeight: 560, firstElementChild: first, lastElementChild: last, getBoundingClientRect: () => ({ top: 0, bottom: 560, height: 560 }) };
+    const area = { clientWidth: 1280, hasAttribute: () => false, toggleAttribute() {}, querySelectorAll: (s) => (s === ".about[data-ss-id]" ? [a] : []) };
+    document.querySelector = (s) => (s === "[data-ss-canvas-area]" ? area : null);
+    const win = { document, CSSStyleSheet: Sheet, CSS: { escape: (s) => s }, MutationObserver: class { observe() {} },
+      addEventListener() {}, requestAnimationFrame() {}, cancelAnimationFrame() {}, getComputedStyle: () => ({ getPropertyValue: () => "" }) };
+    win.window = win;
+    vm.runInNewContext(js, win);
+    assert.equal(fit(), want, `${words} px of words at ${cz * 100}% take ${want} of their type`);
+    assert.ok(first.getBoundingClientRect().top >= 0, `at ${cz * 100}% they start inside the block`);
+  }
 });
 
 test("a bar holding only a Sample note still shows, in base.html and shepherd.html", () => {

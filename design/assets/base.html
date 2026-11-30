@@ -101,15 +101,21 @@
   /* about: start */
   /* Each direction's about block (data-about-of="<slug>"): what it is for and how to try it, its spec row, and a
      numbered caption for each of its frames. It sits on the canvas 120 px above its direction, as wide as it, its
-     words from the top of its 560 px, so a row's blocks start on one line and read across, outside the design: no
+     words at the foot of its 560 px, just over the direction's label, so a row's blocks end on one line and short
+     words leave no empty band between them and the design; outside the design: no
      picture, PDF, HTML export or build prompt has it, and without the canvas it doesn't show. Its type stays 13 px
      on screen at any zoom, from 20 to 36 px. Under 600 px of canvas width (a phone at Fit) the blocks would run into
      the cards below them: the area is data-narrow there (the about script measures it), they hide, and the bar
-     shows the intro of the direction open full page. Words that would run past its 560 px, into the frame's label below,
+     shows the intro of the direction open full page. Words taller than its 560 px, that would run out of its top,
      take a smaller type instead (--about-fit, set by the about script). */
-  .about { box-sizing: border-box; height: 560px; display: flex; flex-direction: column; justify-content: flex-start; gap: .55em;
+  .about { box-sizing: border-box; height: 560px; display: flex; flex-direction: column; justify-content: flex-end; gap: .55em;
     color: var(--bar-ink); font: 400 calc(clamp(20px, calc(13px / var(--ss-cz, 1)), 36px) * var(--about-fit, 1))/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
   [data-ss-canvas-item].about { outline: none; }
+  /* The 120 px under the block hold the direction's label row, about 27 px on screen at any zoom, so the words end
+     40 px on screen over the frame at any zoom: zoomed in they come down into those 120 px, zoomed out (under 33%)
+     they go up into the block. Under 10% there is no room left in it for them (and they'd be 3 px tall): it hides. */
+  .about > :last-child { margin-bottom: calc(40px / var(--ss-cz, 1) - 120px); }
+  .about { opacity: clamp(0, calc((var(--ss-cz, 1) - .09) * 100), 1); }
   .about p { margin: 0; max-width: 62ch; }
   .about-spec { display: flex; flex-wrap: wrap; gap: .2em 1.4em; margin: 0; font-size: .82em; }
   .about-spec div { display: flex; gap: .45em; align-items: baseline; }
@@ -951,7 +957,7 @@ document.addEventListener('click', (e) => {
       s.replaceChildren(...want.map((c) => { const i = document.createElement('i'); i.className = 'about-swatch'; i.style.background = c; return i; }));
     }
     /* about: fit */
-    // A block whose words run past its foot takes its type down in steps of 5%, to 60% at least, until they fit. The
+    // A block whose words are taller than it takes its type down in steps of 5%, to 60% at least, until they fit. The
     // sizes go in a sheet of the script's own, never on the page, so the measuring is no change for anyone to answer.
     // (Not in shepherd.html, for its size: fold.js kit brings it.)
     if (!document.adoptedStyleSheets) return;
@@ -960,9 +966,10 @@ document.addEventListener('click', (e) => {
     const fits = {}, rules = () => Object.entries(fits).filter(([, f]) => f < 1).map(([id, f]) => `.about[data-ss-id="${CSS.escape(id)}"] { --about-fit: ${f}; }`).join('\n');
     sheet.replaceSync('');
     for (const a of area.querySelectorAll('.about[data-ss-id]')) {
-      const last = a.lastElementChild, id = a.dataset.ssId;
+      const first = a.firstElementChild, last = a.lastElementChild, id = a.dataset.ssId;
       if (!last || !a.offsetHeight) continue;
-      const over = () => last.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom + 1;
+      // Its words end 40 px on screen over the frame, wherever that is in the block or under it: they run out of its top.
+      const over = () => first.getBoundingClientRect().top < a.getBoundingClientRect().top - 1;
       for (let f = 1; over() && f > 0.6; ) { f = Math.round((f - 0.05) * 100) / 100; fits[id] = f; sheet.replaceSync(rules()); }
     }
     /* about: fit end */
