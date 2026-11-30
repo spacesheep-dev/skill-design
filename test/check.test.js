@@ -765,3 +765,19 @@ test("a prototype's phone screens are one flow: facts across the flow, one Sampl
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("CSS that breaks words anywhere is named; nowrap still is", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
+  try {
+    fs.mkdirSync(path.join(folder, "work"), { recursive: true });
+    fs.mkdirSync(path.join(folder, "draw", "first"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "work", "index.html"), BASE);
+    fs.writeFileSync(path.join(folder, "draw", "first", "01.html"), '<!-- status: First: notes -->\n<style>\n[data-ss-id="direction-first"] .note { overflow-wrap: anywhere; }\n[data-ss-id="direction-first"] .tag { word-break: break-all; }\n[data-ss-id="direction-first"] .ok { overflow-wrap: break-word; }\n</style>\n');
+    const out = spawnSync(process.execPath, [CHECK, "-C", folder, "first"], { encoding: "utf8" }).stdout.split("\n").filter((l) => /mid-word/.test(l));
+    assert.equal(out.length, 2, out.join(" | "));
+    assert.match(out[0], /overflow-wrap: anywhere in "\[data-ss-id="direction-first"\] \.note" breaks words mid-word/);
+    assert.match(out[1], /word-break: break-all/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});

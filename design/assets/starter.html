@@ -957,6 +957,9 @@ document.addEventListener('click', (e) => {
      wide    words or a control running past the direction's edge
      cut     words drawn outside a box that hides or scrolls its overflow, past its sides or its top or bottom
              (up and down, a glyph may overhang its line by a third of the font size: tight display type)
+     broken  a word split across two lines with no hyphen of its own (Cangg/u)
+     overlap words with a picture or other words drawn over them (a photo run into the next section, its caption
+             on a heading): found where boxes meet, then confirmed by what the browser draws on top there
      redraw  words, parts or their order a live push changes for good: a script drew them once, not through ssDraw
    It outlines each in red and asks for ss-fault/<slug>/<kind>/<element>.png, which doesn't exist: the
    picture's answer lists that request, and fold.js prints it as a fault. First the canvas goes off and
@@ -997,6 +1000,20 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
     }
     ssMirror();
   };
+  // font: the face a direction names first for its display or body type, when this browser hasn't it (the picture
+  // shows the next face in the stack, as a phone without it does). Measured, since fonts.check says yes to any name.
+  const has = (f) => { const c = document.createElement('canvas').getContext('2d'), t = 'mmmmmmmmmmlli 0O@ WQgy';
+    return ['monospace', 'serif', 'sans-serif'].some((g) => { c.font = `72px ${g}`; const a = c.measureText(t).width; c.font = `72px "${f}", ${g}`; return c.measureText(t).width !== a; }); };
+  const told = new Set();
+  for (const sec of document.querySelectorAll('section.direction')) {
+    const cs = getComputedStyle(sec);
+    for (const v of ['--font-display', '--font-body']) {
+      const f = (cs.getPropertyValue(v).split(',')[0] || '').trim().replace(/^["']|["']$/g, '');
+      if (!f || /^(serif|sans-serif|monospace|cursive|fantasy|math|emoji|fangsong|system-ui|ui-[a-z-]+|-apple-system|BlinkMacSystemFont|inherit|initial|unset)$|^var\(/i.test(f) || told.has(f) || has(f)) continue;
+      told.add(f);
+      new Image().src = `ss-note/font-missing.png?t=${encodeURIComponent(f.slice(0, 60))}&d=${encodeURIComponent((sec.dataset.ssId || '').replace(/^direction-/, ''))}`;
+    }
+  }
   for (const sec of document.querySelectorAll('section.direction')) {
     const slug = (sec.dataset.ssId || '').replace(/^direction-/, '');
     if (!sec.getBoundingClientRect().width || !shown(sec)) continue;
@@ -1009,17 +1026,54 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
       const i = new Image();
       i.src = `ss-fault/${slug}/${kind}/${encodeURIComponent(name(el) + when)}.png?t=${encodeURIComponent(text.replace(/\s+/g, ' ').trim().slice(0, 40))}`;
     };
+    const anyBreak = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+    const words = (text, el) => {
+      const lang = el.closest('[lang]')?.lang || document.documentElement.lang || undefined, out = [];
+      let words = null; // a tag the browser won't take (en_US, i-default) falls back to its own default
+      if (typeof Intl !== 'undefined' && Intl.Segmenter) { try { words = new Intl.Segmenter(lang, { granularity: 'word' }); } catch { words = new Intl.Segmenter(undefined, { granularity: 'word' }); } }
+      const seg = words ? words.segment(text) : [...text.matchAll(/[^\s]+/g)].map((m) => ({ segment: m[0], index: m.index, isWordLike: true }));
+      for (const w of seg) if (w.isWordLike && w.segment.length >= 3 && !anyBreak.test(w.segment) && !/[-\u2010-\u2014/@.]/.test(w.segment)) out.push(w);
+      return out;
+    };
     const measure = (when) => {
       const box = sec.getBoundingClientRect();
       const k = box.width / (sec.offsetWidth || box.width); // a canvas may scale the direction
       const lines = (n) => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].filter((x) => x.width > 0); };
-      const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
+      // a line's box held to its own block's: tall display type reaches past its block, where its glyphs never go
+      const clip = (r, el) => { const b = el.getBoundingClientRect(); return { left: Math.max(r.left, b.left), right: Math.min(r.right, b.right), top: Math.max(r.top, b.top), bottom: Math.min(r.bottom, b.bottom) }; };
+      const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT), texts = [];
       for (let n; (n = walk.nextNode()); ) {
         const t = n.textContent.replace(/\s+/g, ' ').trim(), el = n.parentElement;
-        if (t.length < 12 || !el || el.closest(skip) || !shown(el)) continue;
+        if (t.length < 3 || !el || el.closest(skip) || !shown(el)) continue;
+        lines(n).forEach((r, i) => texts.push({ el, n, i, r: clip(r, el), t }));
         const tops = new Set(lines(n).map((x) => Math.round(x.top / k / 4)));
-        if (tops.size >= 4 && t.length / tops.size < 4) fault('narrow', el, t, when);
+        if (t.length >= 12 && tops.size >= 4 && t.length / tops.size < 4) fault('narrow', el, t, when);
+        // broken: a word that starts on one line and ends on the next with no hyphen of its own (Cangg/u), a word
+        // being what the page's language calls one; scripts that break between letters anyway (Chinese, Japanese,
+        // Korean, Thai and their neighbours) are left out
+        if (tops.size > 1) for (const w of words(n.textContent, el)) {
+          const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w.segment.length);
+          const ys = new Set([...g.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top / k / 4)));
+          if (ys.size > 1) { fault('broken', el, w.segment, when); break; }
+        }
       }
+      // overlap: a line of words whose box meets a picture's or another block's words, and whose middle the browser
+      // draws something else over (so words set on a photo on purpose, on top of it, pass)
+      const meets = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 * k && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4 * k;
+      const pics = [...sec.querySelectorAll('img, picture, video, canvas, svg')].filter((e) => !e.closest(skip) || e.localName === 'svg').filter(shown).map((e) => ({ el: e, r: e.getBoundingClientRect() }));
+      const kin = (a, b) => a.contains(b) || b.contains(a);
+      for (const x of texts) {
+        const near = [...pics.filter((p) => !kin(p.el, x.el) && meets(p.r, x.r)), ...texts.filter((y) => y.el !== x.el && !kin(y.el, x.el) && meets(y.r, x.r))].slice(0, 6);
+        for (const c of near) {
+          // where they meet, as they are now (an earlier line may have scrolled the page), in view, then what is on top there
+          const now = () => [lines(x.n)[x.i] ? clip(lines(x.n)[x.i], x.el) : x.r, c.n ? (lines(c.n)[c.i] ? clip(lines(c.n)[c.i], c.el) : c.r) : c.el.getBoundingClientRect()];
+          let [a, b] = now(), y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2;
+          if (y < 0 || y > innerHeight) { scrollBy(0, y - innerHeight / 2); [a, b] = now(); y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2; }
+          const on = document.elementFromPoint((Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2, y);
+          if (on && !kin(on, x.el) && sec.contains(on)) { fault('overlap', x.el, x.t, `${when} under ${name(on)}`); break; }
+        }
+      }
+      scrollTo(0, 0);
       const past = (q) => (q.right - box.right) / k > 2 || (box.left - q.left) / k > 2;
       const inside = (q) => q.right > box.left + 1 && q.left < box.right - 1;
       for (const el of sec.querySelectorAll('*')) {

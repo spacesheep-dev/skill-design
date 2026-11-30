@@ -1414,7 +1414,9 @@ if (cmd === "save") {
     const d = deploy(argv[1]);
     if (!d.ok) return end(unsaved(d));
     card("down");
-    say(`saved: ${d.lines.filter((l) => /Updated|Created|Merged|⇄|^Saved as version/.test(l)).join(" ") || "ok"}`);
+    // The same files as the newest version: no version is made, and the history keeps that one's name, so say which.
+    if (d.lines.some((l) => /Already live/.test(l))) { const h = history(1), v = h.all && h.all[0]; say(`unchanged: ${v ? `version "${v.label || v.id}"` : "the newest version"} already holds this page, so no version "${argv[1]}" was made`); }
+    else say(`saved: ${d.lines.filter((l) => /Updated|Created|Merged|⇄|^Saved as version/.test(l)).join(" ") || "ok"}`);
     // Every push must happen, or the save didn't do what it says: it ends "incomplete", never "done".
     // The status first: a deploy takes the page's work card down as done, so mid-run it goes straight back up.
     // The page goes again only if it changed during the upload (a writer's push), or the save carried an image a
@@ -1466,6 +1468,8 @@ if (cmd === "save") {
     // A page without the starter's script (written whole, or a person's own page) has nothing to measure it.
     if (slugs.length && !saved.includes("ss-fault/")) notes.add("layout not measured: the page doesn't carry the starter's check script, so no fault can be reported; look at each picture closely");
     const KIND = { narrow: "words run under 4 characters a line", wide: "runs past the direction's edge", cut: "words cut off by the box around them",
+      broken: "a word split across two lines with no hyphen of its own: give it room, or a smaller size; never nowrap",
+      overlap: "its words lie under a picture or other words: give each its own room (a gap in %, or a fixed height, can let one run into the next)",
       redraw: "a live push puts it back as the source has it, and nothing draws it again: build it in the function the script runs with ssDraw" };
     const shot = async (d, w, state) => {
       const f = state ? `${d}-${state.token}-${state.k}-${w}.png` : `${d}-${w}.png`;
@@ -1480,10 +1484,12 @@ if (cmd === "save") {
           fs.writeFileSync(f, png);
           if (w === 390) try { columns(f); } catch (e) { say(`${f} kept as one strip: ${e.message}`); }
           for (const x of a.resource_failures || []) {
-            const m = String(x.url || "").match(/\/ss-fault\/([a-z0-9-]+)\/(narrow|wide|cut|redraw)\/([^/?]+)\.png\?t=([^&]*)/);
+            const m = String(x.url || "").match(/\/ss-fault\/([a-z0-9-]+)\/(narrow|wide|cut|broken|overlap|redraw)\/([^/?]+)\.png\?t=([^&]*)/);
             if (m && m[1] === d) faults.set(`${w} ${m.slice(1, 4).join(" ")}`, `fault at ${w} px: ${d}: ${decodeURIComponent(m[3])} "${decodeURIComponent(m[4])}": ${KIND[m[2]]}`);
             const u = String(x.url || "").match(/\/ss-note\/redraw-unmeasured\.png\?t=([^&]*)/);
             if (u) notes.add(`redraw not measured: ${decodeURIComponent(u[1])}; the pictures still count`);
+            const n = String(x.url || "").match(/\/ss-note\/font-missing\.png\?t=([^&]*)&d=([^&]*)/);
+            if (n) notes.add(`font: the pictures lack ${decodeURIComponent(n[1])}, named first in ${decodeURIComponent(n[2])}'s stack, so they show the next face in it, as a phone without it does; check that face looks right, or put first a face both have`);
           }
           say(`picture: ${f}`);
           return true;
