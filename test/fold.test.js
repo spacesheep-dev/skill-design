@@ -30,6 +30,13 @@ if (a[0] === "call" && process.env.FAKE_TOO_BIG && (a[1] === "list_files" || a[1
   console.log(JSON.stringify({ file: { path: q.file, content: part }, version: { id: q.version }, next_offset: from + 100 < html.length ? from + 100 : 0 }));
   process.exit(0);
 }
+// A picture from words: FAKE_NO_KEY refuses as a server with no Gemini key does; else FAKE_IMAGE's bytes go to -o.
+if (a[0] === "images" && a[1] === "generate") {
+  if (process.env.FAKE_NO_KEY) { console.error("  ✗ failed_precondition: No Gemini key for this account: add one in Settings → Integrations."); process.exit(1); }
+  fs.copyFileSync(process.env.FAKE_IMAGE, a[a.indexOf("-o") + 1]);
+  console.log("image:\\n  path: images/f70b2f0fe842.jpg\\n  media_type: image/jpeg");
+  process.exit(0);
+}
 if (a[0] === "call" && a[1] !== "get_file") { fs.appendFileSync(path.join(dir, "stdin.log"), JSON.stringify(JSON.parse(fs.readFileSync(0, "utf8"))) + "\\n"); process.exit(0); }
 if (a[0] === "deploy" && a.includes("--json")) {
   fs.writeFileSync(path.join(dir, "first.html"), fs.readFileSync("work/index.html"));
@@ -1274,6 +1281,101 @@ test("image makes a PNG a JPEG in work/assets/, named for its direction, and pri
   fs.writeFileSync(path.join(root, "notes.png"), "not an image");
   assert.equal(fold(["image", "lift", path.join(root, "notes.png")]).status, 2);
   assert.equal(fold(["image", "../up", path.join(root, "photo.png")]).status, 2);
+  assert.deepEqual(fs.readdirSync(path.join(folder, "work", "assets")).sort(), ["lift-1.jpg", "lift-2.jpg"]);
+});
+
+// fold.js's own JPEG coder and decoder, taken from its source into a sandbox (fold.js runs as a script, not a module).
+function foldFns(names) {
+  const src = fs.readFileSync(FOLD, "utf8"), parts = [];
+  for (const n of names) {
+    const m = new RegExp(`^(?:function ${n}\\(|const ${n} = )`, "m").exec(src);
+    assert.ok(m, `fold.js has ${n}`);
+    parts.push(src.startsWith("function", m.index) ? src.slice(m.index, src.indexOf("\n}\n", m.index) + 2) : src.slice(m.index, src.indexOf("\n", m.index)));
+  }
+  const ctx = { Buffer, Math };
+  require("vm").runInNewContext(`${parts.join("\n")}\nthis.out = { ${names.join(", ")} };`, ctx);
+  return ctx.out;
+}
+const { jpeg, jpegPixels } = foldFns(["ZZ", "DCT8", "jpeg", "jpegPixels"]);
+// RGB pixels of w x h: a smooth picture, or (noisy) with grain no coder can squeeze, as a big photo's file is.
+function photoRgb(w, h, noisy) {
+  const rgb = Buffer.alloc(w * h * 3);
+  let r = 7;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const o = (y * w + x) * 3;
+    r = (r * 1103515245 + 12345) >>> 0;
+    const n = noisy ? (r >>> 24) - 128 : 0;
+    rgb[o] = Math.max(0, Math.min(255, (x * 255) / w + n)); rgb[o + 1] = Math.max(0, Math.min(255, (y * 255) / h + n)); rgb[o + 2] = 128;
+  }
+  return { w, h, rgb };
+}
+const meanDiff = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); return d / a.length; };
+
+test("a JPEG's pixels read back as written, with restart markers too; a kind it can't read is named", () => {
+  const p = photoRgb(100, 70, false);
+  for (const restart of [0, 1, 3]) {
+    const back = jpegPixels(jpeg(p, 95, restart));
+    assert.equal(typeof back, "object", String(back));
+    assert.deepEqual([back.w, back.h, back.bpp], [100, 70, 3]);
+    assert.ok(meanDiff(back.px, p.rgb) < 3, `restart ${restart}: ${meanDiff(back.px, p.rgb)}`);
+  }
+  const j = jpeg(p, 95), prog = Buffer.from(j);
+  prog[prog.indexOf(Buffer.from([0xff, 0xc0])) + 1] = 0xc2;
+  assert.match(jpegPixels(prog), /progressive/);
+  assert.equal(jpegPixels(j.subarray(0, 400)), "cut short");
+  assert.equal(jpegPixels(Buffer.from("not a picture")), "not a JPEG");
+});
+
+test("image makes a JPEG over 400 KB smaller, as it does a PNG", () => {
+  const { root, folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Bikes"]).status, 0);
+  const big = jpeg(photoRgb(2400, 1600, true), 98);
+  assert.ok(big.length > 400 * 1024, `the test's JPEG is ${big.length} bytes`);
+  fs.writeFileSync(path.join(root, "big.jpg"), big);
+  const r = fold(["image", "lift", path.join(root, "big.jpg")]);
+  assert.equal(r.status, 0, r.stderr);
+  const jpg = fs.readFileSync(path.join(folder, "work", "assets", "lift-1.jpg"));
+  assert.ok(jpg.length <= 400 * 1024, `${jpg.length} bytes`);
+  const back = jpegPixels(jpg);
+  assert.ok(back.w <= 1600 && Math.abs(back.w / back.h - 1.5) < 0.01, `${back.w} x ${back.h}: 3:2, give or take a pixel`);
+  assert.ok(r.stdout.includes(`width="${back.w}" height="${back.h}"`), r.stdout);
+  // A progressive JPEG over the limit is refused by name, and nothing is written.
+  const prog = Buffer.from(big);
+  prog[prog.indexOf(Buffer.from([0xff, 0xc0])) + 1] = 0xc2;
+  fs.writeFileSync(path.join(root, "prog.jpg"), prog);
+  const p = fold(["image", "lift", path.join(root, "prog.jpg")]);
+  assert.equal(p.status, 2);
+  assert.match(p.stderr, /progressive JPEG/);
+  assert.deepEqual(fs.readdirSync(path.join(folder, "work", "assets")), ["lift-1.jpg"]);
+});
+
+test("image --make asks Spacesheep for the picture, then takes it as an image tool's; with no key it adds nothing", () => {
+  const { root, folder, fold, calls } = setup();
+  assert.equal(fold(["start", "--new", "Bikes"]).status, 0);
+  fs.writeFileSync(path.join(root, "made.jpg"), jpeg(photoRgb(1264, 848, true), 98));
+  const env = { FAKE_IMAGE: path.join(root, "made.jpg") };
+  const prompt = "An e-bike on a palm-lined lane at noon, low angle, no text, logos or watermark";
+  const r = fold(["image", "lift", "--make", prompt], env);
+  assert.equal(r.status, 0, r.stderr);
+  const call = calls().find((c) => c[0] === "images");
+  assert.deepEqual(call.slice(0, 6), ["images", "generate", "--prompt", prompt, "--aspect-ratio", "3:2"]);
+  assert.match(call[7], /^draw\/made\/lift-\d+\.jpg$/);
+  assert.ok(fs.statSync(path.join(folder, "work", "assets", "lift-1.jpg")).size <= 400 * 1024);
+  assert.deepEqual(fs.readdirSync(path.join(folder, "draw", "made")), [], "the downloaded original is gone");
+  assert.match(r.stdout, /<img src="assets\/lift-1\.jpg"/);
+  // A phone's shape is asked for by name; a shape Spacesheep doesn't draw, or a prompt like a flag, calls nothing.
+  assert.equal(fold(["image", "lift", "--make", prompt, "--aspect", "3:4"], env).status, 0);
+  assert.equal(calls().filter((c) => c[0] === "images").pop()[5], "3:4");
+  const before = calls().length;
+  assert.equal(fold(["image", "lift", "--make", prompt, "--aspect", "4:5"], env).status, 2);
+  assert.equal(fold(["image", "lift", "--make", "--aspect"], env).status, 2);
+  assert.equal(fold(["image", "lift", "--make", ""], env).status, 2);
+  assert.equal(calls().length, before);
+  // No Gemini key: the CLI's words, the direction goes on, nothing added.
+  const none = fold(["image", "ledger", "--make", prompt], { ...env, FAKE_NO_KEY: "1" });
+  assert.equal(none.status, 2);
+  assert.match(none.stderr, /no picture made for ledger: .*No Gemini key/);
+  assert.match(none.stderr, /goes on without it/);
   assert.deepEqual(fs.readdirSync(path.join(folder, "work", "assets")).sort(), ["lift-1.jpg", "lift-2.jpg"]);
 });
 

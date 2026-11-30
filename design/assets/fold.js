@@ -24,11 +24,15 @@
 //   node fold.js -C <folder> image <slug> <file>  an image your image tool made for that direction (a PNG, JPEG or
 //                                               WebP, wherever the tool saved it: the one file read from outside
 //                                               the folder, and only if its bytes are an image) into
-//                                               work/assets/<slug>-<n>.jpg, a PNG made a JPEG at most 1600 px
-//                                               on its long side and under 400 KB, so a save carries it and a
-//                                               read brings it back; it prints the <img> to put in a part.
-//                                               A push shows it once a save has carried it (until then the
-//                                               page's <img> keeps its place, empty)
+//                                               work/assets/<slug>-<n>.jpg, a PNG (or a JPEG over 400 KB) made
+//                                               a JPEG at most 1600 px on its long side and under 400 KB, so a
+//                                               save carries it and a read brings it back; it prints the <img>
+//                                               to put in a part. A push shows it once a save has carried it
+//                                               (until then the page's <img> keeps its place, empty)
+//   node fold.js -C <folder> image <slug> --make "<prompt>" [--aspect 3:2]   the same, for an agent with no image
+//                                               tool: Spacesheep draws it from the prompt on the person's
+//                                               Gemini key (`images generate`, about 15 s); with no key, it
+//                                               says so and adds nothing
 //   node fold.js -C <folder> write               start the page's only writer in the background (below)
 //   node fold.js -C <folder> brief               wait for draw/BRIEF.md to end with `end brief`, print it
 //   node fold.js -C <folder> save "<message>" "<status>" [pictures]
@@ -1265,9 +1269,13 @@ function shrunk({ w, h, bpp, px }, max) {
   }
   return { w: W, h: H, rgb: out };
 }
-// A baseline JPEG (4:2:0, the standard Huffman tables) of RGB pixels, at a quality from 1 to 100.
-function jpeg({ w, h, rgb }, quality) {
-  const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
+// A JPEG's 64 coefficients in the order they are sent (zigzag): ZZ[k] is the k-th one's place in its 8 × 8 block.
+const ZZ = [0, 1, 8, 16, 9, 2, 3, 10, 17, 24, 32, 25, 18, 11, 4, 5, 12, 19, 26, 33, 40, 48, 41, 34, 27, 20, 13, 6, 7, 14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63];
+// The 8-point DCT's basis, scaled so it is its own inverse's transpose: DCT8[x * 8 + u] = C(u) / 2 · cos((2x + 1)uπ / 16).
+const DCT8 = []; for (let x = 0; x < 8; x++) for (let u = 0; u < 8; u++) DCT8[x * 8 + u] = Math.cos((2 * x + 1) * u * Math.PI / 16) * (u ? 0.5 : 0.5 * Math.SQRT1_2);
+// A baseline JPEG (4:2:0, the standard Huffman tables) of RGB pixels, at a quality from 1 to 100; with `restart`,
+// a restart marker after every that many 16 × 16 blocks, as some cameras and tools write them.
+function jpeg({ w, h, rgb }, quality, restart = 0) {
   const LQ = [16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55, 14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62, 18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92, 49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99];
   const CQ = [17, 18, 24, 47, 99, 99, 99, 99, 18, 21, 26, 66, 99, 99, 99, 99, 24, 26, 56, 99, 99, 99, 99, 99, 47, 66, 99, 99, 99, 99, 99, 99, ...Array(32).fill(99)];
   const s = quality < 50 ? 5000 / quality : 200 - quality * 2;
@@ -1283,7 +1291,7 @@ function jpeg({ w, h, rgb }, quality) {
   const out = [];
   let acc32 = 0, nbits = 0;
   const put = (code, len) => { for (let i = len - 1; i >= 0; i--) { acc32 = (acc32 << 1) | ((code >> i) & 1); if (++nbits === 8) { out.push(acc32); if (acc32 === 0xff) out.push(0); acc32 = 0; nbits = 0; } } };
-  const COS = []; for (let x = 0; x < 8; x++) for (let u = 0; u < 8; u++) COS[x * 8 + u] = Math.cos((2 * x + 1) * u * Math.PI / 16) * (u ? 0.5 : 0.5 * Math.SQRT1_2);
+  const COS = DCT8;
   const tmp = new Float64Array(64), co = new Float64Array(64);
   // One 8 × 8 block: the 2-D DCT (rows, then columns), quantized, then coded against the last DC.
   function block(b, qt, dc, ac, prev) {
@@ -1307,8 +1315,10 @@ function jpeg({ w, h, rgb }, quality) {
   }
   const at = (x, y) => (Math.min(y, h - 1) * w + Math.min(x, w - 1)) * 3;
   const Yb = new Float64Array(64), Cb = new Float64Array(64), Cr = new Float64Array(64);
-  let py = 0, pb = 0, pr = 0;
+  let py = 0, pb = 0, pr = 0, mcu = 0;
   for (let my = 0; my < h; my += 16) for (let mx = 0; mx < w; mx += 16) {
+    if (restart && mcu && mcu % restart === 0) { if (nbits) put((1 << (8 - nbits)) - 1, 8 - nbits); out.push(0xff, 0xd0 + ((mcu / restart - 1) & 7)); py = pb = pr = 0; }
+    mcu++;
     for (const [ox, oy] of [[0, 0], [8, 0], [0, 8], [8, 8]]) {
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const i = at(mx + ox + x, my + oy + y); Yb[y * 8 + x] = 0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2] - 128; }
       py = block(Yb, lq, dcl, acl, py);
@@ -1330,10 +1340,113 @@ function jpeg({ w, h, rgb }, quality) {
     seg(0xdb, [0, ...ZZ.map((i) => lq[i]), 1, ...ZZ.map((i) => cq[i])]),
     seg(0xc0, [8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]),
     seg(0xc4, [...dht(0x00, DCL), ...dht(0x10, ACL), ...dht(0x01, DCC), ...dht(0x11, ACC)]),
+    ...(restart ? [seg(0xdd, [restart >> 8, restart & 255])] : []),
     seg(0xda, [3, 1, 0x00, 2, 0x11, 3, 0x11, 0, 63, 0]),
     Buffer.from(out),
     Buffer.from([0xff, 0xd9]),
   ]);
+}
+// A baseline JPEG's pixels, as { w, h, bpp: 3, px } (the form shrunk takes), or a string saying why they can't be had.
+// Only the kind image tools send is read: 8-bit, Huffman coded, in one scan, grey or YCbCr at any sampling up to
+// 2 × 2, with or without restart markers. A progressive or other kind is refused by name.
+function jpegPixels(buf) {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return "not a JPEG";
+  const qt = [], dc = [], ac = [];
+  let pos = 2, frame = null, ri = 0, scan = null;
+  // A Huffman table as the decoder walks it: for each code length, the last code of that length and where its values start.
+  const huff = (bits, vals) => { const max = new Int32Array(17).fill(-1), off = new Int32Array(17); let code = 0, k = 0; for (let l = 1; l <= 16; l++) { off[l] = k - code; k += bits[l - 1]; code += bits[l - 1]; if (bits[l - 1]) max[l] = code - 1; code <<= 1; } return { max, off, vals }; };
+  while (!scan) {
+    if (pos + 4 > buf.length) return "cut short";
+    if (buf[pos] !== 0xff) return "a damaged JPEG";
+    const m = buf[pos + 1];
+    if (m === 0xff) { pos++; continue; }
+    if (m === 0xd9) return "a JPEG with no image";
+    const len = buf.readUInt16BE(pos + 2), d = buf.subarray(pos + 4, pos + 2 + len);
+    if (len < 2 || pos + 2 + len > buf.length) return "cut short";
+    if (m === 0xdb) for (let i = 0; i < d.length;) { const wide = d[i] >> 4, t = new Int32Array(64); for (let k = 0; k < 64; k++) t[ZZ[k]] = wide ? d.readUInt16BE(i + 1 + 2 * k) : d[i + 1 + k]; qt[d[i] & 15] = t; i += 1 + 64 * (wide ? 2 : 1); }
+    else if (m === 0xc4) for (let i = 0; i < d.length;) { const bits = d.subarray(i + 1, i + 17), n = bits.reduce((a, b) => a + b, 0); (d[i] >> 4 ? ac : dc)[d[i] & 15] = huff(bits, d.subarray(i + 17, i + 17 + n)); i += 17 + n; }
+    else if (m === 0xdd) ri = d.readUInt16BE(0);
+    else if (m === 0xc0 || m === 0xc1) {
+      if (d[0] !== 8) return `a ${d[0]}-bit JPEG: only 8-bit is taken`;
+      frame = { h: d.readUInt16BE(1), w: d.readUInt16BE(3), comps: [] };
+      for (let k = 0; k < d[5]; k++) frame.comps.push({ id: d[6 + 3 * k], hs: d[7 + 3 * k] >> 4, vs: d[7 + 3 * k] & 15, q: d[8 + 3 * k] });
+    } else if (m === 0xc2 || m === 0xc6 || m === 0xca || m === 0xce) return "a progressive JPEG: only a baseline one is taken";
+    else if (m >= 0xc3 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return "a JPEG of a kind this can't read (lossless or arithmetic coded): only a baseline one is taken";
+    else if (m === 0xda) scan = d;
+    pos += 2 + len;
+  }
+  if (!frame || !frame.w || !frame.h) return "a JPEG with no frame before its image";
+  const cs = frame.comps;
+  if (cs.length !== 1 && cs.length !== 3) return `a JPEG of ${cs.length} colour channels: only grey or colour (YCbCr) is taken`;
+  if (scan[0] !== cs.length) return "a JPEG in several scans: only one scan is taken";
+  if (cs.length === 1) cs[0].hs = cs[0].vs = 1;
+  for (let k = 0; k < cs.length; k++) {
+    const c = cs.find((x) => x.id === scan[1 + 2 * k]);
+    if (!c) return "a damaged JPEG";
+    Object.assign(c, { dc: dc[scan[2 + 2 * k] >> 4], ac: ac[scan[2 + 2 * k] & 15], t: qt[c.q], pred: 0 });
+    if (!c.dc || !c.ac || !c.t || c.hs < 1 || c.hs > 2 || c.vs < 1 || c.vs > 2) return "a JPEG whose tables or sampling this can't read";
+  }
+  const grey = cs.length === 1;
+  const order = cs.map((_, k) => cs.find((x) => x.id === scan[1 + 2 * k])); // the scan's order
+  const hmax = Math.max(...cs.map((c) => c.hs)), vmax = Math.max(...cs.map((c) => c.vs));
+  const mx = Math.ceil(frame.w / (8 * hmax)), my = Math.ceil(frame.h / (8 * vmax));
+  for (const c of cs) { c.W = mx * c.hs * 8; c.plane = new Uint8Array(c.W * my * c.vs * 8); }
+  // The coded bits: a 0xff byte is followed by a 0 (dropped); at a marker the data has ended, so only zeros follow.
+  let p = pos, cur = 0, nb = 0, past = 0;
+  const bit = () => {
+    if (!nb) {
+      if (p + 1 < buf.length && !(buf[p] === 0xff && buf[p + 1] !== 0)) { cur = buf[p++]; if (cur === 0xff) p++; }
+      else { cur = 0; if (++past > 1024) throw new Error("cut short"); }
+      nb = 8;
+    }
+    return (cur >> --nb) & 1;
+  };
+  const read = (n) => { let v = 0; for (let i = 0; i < n; i++) v = (v << 1) | bit(); return v; };
+  const ext = (v, n) => (n && v < 1 << (n - 1) ? v - (1 << n) + 1 : v);
+  const code = (t) => { let c = 0; for (let l = 1; l <= 16; l++) { c = (c << 1) | bit(); if (c <= t.max[l]) return t.vals[c + t.off[l]]; } throw new Error("a damaged JPEG"); };
+  const co = new Float64Array(64), tmp = new Float64Array(64);
+  // One 8 × 8 block into its channel's plane at (bx, by): its coefficients, then the inverse DCT (rows, then columns).
+  function block(c, bx, by) {
+    co.fill(0);
+    const s = code(c.dc);
+    c.pred += ext(read(s), s);
+    co[0] = c.pred * c.t[0];
+    for (let k = 1; k < 64;) {
+      const rs = code(c.ac), r = rs >> 4, n = rs & 15;
+      if (!n) { if (r !== 15) break; k += 16; continue; }
+      k += r;
+      if (k > 63) throw new Error("a damaged JPEG");
+      co[ZZ[k]] = ext(read(n), n) * c.t[ZZ[k]];
+      k++;
+    }
+    for (let v = 0; v < 8; v++) for (let x = 0; x < 8; x++) { let t = 0; for (let u = 0; u < 8; u++) t += co[v * 8 + u] * DCT8[x * 8 + u]; tmp[v * 8 + x] = t; }
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      let t = 128; for (let v = 0; v < 8; v++) t += tmp[v * 8 + x] * DCT8[y * 8 + v];
+      c.plane[(by * 8 + y) * c.W + bx * 8 + x] = t < 0 ? 0 : t > 255 ? 255 : Math.round(t);
+    }
+  }
+  try {
+    // One channel alone is sent block by block over the image; several, a unit of each channel's blocks at a time.
+    const ux = grey ? Math.ceil(frame.w / 8) : mx, uy = grey ? Math.ceil(frame.h / 8) : my;
+    for (let n = 0; n < ux * uy; n++) {
+      if (ri && n && n % ri === 0) {
+        nb = 0; past = 0;
+        if (buf[p] === 0xff && buf[p + 1] >= 0xd0 && buf[p + 1] <= 0xd7) p += 2; else return "a damaged JPEG (a restart marker missing)";
+        for (const c of cs) c.pred = 0;
+      }
+      const ox = n % ux, oy = Math.floor(n / ux);
+      for (const c of order) for (let v = 0; v < c.vs; v++) for (let h = 0; h < c.hs; h++) block(c, ox * c.hs + h, oy * c.vs + v);
+    }
+  } catch (e) { return e.message; }
+  const { w, h } = frame, px = Buffer.alloc(w * h * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const at = (c) => c.plane[Math.floor(y * c.vs / vmax) * c.W + Math.floor(x * c.hs / hmax)];
+    const o = (y * w + x) * 3, Y = at(cs[0]);
+    if (grey) { px[o] = px[o + 1] = px[o + 2] = Y; continue; }
+    const cb = at(cs[1]) - 128, cr = at(cs[2]) - 128, clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
+    px[o] = clamp(Y + 1.402 * cr); px[o + 1] = clamp(Y - 0.344136 * cb - 0.714136 * cr); px[o + 2] = clamp(Y + 1.772 * cb);
+  }
+  return { w, h, bpp: 3, px };
 }
 // A phone picture is one strip, often 6,000 px tall, which shrinks to a sliver when viewed whole: cut it into
 // columns at most 1,400 px tall, side by side, so it reads near full size. 8-bit RGB or RGBA PNGs only.
@@ -1386,11 +1499,35 @@ if (cmd === "font") {
   process.exit(0);
 }
 // An image an image tool made, into work/assets/ as a JPEG small enough for a save to carry and a read to bring
-// back (the store answers a read with files under 1 MB each): a PNG is shrunk and made a JPEG here, with no
-// other program; a JPEG or WebP is taken as it is, if it is small enough already.
+// back (the store answers a read with files under 1 MB each): a PNG, or a JPEG over the limit, is shrunk and made
+// a JPEG here, with no other program; a JPEG or WebP is taken as it is, if it is small enough already.
+// With --make, Spacesheep makes it first (`images generate`, on the person's own Gemini key): for an agent with no
+// image tool of its own. A refusal (no key, a prompt it won't draw) makes nothing, and says the direction goes on.
+const ASPECTS = ["3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "1:1", "21:9"];
 if (cmd === "image") {
-  const slug = argv[1], from = argv[2] && path.resolve(CALLED_FROM, argv[2]);
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug || "") || !from) { console.error("image: give the direction's slug and the image's file: image night-watch /path/to/image.png"); process.exit(2); }
+  const slug = argv[1];
+  let from = argv[2] && path.resolve(CALLED_FROM, argv[2]), made = null;
+  if (argv[2] === "--make") {
+    const prompt = plain("prompt", argv[3]), aspect = argv[4] === "--aspect" ? argv[5] : "3:2";
+    const shape = argv.length === 4 || (argv.length === 6 && argv[4] === "--aspect");
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(slug || "") || !(prompt || "").trim() || prompt.length > 2000 || !shape || !ASPECTS.includes(aspect)) {
+      console.error(`image: give the direction's slug and what to draw, in one sentence of at most 2,000 characters: image night-watch --make "<subject, setting, light, lens, palette>, no text, logos or watermark" [--aspect ${ASPECTS.join("|")}] (3:2 when left out)`);
+      process.exit(2);
+    }
+    mkdir("draw/made");
+    made = `draw/made/${slug}-${Date.now()}.jpg`;
+    if (!within(made)) { refuse(made); process.exit(2); }
+    console.log(`image: asking Spacesheep for ${slug}'s picture (${aspect}), about 15 s`);
+    try { run(["images", "generate", "--prompt", prompt, "--aspect-ratio", aspect, "-o", made], { timeout: 180000 }); }
+    catch (e) {
+      log(`image --make ${slug}: refused: ${why(e)}`);
+      console.error(`image: no picture made for ${slug}: ${why(e)}\nnothing was added: the direction goes on without it, in type, colour and shape (references/directions.md, "Images")`);
+      process.exit(2);
+    }
+    log(`image --make ${slug}: made ${made}`);
+    from = path.resolve(made);
+  }
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug || "") || !from) { console.error("image: give the direction's slug and the image's file: image night-watch /path/to/image.png (or --make \"<what to draw>\")"); process.exit(2); }
   let st, buf;
   try { st = fs.lstatSync(from); } catch { console.error(`image: no file ${from}`); process.exit(2); }
   if (!st.isFile()) { console.error(`image: ${from} is not a file (a link or a folder)`); process.exit(2); }
@@ -1400,24 +1537,24 @@ if (cmd === "image") {
   const kind = buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? "png" : buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff ? "jpg" : buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP" ? "webp" : null;
   if (!kind) { console.error(`image: ${from} is not a PNG, JPEG or WebP`); process.exit(2); }
   let out = buf, ext = kind, size = "";
-  if (kind === "png") {
-    const bad = pngBad(buf);
-    if (bad) { console.error(`image: ${from} is ${bad}`); process.exit(2); }
-    const p = pngPixels(buf);
+  if (kind === "png" || (kind === "jpg" && buf.length > LIMIT)) {
+    const p = kind === "png" ? pngBad(buf) || pngPixels(buf) : jpegPixels(buf);
+    if (typeof p === "string") { console.error(`image: ${from} is ${p}`); process.exit(2); }
     for (const [max, q] of [[1600, 80], [1600, 70], [1280, 70], [1024, 65]]) {
       const s = shrunk(p, max);
       out = jpeg(s, q); ext = "jpg"; size = ` ${s.w} × ${s.h}`;
       if (out.length <= LIMIT) break;
     }
   }
-  if (out.length > LIMIT) { console.error(`image: ${from} is ${Math.round(out.length / 1024)} KB as a ${ext.toUpperCase()}, over ${LIMIT / 1024} KB: ask the image tool for a PNG, which this makes smaller`); process.exit(2); }
+  if (out.length > LIMIT) { console.error(`image: ${from} is ${Math.round(out.length / 1024)} KB as a ${ext.toUpperCase()}, over ${LIMIT / 1024} KB: ask the image tool for a PNG or JPEG, which this makes smaller`); process.exit(2); }
   mkdir("work/assets");
   let n = 1;
   while (["jpg", "webp", "png"].some((e) => here(`work/assets/${slug}-${n}.${e}`))) n++;
   const name = `${slug}-${n}.${ext}`;
   if (!within(`work/assets/${name}`)) { refuse(`work/assets/${name}`); process.exit(2); }
   fs.writeFileSync(`work/assets/${name}`, out);
-  const dims = kind === "png" ? size.trim().split(" × ") : null;
+  if (made) fs.rmSync(made, { force: true });
+  const dims = size ? size.trim().split(" × ") : null;
   console.log(`image: work/assets/${name}${size} (${Math.round(out.length / 1024)} KB)\nin a part: <img src="assets/${name}" alt="<what it shows>"${dims ? ` width="${dims[0]}" height="${dims[1]}"` : ""}> with <span class="k-sample">Generated photograph</span> (or illustration) beside it\nit shows on the page once a save carries it: the frame's save, or the next`);
   process.exit(0);
 }
