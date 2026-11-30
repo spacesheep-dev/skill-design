@@ -330,11 +330,13 @@ test("a bar holding only a Sample note still shows, in base.html and shepherd.ht
   assert.doesNotMatch(BASE + PAGE, /\.tweaks:not\(:has\(input\[data-var\]\)\)/, "no older rule hides a Sample-only bar");
 });
 
-test("a screen in an existing product: SKILL.md's step 2 makes its look file and chrome before the helpers or your own tops", () => {
+test("a screen in an existing product: SKILL.md's step 2 puts the frame up first, then the look file and chrome, before the helpers or your own tops", () => {
   const SKILL = fs.readFileSync(path.join(__dirname, "..", "design", "SKILL.md"), "utf8");
   const step2 = SKILL.slice(SKILL.indexOf("2. **Push the frame"), SKILL.indexOf("3. **Start the page's only writer"));
-  const at = step2.indexOf("A screen in an existing product: its look file and chrome first (references/product.md)");
+  const at = step2.indexOf("A screen in an existing product goes in this order: the Edits, `fold.js push`, its look file and chrome (references/product.md), then the helpers or your own tops");
   assert.ok(at > 0 && at < step2.indexOf("With helpers you can start"), "step 2 says it before the helpers start");
+  assert.match(step2, /start one per direction in that same message, after the Edits \(a product screen: after its look file\)/);
+  assert.match(SKILL, /`fold\.js start <link> "Reading <app>'s look"`/);
   const product = fs.readFileSync(path.join(__dirname, "..", "design", "references", "product.md"), "utf8");
-  assert.match(product, /before step 2's frame and its helpers \(or, without helpers, before your own tops in step 4\)/);
+  assert.match(product, /after the frame's push and before the helpers \(or, without helpers, before your own tops in step 4\)/);
 });

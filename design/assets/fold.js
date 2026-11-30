@@ -15,6 +15,12 @@
 //                                               it is being drawn, then the starter in work/ (below) and
 //                                               its empty canvas pushed at once
 //   node fold.js -C <folder> push                push work/index.html to the space once
+//   node fold.js -C <folder> font <file> "<family>" [weight] [italic]   a font file the product's repo holds (WOFF2,
+//                                               WOFF, TTF or OTF, under 400 KB: the one file read from outside the
+//                                               folder, and only if its bytes are a font) into the page's head as an
+//                                               @font-face with a data URI, in work/index.html and draw/frame.html,
+//                                               so every direction and every picture draws that face; the same
+//                                               family, weight and style again replaces it
 //   node fold.js -C <folder> image <slug> <file>  an image your image tool made for that direction (a PNG, JPEG or
 //                                               WebP, wherever the tool saved it: the one file read from outside
 //                                               the folder, and only if its bytes are an image) into
@@ -97,7 +103,7 @@ if (argv[0] === "-C") {
   argv.splice(0, 2);
 }
 const cmd = argv[0];
-const COMMANDS = ["start", "push", "image", "write", "brief", "save", "wait", "stop", "read", "focus", "kit", "title", "round", "copy"];
+const COMMANDS = ["start", "push", "image", "font", "write", "brief", "save", "wait", "stop", "read", "focus", "kit", "title", "round", "copy"];
 if (!COMMANDS.includes(cmd)) {
   console.error(`usage: node fold.js -C <folder> ${COMMANDS.join("|")} …  (the header of ${__filename} says what each does)`);
   process.exit(2);
@@ -1342,6 +1348,40 @@ function columns(file, tall = 1400, gap = 24) {
   const chunk =(kind, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(kind, 4, "latin1"); data.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
   const head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(tall, 4); head[8] = 8; head[9] = type;
   fs.writeFileSync(file, Buffer.concat([buf.subarray(0, 8), chunk("IHDR", head), chunk("IDAT", require("zlib").deflateSync(out)), chunk("IEND", Buffer.alloc(0))]));
+}
+// A product's own font file (a repo's woff2), into the page as an @font-face with a data URI: the space works offline
+// and the pictures draw the face, where a font named only by its family falls back on a screen without it.
+if (cmd === "font") {
+  const from = argv[1] && path.resolve(CALLED_FROM, argv[1]), family = (argv[2] || "").trim(), weight = argv[3] || "400", italic = argv[4] === "italic";
+  if (!from || !family || /["'\\<>;{}]/.test(family) || !/^([1-9]00|[1-9]00 [1-9]00)$/.test(weight)) { console.error('font: give the file and its family, then its weight (400, or a range 100 900) and italic if it is: font app/fonts/CalSans-SemiBold.woff2 "Cal Sans" 600'); process.exit(2); }
+  let st;
+  try { st = fs.lstatSync(from); } catch { console.error(`font: no file ${from}`); process.exit(2); }
+  if (!st.isFile()) { console.error(`font: ${from} is not a file (a link or a folder)`); process.exit(2); }
+  if (st.size > 400 * 1024) { console.error(`font: ${from} is ${Math.round(st.size / 1024)} KB, over 400 KB: use the WOFF2 the app ships, or one weight of it`); process.exit(2); }
+  const buf = fs.readFileSync(from), sig = buf.toString("latin1", 0, 4);
+  const kind = buf.length < 12 ? null : sig === "wOF2" ? ["woff2", "font/woff2"] : sig === "wOFF" ? ["woff", "font/woff"] : sig === "OTTO" ? ["opentype", "font/otf"] : buf.readUInt32BE(0) === 0x10000 || sig === "true" ? ["truetype", "font/ttf"] : null;
+  if (!kind) { console.error(`font: ${from} is not a WOFF2, WOFF, TTF or OTF file`); process.exit(2); }
+  const rule = `@font-face { font-family: "${family}"; src: url(data:${kind[1]};base64,${buf.toString("base64")}) format("${kind[0]}"); font-weight: ${weight}; font-style: ${italic ? "italic" : "normal"}; font-display: swap; }`;
+  const key = `/* font: ${family} ${weight} ${italic ? "italic" : "normal"} */`;
+  const put = (html) => {
+    const block = /<style data-ss-id="ss-fonts">([\s\S]*?)<\/style>/.exec(html);
+    const kept = block ? block[1].split("\n").filter((l) => l.trim() && !l.startsWith(key)) : [];
+    const css = `<style data-ss-id="ss-fonts">\n${[...kept, `${key} ${rule}`].join("\n")}\n</style>`;
+    return block ? html.slice(0, block.index) + css + html.slice(block.index + block[0].length) : html.replace(/<\/head>/i, () => `${css}\n</head>`);
+  };
+  // A read can't bring back a file over 1 MB: the page with its fonts stays under 900 KB, so a revision can still read it.
+  const PAGE = 900 * 1024, page = read("work/index.html");
+  if (page !== null && Buffer.byteLength(put(page)) > PAGE) { console.error(`font: the page would be ${Math.round(Buffer.byteLength(put(page)) / 1024)} KB with it, over the ${PAGE / 1024} KB a revision can still read back: use fewer weights, or the app's WOFF2 of this one`); process.exit(2); }
+  let done = 0;
+  for (const f of ["work/index.html", "draw/frame.html"]) {
+    const p = read(f);
+    if (p === null || !/<\/head>/i.test(p)) continue;
+    if (!(f === "work/index.html" ? rework(put(p)) : swap(f, put(p)))) process.exit(2);
+    done++;
+  }
+  if (!done) { console.error("font: no page here yet (work/index.html): run start first"); process.exit(2); }
+  console.log(`font: "${family}" ${weight}${italic ? " italic" : ""} (${Math.round(buf.length / 1024)} KB ${kind[0]}) in the page's head; name it first in the stacks that use it, as in --font-display: "${family}", <the stack you had>; the next push or save carries it`);
+  process.exit(0);
 }
 // An image an image tool made, into work/assets/ as a JPEG small enough for a save to carry and a read to bring
 // back (the store answers a read with files under 1 MB each): a PNG is shrunk and made a JPEG here, with no
