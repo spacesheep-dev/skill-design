@@ -75,7 +75,8 @@ html:not(:has([data-ss-canvas-area])) .direction:not(.on){display:none;}
 .direction,[data-ss-frame]{container-type:inline-size;}
 .about{box-sizing:border-box;height:560px;display:flex;flex-direction:column;justify-content:flex-end;gap:.55em;color:var(--bar-ink);font:400 calc(clamp(20px,calc(13px / var(--ss-cz,1)),36px) * var(--about-fit,1))/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;}
 [data-ss-canvas-item].about{outline:none;}
-.about > :last-child{margin-bottom:calc(-1 * max(0px,120px - 40px / var(--ss-cz,1)));}
+.about > :last-child{margin-bottom:calc(40px / var(--ss-cz,1) - 120px);}
+.about{opacity:clamp(0,calc((var(--ss-cz,1) - .09) * 100),1);}
 .about p{margin:0;max-width:62ch;}
 .about-spec{display:flex;flex-wrap:wrap;gap:.2em 1.4em;margin:0;font-size:.82em;}
 .about-spec div{display:flex;gap:.45em;align-items:baseline;}

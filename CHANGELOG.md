@@ -4,7 +4,7 @@ Each release is a heading with its tag. The release workflow uses the words unde
 
 ## v1.2.38
 
-- An about block's words sit at the foot of its 560 px, just over its direction's label, instead of at the top, so a short intro no longer leaves an empty band between the words and the design. They end about 40 px on screen over the frame at any zoom: zoomed in, they come down into the 120 px under the block, which the label row needs only at Fit. A row's blocks now end on one line. Words taller than the block take a smaller type, as before, measured from their first line to their last (base.html, starter.html, shepherd.html; references/directions.md).
+- An about block's words sit at the foot of its 560 px, just over its direction's label, instead of at the top, so a short intro no longer leaves an empty band between the words and the design. They end 40 px on screen over the frame at any zoom, clear of its label row: zoomed in they come down into the 120 px under the block, zoomed out (under 33%) they go up into it, and under 10% zoom, where they would be 3 px tall with no room left, the block hides. A row's blocks now end on one line. Words that would run out of the block's top take a smaller type, as before, so zoomed in they also get the room under it (base.html, starter.html, shepherd.html; references/directions.md).
 
 ## v1.2.37
 
