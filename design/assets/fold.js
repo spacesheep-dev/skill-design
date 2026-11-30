@@ -1352,7 +1352,7 @@ function jpeg({ w, h, rgb }, quality, restart = 0) {
 function jpegPixels(buf) {
   if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return "not a JPEG";
   const qt = [], dc = [], ac = [];
-  let pos = 2, frame = null, ri = 0, scan = null;
+  let pos = 2, frame = null, ri = 0, scan = null, turn = 1;
   // A Huffman table as the decoder walks it: for each code length, the last code of that length and where its values start.
   const huff = (bits, vals) => { const max = new Int32Array(17).fill(-1), off = new Int32Array(17); let code = 0, k = 0; for (let l = 1; l <= 16; l++) { off[l] = k - code; k += bits[l - 1]; code += bits[l - 1]; if (bits[l - 1]) max[l] = code - 1; code <<= 1; } return { max, off, vals }; };
   while (!scan) {
@@ -1366,6 +1366,7 @@ function jpegPixels(buf) {
     if (m === 0xdb) for (let i = 0; i < d.length;) { const wide = d[i] >> 4, t = new Int32Array(64); for (let k = 0; k < 64; k++) t[ZZ[k]] = wide ? d.readUInt16BE(i + 1 + 2 * k) : d[i + 1 + k]; qt[d[i] & 15] = t; i += 1 + 64 * (wide ? 2 : 1); }
     else if (m === 0xc4) for (let i = 0; i < d.length;) { const bits = d.subarray(i + 1, i + 17), n = bits.reduce((a, b) => a + b, 0); (d[i] >> 4 ? ac : dc)[d[i] & 15] = huff(bits, d.subarray(i + 17, i + 17 + n)); i += 17 + n; }
     else if (m === 0xdd) ri = d.readUInt16BE(0);
+    else if (m === 0xe1 && d.toString("latin1", 0, 6) === "Exif\0\0") turn = exifOrientation(d.subarray(6));
     else if (m === 0xc0 || m === 0xc1) {
       if (d[0] !== 8) return `a ${d[0]}-bit JPEG: only 8-bit is taken`;
       frame = { h: d.readUInt16BE(1), w: d.readUInt16BE(3), comps: [] };
@@ -1446,7 +1447,25 @@ function jpegPixels(buf) {
     const cb = at(cs[1]) - 128, cr = at(cs[2]) - 128, clamp = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
     px[o] = clamp(Y + 1.402 * cr); px[o + 1] = clamp(Y - 0.344136 * cb - 0.714136 * cr); px[o + 2] = clamp(Y + 1.772 * cb);
   }
-  return { w, h, bpp: 3, px };
+  return upright({ w, h, bpp: 3, px }, turn);
+}
+// A JPEG's EXIF orientation (1 to 8; 1 when it has none or it can't be read), from its TIFF block.
+function exifOrientation(t) {
+  try {
+    const le = t[0] === 0x49, u16 = (o) => (le ? t.readUInt16LE(o) : t.readUInt16BE(o)), ifd = le ? t.readUInt32LE(4) : t.readUInt32BE(4);
+    for (let i = 0, n = u16(ifd); i < n; i++) if (u16(ifd + 2 + 12 * i) === 0x0112) { const o = u16(ifd + 2 + 12 * i + 8); return o >= 1 && o <= 8 ? o : 1; }
+  } catch {}
+  return 1;
+}
+// Pixels turned and flipped as EXIF orientation o says a viewer shows them, so a resize keeps a portrait upright.
+function upright({ w, h, bpp, px }, o) {
+  if (o === 1) return { w, h, bpp, px };
+  const swap = o >= 5, W = swap ? h : w, H = swap ? w : h, out = Buffer.alloc(W * H * bpp);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const [sx, sy] = [null, [x, y], [w - 1 - x, y], [w - 1 - x, h - 1 - y], [x, h - 1 - y], [y, x], [y, h - 1 - x], [w - 1 - y, h - 1 - x], [w - 1 - y, x]][o];
+    px.copy(out, (y * W + x) * bpp, (sy * w + sx) * bpp, (sy * w + sx + 1) * bpp);
+  }
+  return { w: W, h: H, bpp, px: out };
 }
 // A phone picture is one strip, often 6,000 px tall, which shrinks to a sliver when viewed whole: cut it into
 // columns at most 1,400 px tall, side by side, so it reads near full size. 8-bit RGB or RGBA PNGs only.
@@ -1500,9 +1519,12 @@ if (cmd === "font") {
 }
 // An image an image tool made, into work/assets/ as a JPEG small enough for a save to carry and a read to bring
 // back (the store answers a read with files under 1 MB each): a PNG, or a JPEG over the limit, is shrunk and made
-// a JPEG here, with no other program; a JPEG or WebP is taken as it is, if it is small enough already.
+// a JPEG here, with no other program (turned upright first, as its EXIF orientation says); a JPEG or WebP is taken
+// as it is, if it is small enough already.
 // With --make, Spacesheep makes it first (`images generate`, on the person's own Gemini key): for an agent with no
 // image tool of its own. A refusal (no key, a prompt it won't draw) makes nothing, and says the direction goes on.
+// Its picture is kept byte for byte up to 768 KB (under the 1 MB a read gives, with room), so the content
+// credentials signed into it stay; only a bigger one is made smaller, which drops them.
 const ASPECTS = ["3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "1:1", "21:9"];
 if (cmd === "image") {
   const slug = argv[1];
@@ -1533,11 +1555,11 @@ if (cmd === "image") {
   if (!st.isFile()) { console.error(`image: ${from} is not a file (a link or a folder)`); process.exit(2); }
   if (st.size > 40 << 20) { console.error(`image: ${from} is ${Math.round(st.size / 1048576)} MB: an image from an image tool is under 40 MB`); process.exit(2); }
   buf = fs.readFileSync(from);
-  const LIMIT = 400 * 1024;
+  const LIMIT = 400 * 1024, KEEP = made ? 768 * 1024 : LIMIT;
   const kind = buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? "png" : buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff ? "jpg" : buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WEBP" ? "webp" : null;
   if (!kind) { console.error(`image: ${from} is not a PNG, JPEG or WebP`); process.exit(2); }
   let out = buf, ext = kind, size = "";
-  if (kind === "png" || (kind === "jpg" && buf.length > LIMIT)) {
+  if (kind === "png" || (kind === "jpg" && buf.length > KEEP)) {
     const p = kind === "png" ? pngBad(buf) || pngPixels(buf) : jpegPixels(buf);
     if (typeof p === "string") { console.error(`image: ${from} is ${p}`); process.exit(2); }
     for (const [max, q] of [[1600, 80], [1600, 70], [1280, 70], [1024, 65]]) {
@@ -1546,7 +1568,8 @@ if (cmd === "image") {
       if (out.length <= LIMIT) break;
     }
   }
-  if (out.length > LIMIT) { console.error(`image: ${from} is ${Math.round(out.length / 1024)} KB as a ${ext.toUpperCase()}, over ${LIMIT / 1024} KB: ask the image tool for a PNG or JPEG, which this makes smaller`); process.exit(2); }
+  const most = out === buf ? KEEP : LIMIT;
+  if (out.length > most) { console.error(`image: ${from} is ${Math.round(out.length / 1024)} KB as a ${ext.toUpperCase()}, over ${most / 1024} KB: ask the image tool for a PNG or JPEG, which this makes smaller`); process.exit(2); }
   mkdir("work/assets");
   let n = 1;
   while (["jpg", "webp", "png"].some((e) => here(`work/assets/${slug}-${n}.${e}`))) n++;
