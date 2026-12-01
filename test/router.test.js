@@ -16,7 +16,7 @@ test("SKILL.md stays under 20,000 characters, so a kind's guide has room of its 
 
 test("section 4's table names every kind file, and every named file exists", () => {
   const table = SKILL.slice(SKILL.indexOf("## 4. Each kind of design"), SKILL.indexOf("## 5.")).split("\n").filter((l) => l.startsWith("|")).join("\n");
-  const named = [...table.matchAll(/references\/kinds\/([a-z-]+\.md)/g)].map((m) => m[1]).sort();
+  const named = [...table.matchAll(/\| ([a-z-]+\.md) \|/g)].map((m) => m[1]).sort();
   const files = fs.readdirSync(path.join(DESIGN, "references", "kinds")).filter((f) => f.endsWith(".md")).sort();
   assert.deepEqual(named, files);
 });
@@ -56,4 +56,53 @@ test("a brief of one kind plus a view reads both files, for the lead and for a h
   const s4 = SKILL.slice(SKILL.indexOf("## 4."), SKILL.indexOf("## 5."));
   assert.match(s4, /one primary kind[\s\S]*also reads references\/kinds\/phone-view\.md/);
   assert.match(read("references/build.md"), /`<this skill's folder>\/references\/kinds\/phone-view\.md` for the view `night-watch-phone`/);
+});
+
+const LAWS = [...read("references/laws.md").matchAll(/^\d+\. \*\*([^*]+):\*\*/gm)].map((m) => m[1]);
+
+test("laws.md lists the design laws once, and only a review the person asks for reads it", () => {
+  assert.equal(LAWS.length, 15);
+  assert.match(read("references/laws.md"), /^# The design laws\n\nRead this only for a review/);
+  assert.match(SKILL, /After a first version only, offer once a review against the full design laws \(references\/laws\.md\)/);
+  assert.doesNotMatch(read("references/build.md"), /laws\.md/, "a build never reads the full list");
+});
+
+test("every kind file names each design law, kept in its own terms or said not to apply", () => {
+  for (const f of fs.readdirSync(path.join(DESIGN, "references", "kinds"))) {
+    const text = read(path.join("references", "kinds", f));
+    const laws = text.slice(text.indexOf("\n## Its design laws\n"));
+    assert.ok(laws.length > 20, `${f} has its design laws`);
+    for (const law of LAWS) assert.ok(laws.includes(`**${law}`) || laws.toLowerCase().includes(law.toLowerCase()), `${f} names ${law}`);
+  }
+});
+
+test("a kind's difference is added to the law, never in its place, unless the line says the law is replaced", () => {
+  const STATED = [...read("references/laws.md").matchAll(/^\d+\. \*\*[^*]+:\*\* (.+)$/gm)].map((m) => m[1].replace(/\.$/, ""));
+  for (const f of fs.readdirSync(path.join(DESIGN, "references", "kinds"))) {
+    const text = read(path.join("references", "kinds", f));
+    for (const line of text.slice(text.indexOf("\n## Its design laws\n")).split("\n").filter((l) => l.startsWith("- **"))) {
+      if (/^- \*\*[^*]+,\*\* replaced here: /.test(line)) continue;
+      assert.ok(STATED.some((s) => line.toLowerCase().includes(s.toLowerCase())), `${f}: the law stated in full: ${line}`);
+    }
+  }
+  for (const f of ["landing.md", "deck.md"]) assert.match(read(path.join("references", "kinds", f)), /off under `prefers-reduced-motion`/, f);
+  assert.match(read("references/kinds/phone-view.md"), /For a view, these lines win over its direction's kind file[\s\S]*except a law that file says is replaced/);
+});
+
+test("a review against the laws is read-only: routed before fold.js start, it runs no fold.js step and reads the saved page outside the design's folder", () => {
+  assert.ok(SKILL.indexOf("references/laws.md first and run no `fold.js` step") < SKILL.indexOf("your first action is `fold.js start`"));
+  const laws = read("references/laws.md");
+  const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## The laws"));
+  assert.doesNotMatch(review, /fold\.js [a-z]/, "the review names no fold.js step");
+  assert.match(review, /`npx -y spacesheep@latest read <link> index\.html -o <folder>-review`/);
+  assert.match(review, /never the design's own folder/);
+  assert.match(review, /marked not checked, unless you have evidence/);
+  assert.match(review, /nothing saved, nothing pushed/);
+  assert.match(SKILL, /so for a build with a space link, show the fetch status before the first file/, "a review fetching the skill pushes no status");
+});
+
+test("SKILL.md keeps the laws out of section 3 and points at the kind's file", () => {
+  const s3 = SKILL.slice(SKILL.indexOf("## 3."), SKILL.indexOf("## 4."));
+  for (const gone of ["**One place for the eye.**", "**One accent, one bold move.**", "**Accessible.**", "**Motion.**"]) assert.ok(!s3.includes(gone), gone);
+  assert.match(s3, /The design laws are in your kind's file/);
 });

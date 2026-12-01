@@ -45,3 +45,23 @@ The Prototype bar's states (SKILL.md section 3) are the product's real cases, in
 ## 5. Real data, and Sample where it is made up
 
 Names, handles, labels and counts the code or the request gives are real. Anything else you invent (activity counts, a chart's weeks, numbers of installs) gets a `sample:` line in the brief and its Sample marks.
+
+## Its design laws
+
+Build to these: the design laws this kind keeps, in its own terms. The full list, references/laws.md, is read only for a review the person asks for.
+
+- **Contrast,** replaced here: keeps the app's own pairs, flagged under 4.5.
+- **One place for the eye:** each screen has one thing seen first, then a second and a third level, made with size, weight, colour and space, not boxes, borders and cards. Here: the task's main data first, chrome quiet.
+- **One accent, one bold move,** replaced here: the product's own accent rules win.
+- **Group with space, not boxes,** replaced here: keep the app's own grouping.
+- **Big targets near the thumb,** replaced here: the app's own control sizes kept.
+- **Few choices at once:** decision time grows with each choice shown, so show few and put the rest a tap away. Here: keep the app's menus; add no new choices.
+- **Type you can read,** replaced here: the app's own type scale.
+- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: F: tables scanned down the left.
+- **Use what people already know:** use the patterns people know from elsewhere, so nothing has to be learnt. Here: the product's real chrome, untouched.
+- **Answer fast; move only to explain:** answer a tap within 400 ms; CSS transitions timed with `--ease` and `--dur`, 150 to 300 ms, only where they explain (an entrance, a state change, progress), off under `prefers-reduced-motion`. Here: every tap answers within 400 ms.
+- **Real content, no filler:** every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: real rows; made-up ones marked Sample.
+- **One system of tokens:** every colour, size and corner is a named token, so a change lands everywhere. Here: the app's tokens, no new ones.
+- **Works for everyone:** real `<button>` and `<a>` elements, labels on inputs, a visible focus ring, text alternatives for images. Here: real buttons, focus ring, labels.
+
+Not for this kind: first and last are remembered (a tool, used again and again); keep words in the safe area (pages reflow).

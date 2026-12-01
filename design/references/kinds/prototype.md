@@ -1,6 +1,6 @@
 # Clickable prototypes in one space
 
-Read this before building any prototype ("clickable", "tap through", "mock up the screens", "an app flow"). SKILL.md's rules all hold; this is what the kind adds.
+Read this before building any prototype ("clickable", "tap through", "mock up the screens", "an app flow"). SKILL.md's rules hold, with the design laws in this kind's terms at the end; this is what the kind adds.
 
 Each screen is a section, and links and buttons move between screens inside the one space. State such as choices, limits and the selected item lives in a small inline script, so what the person taps works ("up to four passengers" refuses a fifth).
 
@@ -38,3 +38,23 @@ Walk it in your head from the first screen to the last, tapping every control. T
 
 - "Add a Help link on every screen": add it to each screen in the same place, so it reads as one control.
 - "Day buttons instead of the date field": replace only that control and its read-out. Keep the screen's ids and everything else.
+
+## Its design laws
+
+Build to these: the design laws this kind keeps, in its own terms. The full list, references/laws.md, is read only for a review the person asks for.
+
+- **Contrast:** text reads at 4.5:1, large text (24 px and up) and shapes at 3:1, in hover, focus and selected states too. Here: also in hover, focus and selected states.
+- **One place for the eye:** each screen has one thing seen first, then a second and a third level, made with size, weight, colour and space, not boxes, borders and cards. Here: each screen: one thing first.
+- **One accent, one bold move:** the accent shows at most twice on a screen, the main action and one highlight; one decisive move (a huge headline, one dark field, one striking number), the rest quiet. Here: accent marks the next tap.
+- **Group with space, not boxes:** things that belong together sit close; groups and levels come from space, not borders. Here: space groups fields and actions.
+- **Big targets near the thumb:** tap targets at least 44 px, the main action near the thumb. Here: 44 px; next step low on a phone.
+- **Few choices at once:** decision time grows with each choice shown, so show few and put the rest a tap away. Here: one decision per screen.
+- **Type you can read:** body text 16 px or more, line height 1.5 to 1.7, lines of 45 to 75 characters (`max-width: 68ch`). Here: 16 px fields, or iPhones zoom in.
+- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: per screen: Z for a form, F for a list.
+- **First and last are remembered:** the first and last things are remembered best: put the main point and action there. Here: the last screen confirms what happened.
+- **Use what people already know:** use the patterns people know from elsewhere, so nothing has to be learnt. Here: the platform's back, tabs and sheets.
+- **Keep words in the safe area:** words and logos stay inside the part that is always shown or printed. Here: clear of the notch and home bar.
+- **Answer fast; move only to explain:** answer a tap within 400 ms; CSS transitions timed with `--ease` and `--dur`, 150 to 300 ms, only where they explain (an entrance, a state change, progress), off under `prefers-reduced-motion`. Here: each tap answers within 400 ms.
+- **Real content, no filler:** every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: every screen with real words.
+- **One system of tokens:** every colour, size and corner is a named token, so a change lands everywhere. Here: one token set across every screen.
+- **Works for everyone:** real `<button>` and `<a>` elements, labels on inputs, a visible focus ring, text alternatives for images. Here: every tap works with a keyboard too.
