@@ -2,11 +2,15 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
-## v1.2.43
+## v1.2.44
 
 - Each kind's file ends with its design laws, in its own terms: the 15 laws (contrast, one place for the eye, one accent, grouping with space, tap targets, few choices, readable type, reading order, first and last, familiar patterns, the safe area, motion, real content, tokens, access), each stated in full with how this kind keeps it on top ("Here:"), or marked "replaced here" where the kind's own rule stands instead (a product screen's own accent, control sizes and type; paper's 9 pt floor), or why it doesn't apply. A phone or tablet view's lines win over its direction's kind file, except a law that file replaces. SKILL.md's section 3 no longer carries the hierarchy, accent, access and motion rules or the body type sizes: the kind's file does.
 - references/laws.md holds the full list and a grid of how each kind keeps each law. A build never reads it: only a review the person asks for, or says yes to when offered once after a first version (section 6). A review request is routed at the top of SKILL.md, before `fold.js start`, and changes nothing: no `fold.js` step and no push. Fetching the skill for a review puts up no status either: SKILL.md's fetch status is for a build. It reads the saved page with `spacesheep read <link> index.html -o <folder>-review`, outside the design's folder (or with the source tool, with no shell), uses a picture only when it is of that version, and marks what neither source nor picture can show (keyboard use, tap speed, motion) as not checked. check.js still runs every time.
 - SKILL.md is 19,445 characters, from 19,989: section 4's table names each kind's file without its folder, and section 5's contrast look points at the kind's file.
+
+## v1.2.43
+
+- The same files as v1.2.42: this tag was set on v1.2.42's commit by mistake. v1.2.44 carries the changes meant for it.
 
 ## v1.2.42
 
