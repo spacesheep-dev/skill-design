@@ -7,7 +7,7 @@ It's the real thing, not a picture of it. Buttons work and prototypes click thro
 ## Why use it
 
 - **Options, not one guess.** Three directions that really differ in layout, type and colour, side by side on one space.
-- **Fast.** The space fills in while you watch. The first direction shows in about two minutes, all of it in about six.
+- **Fast.** The space fills in while you watch. In a shell agent, the first direction shows in about two minutes, all of it in about six.
 - **Your brand.** Give it a logo, colours or a space to match, and it uses them exactly. Give it nothing and it picks a look on purpose.
 - **Real content.** Your names, prices and dates, spelled as given. No lorem ipsum, no made-up reviews.
 
@@ -17,7 +17,7 @@ Ask in plain words, in a space's chat or your own agent (Claude Code, Codex). In
 
 > Make a landing page for Tidewell, an app that tells boat owners when their mooring fees are due. £6 a month, first month free. Give me three directions.
 
-The first time, your agent asks to run two commands and edit files. Say yes once and it runs on its own.
+In a shell agent like Claude Code or Codex, the first run asks to run two commands and edit files. In Shepherd, answer the questions on the space and press Start designing.
 
 ## The typical flow
 
