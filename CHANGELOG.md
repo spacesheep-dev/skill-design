@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## Unreleased
+
+- docs/ holds the skill's user docs, for people rather than the agent: index.md (why to use it, how to start, the typical flow, every kind of design), one short page per kind (landing.md, prototype.md, product-screen.md, phone-view.md, components.md, deck.md, paper.md, object.md) and SUMMARY.md, their order in mdBook's shape.
+
 ## v1.2.45
 
 - A new kind, an object (a package, label, bottle, box or merch), in references/kinds/object.md and section 4's table: each direction is the object itself, drawn in CSS at its real proportions on a set-size frame (`data-object data-ss-frame="1000x1000"`), with two or three views of its own size after the directions: its flat artwork at 4 px per mm, and one view the front can't show (a lid from above). A label keeps a shop's hierarchy, each fact once on its panel, back-panel type at 12 px or more, and nothing clickable. Its design laws are in the file's own terms: type is replaced by the 12 px floor (or the market's legal minimum), and tap targets, first-and-last, motion and access don't apply. references/laws.md gains its column.
