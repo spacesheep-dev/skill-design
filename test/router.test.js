@@ -89,11 +89,15 @@ test("a kind's difference is added to the law, never in its place, unless the li
   assert.match(read("references/kinds/phone-view.md"), /For a view, these lines win over its direction's kind file[\s\S]*except a law that file says is replaced/);
 });
 
-test("a review against the laws reads the current version, before fold.js start", () => {
-  assert.ok(SKILL.indexOf("references/laws.md first, before `fold.js start`") < SKILL.indexOf("your first action is `fold.js start`"));
+test("a review against the laws is read-only: routed before fold.js start, it runs no fold.js step and reads the saved page outside the design's folder", () => {
+  assert.ok(SKILL.indexOf("references/laws.md first and run no `fold.js` step") < SKILL.indexOf("your first action is `fold.js start`"));
   const laws = read("references/laws.md");
-  assert.match(laws, /current saved version, never a new one: `fold.js read/);
-  assert.match(laws, /marked not checked, unless you have evidence/);
+  const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## The laws"));
+  assert.doesNotMatch(review, /fold\.js [a-z]/, "the review names no fold.js step");
+  assert.match(review, /`npx -y spacesheep@latest read <link> index\.html -o <folder>-review`/);
+  assert.match(review, /never the design's own folder/);
+  assert.match(review, /marked not checked, unless you have evidence/);
+  assert.match(review, /nothing saved, nothing pushed/);
 });
 
 test("SKILL.md keeps the laws out of section 3 and points at the kind's file", () => {

@@ -4,9 +4,9 @@ Read this only for a review against the design laws: when the person asks for on
 
 ## The review
 
-1. Read the space's current saved version, never a new one: `fold.js read "Reviewing against the design laws"` (in a folder with no space yet, `fold.js start <link> "Reviewing against the design laws"`; with no shell, read it as references/shepherd.md's Edits say). Go through each direction in `work/index.html`, law by law, in the terms of its kind's column below.
+1. Change nothing while you review: no `fold.js` step and no push. With a shell, read the saved page into a folder of its own, `npx -y spacesheep@latest read <link> index.html -o <folder>-review` (the link the person gave, or the id in `<folder>/draw/space`), the one other command this skill runs, and Read `<folder>-review/index.html`: never the design's own folder, whose `work/` can be older than the space. With no shell, read the page's source with the tool references/shepherd.md names. Go through each direction, law by law, in the terms of its kind's column below.
 2. Use a picture only when it is of that version: the last save's pictures can be older than the page, or missing. A law neither the source nor a picture can show (keyboard use, how fast a tap answers, motion) is marked not checked, unless you have evidence for it.
-3. Reply with the misses only, at most eight, each with its block's `data-ss-id` and the fix ("`nightwatch-hero`: two accents, the badge and the button; keep the button"), then one line naming what wasn't checked. None: say so in one line. Then `fold.js stop`, which saves nothing and takes the status down.
+3. Reply with the misses only, at most eight, each with its block's `data-ss-id` and the fix ("`nightwatch-hero`: two accents, the badge and the button; keep the button"), then one line naming what wasn't checked. None: say so in one line. The review ends there: nothing saved, nothing pushed.
 4. Fix on the person's word, as a revision (SKILL.md, section 7).
 
 ## The laws

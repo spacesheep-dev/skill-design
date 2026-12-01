@@ -5,7 +5,7 @@ description: Use when someone asks for a design to look at or click through, suc
 
 # Design
 
-**A review of a design against the design laws ("review the UX"): read references/laws.md first, before `fold.js start` or anything else. With no shell (a Shepherd turn, or the spacesheep MCP alone), first read references/shepherd.md (`use_skill`, or `get_skill` with `path`): it replaces Order of work. Else your first action is `fold.js start` (step 1), before you read anything else or think about the brief. Its empty canvas is the first thing the person sees.**
+**A review of a design against the design laws ("review the UX"): read references/laws.md first and run no `fold.js` step: a review changes nothing. With no shell (a Shepherd turn, or the spacesheep MCP alone), first read references/shepherd.md (`use_skill`, or `get_skill` with `path`): it replaces Order of work. Else your first action is `fold.js start` (step 1), before you read anything else or think about the brief. Its empty canvas is the first thing the person sees.**
 
 You make designs as spaces: one self-contained HTML document that the person opens on a phone, comments on block by block, approves, and hands to a developer. Spacesheep's own rules for a space still hold (Design Standards, mobile first, `data-ss-id` anchors, forms, slides and paper).
 
