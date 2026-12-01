@@ -98,8 +98,7 @@ test("each law goes by its name in design theory, with why it works and its sour
       assert.match(line, / Why( it still matters)?: /, `${f}: ${line}`);
     }
   }
-  assert.match(laws, /its law by name, why that law holds in a few words, and the fix/);
-  assert.match(laws, /up to three lines where a law is visibly at work, by name/);
+  assert.match(laws, /up to eight misses, then up to three passes, parts where a law is visibly at work/);
   assert.match(SKILL, /the design law behind its main choice, by name and why/);
   const docs = read("docs/laws.md");
   for (const named of LAWS) assert.ok(docs.includes(`## ${named}\n`), `docs/laws.md: ${named}`);
@@ -109,7 +108,8 @@ test("each law goes by its name in design theory, with why it works and its sour
 test("a review against the laws is read-only: routed before fold.js start, it runs no fold.js step and reads the saved page outside the design's folder", () => {
   assert.ok(SKILL.indexOf("references/laws.md first and run no `fold.js` step") < SKILL.indexOf("your first action is `fold.js start`"));
   const laws = read("references/laws.md");
-  const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## The laws"));
+  const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## Fix, then show"));
+  assert.ok(laws.indexOf("## Fix, then show") > laws.indexOf("## The review"), "fixing is its own section, after the read-only review");
   assert.doesNotMatch(review, /fold\.js [a-z]/, "the review names no fold.js step");
   assert.match(review, /`npx -y spacesheep@latest read <link> index\.html -o <folder>-review`/);
   assert.match(review, /never the design's own folder/);
@@ -130,4 +130,72 @@ test("SKILL.md keeps the laws out of section 3 and points at the kind's file", (
   const s3 = SKILL.slice(SKILL.indexOf("## 3."), SKILL.indexOf("## 4."));
   for (const gone of ["**One place for the eye.**", "**One accent, one bold move.**", "**Accessible.**", "**Motion.**"]) assert.ok(!s3.includes(gone), gone);
   assert.match(s3, /The design laws are in your kind's file/);
+});
+
+// A law review is pinned on the design: one comment a finding, on its block. Shepherd's
+// @comment line is parsed by this pattern (the app's fast-protocol.ts, COMMENT).
+const SHEPHERD_COMMENT = /^[\s>*_`]*@comment[ \t]+\[([^\]\s]{1,120})\][ \t]*(?:["\u201c\u201e\u00ab]([^"\u201d\u201c\u00bb]{1,400})["\u201d\u00bb][ \t]*[:,\u2013\u2014-]?[ \t]*)?(.*)$/;
+const MISS = /^(\d+)\. ([^:]+): ([^.]+(?:\.[^ ][^.]*)*)\. Here: (.+)\. Fix: (.+)\.$/;
+const PASS = /^✓ ([^:]+): (.+)\. Here: (.+)\.$/;
+const CHANGED = /^(\d+)\. ([^:]+): (.+)\. Before: (.+)\. After: (.+)\.$/;
+
+test("a law review leaves one pin a finding, in the shapes laws.md gives, each naming a law from its list", () => {
+  const laws = read("references/laws.md");
+  const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## The laws"));
+  assert.match(review, /- A miss: `<n>\. <Law>: <what it says, in a line>\. Here: <what it means for this part>\. Fix: <the fix>\.`/);
+  assert.match(review, /- A pass: `✓ <Law>: <what it says, in a line>\. Here: <how this part keeps it>\.`/);
+  assert.match(review, /`<n>\. <Law>: <what it says, in a line>\. Before: <what it was>\. After: <what it is now>\.`/);
+  const examples = [...review.matchAll(/^   - A (?:miss|pass): `[^`]+` \("([^"]+)"\)$/gm)].map((m) => m[1]);
+  assert.equal(examples.length, 2, "one example miss and one example pass");
+  const [miss, pass] = examples;
+  const m = miss.match(MISS), p = pass.match(PASS);
+  assert.ok(m, `the example miss has the miss shape: ${miss}`);
+  assert.ok(p, `the example pass has the pass shape: ${pass}`);
+  for (const law of [m[2], p[1]]) assert.ok(LAWS.includes(law), `${law} is a law in the list`);
+  for (const pin of examples) {
+    assert.doesNotMatch(pin, /[*`_#[\]]/, `plain words, no markdown (Shepherd's comments take none): ${pin}`);
+    assert.ok(pin.length <= 400, "a pin reads in a few lines");
+  }
+  assert.ok("1. Hick's law: each choice shown slows the choice. Before: five plans. After: three plans.".match(CHANGED), "the fixed-pin shape parses");
+});
+
+test("pins go on blocks by data-ss-id, through the CLI, Shepherd's @comment line or the MCP, and fit Shepherd's 12 a turn", () => {
+  const laws = read("references/laws.md");
+  const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## The laws"));
+  assert.match(review, /`npx -y spacesheep@latest comments create "<the pin>" --space <link> --block <data-ss-id> --quote "<words>"`/);
+  assert.match(review, /`create_comment` with `space`, `block`, `quote` and `body`/);
+  const shepherd = review.match(/`(@comment \[<data-ss-id>\] "<words>" <the pin>)`/);
+  assert.ok(shepherd, "the Shepherd line is given");
+  const parsed = shepherd[1].replace("<data-ss-id>", "tidewell-hero").replace("<words>", "Book a trial").replace("<the pin>", "1. Fitts's law: x. Here: y. Fix: z.").match(SHEPHERD_COMMENT);
+  assert.deepEqual(parsed && parsed.slice(1), ["tidewell-hero", "Book a trial", "1. Fitts's law: x. Here: y. Fix: z."], "Shepherd's parser reads its block, words and pin");
+  const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const [, misses, passes] = review.match(/up to (\w+) misses, then up to (\w+) passes/);
+  const cap = Number(review.match(/one line a pin, at most (\d+)/)[1]);
+  assert.equal(cap, 12, "Shepherd posts at most 12 comments a turn (the app's SHEPHERD_NOTES_MAX)");
+  assert.ok(WORDS[misses] + WORDS[passes] <= cap, `${misses} misses and ${passes} passes fit one Shepherd turn`);
+  assert.match(review, /an older connector lists `add_comment`, with `uuid`, `anchor_id`, `anchor_text` and `body`, and `parent_id` for a reply/);
+  assert.match(review, /on that next turn, `reply_comment` with the `Fixed:` line and `resolve_comment` for each/);
+  assert.match(review, /Pins are seen by everyone who can open the page: say so in one line before you post, or first in your reply/);
+  assert.match(review, /This read and the `comments` commands in steps 4 and 6 are the only commands a review runs/);
+  assert.match(SKILL, /a review against the design laws, pinned on the design as comments, so read references\/laws\.md first and run no `fold\.js` step/);
+});
+
+test("review first is the default; fix, then show only when asked, with before and after on each pin", () => {
+  const laws = read("references/laws.md");
+  const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## Fix, then show"));
+  const fix = laws.slice(laws.indexOf("## Fix, then show"), laws.indexOf("## The laws"));
+  assert.match(review, /then ask which to fix \("fix 2 and 4", or all\)/);
+  assert.match(review, /The review ends there: nothing saved, nothing pushed/);
+  assert.match(review, /Fix on the person's word,\*\* only the pins they name, as a revision \(SKILL\.md, section 7\)/);
+  assert.match(review, /answer each fixed pin under it, `Fixed: <before> → <after>\.`, and resolve it/);
+  assert.match(review, /`comments update <id> --space <link> --resolved`/);
+  assert.match(fix, /^## Fix, then show\n\nOnly when the person asks for the fixes with the review/);
+  assert.match(fix, /the page's versions are the undo/);
+  // Shepherd posts @comment lines before the turn's edits are saved (the app's viewer job),
+  // so a fix pinned in the same turn could name a change that never saved.
+  assert.match(fix, /In a Shepherd turn, `@comment` lines are posted before the turn's edits are saved, so the fix turn pins nothing/);
+  assert.match(fix, /write no `@comment` line/);
+  assert.match(fix, /On that next turn \("pin them"\), read the saved page and pin each change/);
+  assert.match(fix, /one `create_version` with `replacements`, then, once it answers with the new version, one `create_comment` a change/);
+  assert.match(read("docs/laws.md"), /pins its findings on the design itself[\s\S]*Nothing changes until you say which to fix/);
 });

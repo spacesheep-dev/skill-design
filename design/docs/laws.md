@@ -1,6 +1,6 @@
 # The design laws
 
-Every design follows a few laws from design theory and psychology. Each has a name you can look up, and a reason. Ask "review it against the design laws" and the reply names the laws a design misses, why each matters, and a few it keeps.
+Every design follows a few laws from design theory and psychology. Each has a name you can look up, and a reason. Ask for "a design review" and the agent pins its findings on the design itself: each law the design misses, on the part it is about, with why it matters and the fix, and a few it keeps. Nothing changes until you say which to fix ("fix 2 and 4"). Ask it to "review it and fix what you find" and it makes the fixes first, each pin saying before and after.
 
 Each kind of design keeps them in its own way: a deck is presented, not tapped, so Fitts's law doesn't apply; a poster's type floor is 9 pt, not 16 px.
 
