@@ -118,6 +118,14 @@ test("a review against the laws is read-only: routed before fold.js start, it ru
   assert.match(SKILL, /so for a build with a space link, show the fetch status before the first file/, "a review fetching the skill pushes no status");
 });
 
+test("asking for a design review routes to the laws review: the skill's description and its first line both name it", () => {
+  const description = SKILL.match(/^description: (.*)$/m)[1];
+  assert.match(description, /design review or UX review/, "the description loads the skill for a review");
+  const first = SKILL.slice(SKILL.indexOf("# Design"), SKILL.indexOf("references/laws.md first"));
+  for (const ask of ["a design review", "review the UX", "review this page"]) assert.ok(first.includes(`"${ask}"`), ask);
+  assert.match(read("references/laws.md"), /asks for any review of a design \("a design review"/);
+});
+
 test("SKILL.md keeps the laws out of section 3 and points at the kind's file", () => {
   const s3 = SKILL.slice(SKILL.indexOf("## 3."), SKILL.indexOf("## 4."));
   for (const gone of ["**One place for the eye.**", "**One accent, one bold move.**", "**Accessible.**", "**Motion.**"]) assert.ok(!s3.includes(gone), gone);

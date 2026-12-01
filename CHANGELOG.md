@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.48
+
+- Asking for "a design review" (or "review the UX", "review this page") now runs the review against the design laws. The skill's description names a design review, so it loads for one, and its first line sends any review of a design to references/laws.md. Before, only "review the UX" or "check it against design principles" did, and a design review could get a general review instead.
+
 ## v1.2.47
 
 - Each of the 15 design laws now goes by its name in design theory, with its everyday words in brackets: WCAG contrast ratio, visual hierarchy, the Von Restorff effect, the Gestalt law of proximity, Fitts's law, Hick's law, measure and leading, F and Z patterns, the serial position effect, Jakob's law, safe area and bleed, the Doherty threshold, content precedes design, consistency and standards, and the POUR principles. references/laws.md gives each one why it works and its source (who, and when), and says where the skill's own number is advice or stricter than the source (24 px as large text, 44 px targets, the two-accent cap, 400 ms and 150 to 300 ms); each kind's file gives the why beside the law, and for a replaced law why it still matters.
