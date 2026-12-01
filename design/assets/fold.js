@@ -14,6 +14,8 @@
 //   node fold.js -C <folder> start --new "<title>"   a new space whose first version is a short page saying
 //                                               it is being drawn, then the starter in work/ (below) and
 //                                               its empty canvas pushed at once
+//                                               and the space opened in the person's browser (not over
+//                                               SSH, in CI, or with SPACESHEEP_NO_OPEN set)
 //   node fold.js -C <folder> push                push work/index.html to the space once
 //   node fold.js -C <folder> font <file> "<family>" [weight] [italic]   a font file the product's repo holds (WOFF2,
 //                                               WOFF, TTF or OTF, under 400 KB: the one file read from outside the
@@ -734,6 +736,17 @@ function idle() {
 const NEXT = 'next: Edit the directions\' tokens and each section\'s opening tag (slug, name, line) in work/index.html, one Edit each, and leave every <!-- part:… --> placeholder as it is (fold.js names it after its section). Then fold.js push, fold.js save "Frame" "Drawing three directions", fold.js write, and each direction as draw/<slug>/01.html, 02.html…, its first line its status. A direction drawn in work/index.html shows no status.';
 // Each command that starts a run or reads one first sets up an older folder's missing records, when that's safe.
 if (!bg && !NEW && ["start", "read", "kit", "save", "write", "wait", "stop"].includes(cmd)) adopt();
+// A new space opens in the person's own browser at once, so they watch it fill in as the build goes (as an
+// artifact opens). Only on the machine they sit at: never over SSH, in CI, on a Linux with no display, or with
+// SPACESHEEP_NO_OPEN set. Detached, so a browser that is slow to come up holds nothing.
+function openInBrowser(url) {
+  if (!/^https:\/\/[^\s"'`$\\]+$/.test(url || "") || process.env.SPACESHEEP_NO_OPEN || process.env.CI || process.env.SSH_CONNECTION || process.env.SSH_TTY) return false;
+  const how = process.platform === "darwin" ? ["open", [url]]
+    : process.platform === "win32" ? ["rundll32", ["url.dll,FileProtocolHandler", url]]
+    : process.env.DISPLAY || process.env.WAYLAND_DISPLAY ? ["xdg-open", [url]] : null;
+  if (!how) return false;
+  try { const c = spawn(how[0], how[1], { detached: true, stdio: "ignore" }); c.on("error", () => {}); c.unref(); return true; } catch { return false; }
+}
 if (cmd === "start") {
   // Only a folder's first start may say that no writer or save has run in it.
   // (A record already there was written by a command started since: it's left as it is.)
@@ -756,6 +769,8 @@ if (cmd === "start") {
     (async () => {
       statusSaid(await status, "Reading your brief");
       console.log(pushed ? "pushed the empty canvas" : "the empty canvas wasn't pushed (draw/fold.log)");
+      const opened = openInBrowser((j.space || {}).url);
+      if (opened) console.log(`opened ${(j.space || {}).url} in the person's browser`);
       console.log(`made a new space; the starter is in work/index.html: ${(j.space || {}).url || space}\nspace: ${space}\n${NEXT}`);
       process.exit(0);
     })();
