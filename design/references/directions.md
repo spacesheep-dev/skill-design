@@ -66,6 +66,7 @@ A skeleton is the page's arrangement: one column, a lead item over a list, a gri
 - A "safe" direction that is the default template: a hero, three feature cards and a cream page. Safe means clear, not generic; the look in SKILL.md's Never list is out in every direction.
 - One strong direction and two weak ones, made to push the person towards the strong one.
 - A direction that breaks the brand's own rules.
+- A direction that leaves the look the person picked ("clean and clinical") to stand out, or a gimmick the brief didn't ask for (a lab certificate, a receipt): each differs inside their answer.
 - Directions that need explaining: if you need a paragraph to say why it's different, it isn't different enough.
 - Changing all three when the person comments on one.
 

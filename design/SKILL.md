@@ -96,6 +96,7 @@ Pick the one primary kind the brief asks for and read its file. A phone or table
 | Paper | a flyer, poster, menu, notice or "one A4 page" | paper.md |
 | Deck | slides: a pitch, a talk | deck.md |
 | Components | a component or style sheet | components.md |
+| Object | a package, label, bottle, box or merch | object.md |
 
 Nothing fits: take the nearest and name the guess in your reply.
 

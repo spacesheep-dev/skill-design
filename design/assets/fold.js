@@ -965,7 +965,7 @@ if (cmd === "kit") {
 }
 // A new round: versions of one direction in a row of their own below everything on the canvas, each joined to
 // it by a line, so nothing from earlier rounds moves or goes. Each version is a direction as the starter's are
-// (a ⋯ menu, an empty part, its parent's frame size, and its parent's tokens as a rule of its own)
+// (a ⋯ menu, an empty part, its parent's frame size and object mark, and its parent's tokens as a rule of its own)
 // with data-version-of="<its parent's slug>", after the last direction, so views keep the numbers after the
 // directions. The lines are one block, a <div data-round-lines> of fold.js's own, drawn again from every
 // data-version-of on the page and shown only on the canvas, behind the frames. The canvas then shows every
@@ -1046,7 +1046,7 @@ function directionsOf(html) {
     const frame = attrOf(m[0], "data-ss-frame"), raw = /^(\d{1,5})x(\d{1,5})$/i.exec(frame || "");
     const size = FRAME_SIZES[frame] || (raw ? [+raw[1], +raw[2]] : [null, null]);
     out.push({ slug: (m[0].match(/data-ss-id="direction-([a-z0-9-]+)"/) || [])[1], start: m.index, end, frame,
-      view: attrOf(m[0], "data-view-of"), of: attrOf(m[0], "data-version-of"), round: num(attrOf(m[0], "data-round")), label: attrOf(m[0], "data-ss-label"),
+      view: attrOf(m[0], "data-view-of"), of: attrOf(m[0], "data-version-of"), object: /\sdata-object(?=[\s=>])/i.test(m[0]), round: num(attrOf(m[0], "data-round")), label: attrOf(m[0], "data-ss-label"),
       x: num(attrOf(m[0], "data-ss-x")), y: num(attrOf(m[0], "data-ss-y")), w: size[0], h: size[1] });
     open.lastIndex = end;
   }
@@ -1120,7 +1120,7 @@ function rounded(page, parent, names) {
   const about = aboutsOf(page).length > 0;
   const top = Math.max(...all.map((d) => d.y + d.h)) + ROW_GAP + (about ? ABOUT_LIFT : 0), width = names.length * p.w + (names.length - 1) * FRAME_GAP;
   const left = Math.round(p.x + p.w / 2 - width / 2);
-  const sections = versions.map((v, i) => `<section class="direction" data-version-of="${p.slug}" data-round="${n}" data-ss-frame="${p.frame}" data-ss-section data-ss-id="direction-${v.slug}" data-ss-thing="direction/${v.slug}" data-ss-label="${esc(v.name)}" data-line="What it changes from ${p.label || p.slug}, and what that gives up." data-ss-x="${left + i * (p.w + FRAME_GAP)}" data-ss-y="${top}">
+  const sections = versions.map((v, i) => `<section class="direction"${p.object ? " data-object" : ""} data-version-of="${p.slug}" data-round="${n}" data-ss-frame="${p.frame}" data-ss-section data-ss-id="direction-${v.slug}" data-ss-thing="direction/${v.slug}" data-ss-label="${esc(v.name)}" data-line="What it changes from ${p.label || p.slug}, and what that gives up." data-ss-x="${left + i * (p.w + FRAME_GAP)}" data-ss-y="${top}">
   ${cardMenu(esc(v.name))}
   <!-- part:${v.slug} --><div class="drawing" data-ss-id="${v.slug}-drawing"><h2>${esc(v.name)}</h2><p>Being drawn…</p><i></i><i></i><i></i></div><!-- /part:${v.slug} -->
 </section>

@@ -1185,6 +1185,22 @@ test("round keeps a new version and its lines inside the canvas area when the la
   assert.match(out, /<\/section>\n<div class="no-print" data-round-lines [^\n]*<\/svg><\/div>\n<\/div>\n\n<script>/, "and the lines close it, then the area");
 });
 
+test("round gives an object's versions its data-object mark and set-size frame, and a web direction's none", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Tub"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  const tag = '<section class="direction" data-ss-frame="desktop" data-ss-section data-ss-id="direction-first"';
+  assert.ok(BASE.includes(tag));
+  const page = BASE.replace(tag, '<section class="direction" data-object data-ss-frame="1000x1000" data-ss-section data-ss-id="direction-first"');
+  fs.writeFileSync(file, page);
+  assert.equal(fold(["round", "first", "Calmer"]).status, 0);
+  assert.equal(fold(["round", "second", "Louder"]).status, 0);
+  const all = sectionsOf(fs.readFileSync(file, "utf8")), of = (slug) => all.find((s) => attr(s, "data-ss-id") === `direction-${slug}`);
+  assert.match(of("calmer"), /^<section class="direction" data-object /, of("calmer"));
+  assert.equal(attr(of("calmer"), "data-ss-frame"), "1000x1000");
+  assert.doesNotMatch(of("louder"), /data-object/, of("louder"));
+});
+
 test("round puts versions before a page's device views, so the views keep the numbers after the directions, and its row below them, in the writer's frame too", () => {
   const { folder, fold } = setup();
   assert.equal(fold(["start", "--new", "Poster"]).status, 0);
