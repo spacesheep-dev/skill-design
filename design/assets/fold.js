@@ -762,7 +762,7 @@ if (cmd === "start") {
     if (!UUID.test(space || "")) { console.error("start: the new space's id isn't in the answer"); process.exit(1); }
     if (!keep(space)) process.exit(2);
     // Open as soon as the space is kept: the page the person watches is its first version, then the canvas.
-    const opened = openInBrowser((j.space || {}).url);
+    openInBrowser((j.space || {}).url);
     const page = titled(base, title);
     if (!setWork(page) || !write("draw/starter", "1\n")) process.exit(2);
     // The status goes up beside the empty canvas, not before it.
@@ -771,7 +771,6 @@ if (cmd === "start") {
     (async () => {
       statusSaid(await status, "Reading your brief");
       console.log(pushed ? "pushed the empty canvas" : "the empty canvas wasn't pushed (draw/fold.log)");
-      if (opened) console.log(`opened ${(j.space || {}).url} in the person's browser`);
       console.log(`made a new space; the starter is in work/index.html: ${(j.space || {}).url || space}\nspace: ${space}\n${NEXT}`);
       process.exit(0);
     })();
