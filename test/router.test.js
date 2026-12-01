@@ -98,6 +98,7 @@ test("a review against the laws is read-only: routed before fold.js start, it ru
   assert.match(review, /never the design's own folder/);
   assert.match(review, /marked not checked, unless you have evidence/);
   assert.match(review, /nothing saved, nothing pushed/);
+  assert.match(SKILL, /so for a build with a space link, show the fetch status before the first file/, "a review fetching the skill pushes no status");
 });
 
 test("SKILL.md keeps the laws out of section 3 and points at the kind's file", () => {
