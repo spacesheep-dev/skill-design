@@ -2,6 +2,11 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.50
+
+- A space made as a live link before Design starts (another skill's first step, or the MCP's `live_link`) is now a new build: `fold.js start <link>` treats its "Spacesheep is working on it" page as blank, so the starter and the empty canvas go up instead of a revision of the placeholder. Before, the build skipped the starter.
+- `fold.js start <link>` on a blank page opens the space in the person's browser, as `start --new` does, so they watch it fill in rather than finding the link in the chat. The same guards hold: never over SSH, in CI, on a Linux with no display, or with `SPACESHEEP_NO_OPEN` set. A page with a design on it is a revision and opens nothing.
+
 ## v1.2.49
 
 - A review against the design laws is now pinned on the design: one comment a finding, on the block it is about, quoting its words. Up to eight misses (`<n>. <Law>: <what it says>. Here: <this part>. Fix: <the fix>.`) and up to three passes where a law is visibly at work (`✓ <Law>: ... Here: ...`), so a design that keeps the laws still shows them. The reply lists the misses by number and asks which to fix; nothing changes until the person says ("fix 2 and 4"), and each fixed pin gets a `Fixed: before → after` reply and is resolved. Pins go through `spacesheep comments create --block --quote` with a shell, Shepherd's `@comment` line, or the MCP's `create_comment`. The reply says pins are seen by everyone who can open the page.

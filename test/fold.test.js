@@ -182,6 +182,44 @@ test("start --new opens the new space's link in the browser, on this test's stan
   assert.equal(openedLog(root, true).trim(), "https://stage.test/s");
 });
 
+// A live link's page, as the MCP's live_link makes it before the first version (cut down: its sheep, clouds and
+// script are left out). Another skill can make the space this way before Design starts.
+const LIVE_LINK = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Summer street party poster</title>
+<meta name="description" content="Spacesheep is working on it: A poster for the summer street party.">
+<style>body{margin:0}</style>
+</head>
+<body>
+<main data-ss-work>
+<h1 data-ss-id="working">Spacesheep is working on it</h1>
+<p class="ll-what" data-ss-id="what">Summer street party poster</p>
+<p class="ll-note" data-ss-id="note">The finished page will appear right here, at this same link.</p>
+</main>
+<script>(function(){var main=document.querySelector("[data-ss-work]");if(!main)return;})()</script>
+</body>
+</html>
+`;
+
+test("start on a live link's page builds from the starter and opens the page in the browser; a design opens nothing", { skip: process.platform === "win32" }, () => {
+  const show = { SPACESHEEP_NO_OPEN: "", CI: "", SSH_CONNECTION: "", SSH_TTY: "", DISPLAY: ":0" };
+  const live = setup();
+  fs.writeFileSync(path.join(live.root, "page.html"), LIVE_LINK);
+  const r = live.fold(["start", "https://stage.test/s"], { ...show, FAKE_PAGE: path.join(live.root, "page.html") });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /work\/index\.html held no design: the starter is in its place/);
+  assert.equal(live.sent().filter((x) => x.html).length, 1, "the empty canvas goes up over the live link's page");
+  assert.equal(openedLog(live.root, true).trim(), "https://stage.test/s");
+  const design = setup();
+  fs.writeFileSync(path.join(design.root, "page.html"), '<!DOCTYPE html><title>Poster</title><meta name="description" content="Spacesheep is working on it: a line the person wrote"><section class="direction" data-ss-section data-ss-id="direction-bunting"><h1 data-ss-id="bunting-title">Summer Street Party</h1></section>');
+  assert.equal(design.fold(["start", "https://stage.test/s"], { ...show, FAKE_PAGE: path.join(design.root, "page.html") }).status, 0);
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+  assert.equal(openedLog(design.root, false), "", "a design is a revision: nothing opens");
+});
+
 test("a refused save ends 'save refused' with the reason and the instruction to stop, not the refusal's advice", () => {
   const { folder, fold } = setup();
   assert.equal(fold(["start", "--new", "Notice"]).status, 0);

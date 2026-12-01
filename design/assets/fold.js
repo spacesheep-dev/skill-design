@@ -610,6 +610,9 @@ const knownPage = (make) => new RegExp(`^${make("\u0000").trim().replace(/[.*+?^
 function isBlank(h) {
   const page = (h || "").replace(/\r\n/g, "\n").trim();
   if (!page) return true;
+  // A live link's page (another skill, or the MCP's live_link, made the space first): "Spacesheep is working on
+  // it" until the first version. It holds nothing of the person's, so the build starts from the starter.
+  if (/<main data-ss-work[\s>]/.test(page) && /<meta name="description" content="Spacesheep is working on it\b/.test(page)) return true;
   const base = baseHtml();
   // Before v1.2.22 the first version also carried <meta name="ss-workspace" content="design"> after the chat meta.
   const older = (t) => firstPage(t, base).replace(/(<meta name="ss-chat"[^>]*>)/, '$1\n<meta name="ss-workspace" content="design">');
@@ -806,6 +809,9 @@ if (cmd === "start") {
       const base = titled(baseHtml(), title || "Untitled");
       if (!setWork(base) || !write("draw/starter", "1\n")) process.exit(2);
       pushed = push("--html", emptyCanvas(base));
+      // A new build on a page made just before (a live link, a new blank space) opens as start --new does, so the
+      // person watches it fill in rather than finding a link in the chat.
+      openInBrowser(((got.out.match(/^ *url: (.*)$/m) || [])[1] || "").trim() || link);
     } else remove("draw/starter"); // a revision: section 7, not a new build
     statusSaid(await status, first);
     if (pushed !== null) console.log(`${pushed ? "pushed the empty canvas" : "the empty canvas wasn't pushed (draw/fold.log)"}\nwork/index.html held no design: the starter is in its place\n${NEXT}`);
