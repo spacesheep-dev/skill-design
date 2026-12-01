@@ -72,7 +72,7 @@ function directions(text) {
     while (depth && (t = tag.exec(text))) depth += t[1] ? -1 : 1;
     const end = t ? t.index + t[0].length : text.length;
     const a = attrs(m[0].slice(8, -1));
-    out.push({ slug: id, start: m.index, end, of: a["data-view-of"] || "", frame: a["data-ss-frame"] || "", object: "data-object" in a });
+    out.push({ slug: id, start: m.index, end, of: a["data-view-of"] || "", frame: a["data-ss-frame"] || "", object: "data-object" in a, version: a["data-version-of"] || "" });
     open.lastIndex = end;
   }
   return out;
@@ -457,7 +457,10 @@ for (const v of dirs.filter((d) => d.of)) {
 // drawn for that one width, so the phone's width rules don't apply to them.
 const setWidth = (f) => +((/^(\d+)x\d+$/i.exec(f || "") || [])[1] || 0);
 const isObject = (d) => every.some((x) => !x.of && x.slug === (d.of || d.slug) && x.object);
-const objectViews = (d) => isObject(d) ? every.filter((v) => v.of === d.slug) : [];
+// A round's version of an object (fold.js round carries the mark) has no views of its own: it is a new front for
+// the same object, so its facts count with its parent's views until it has its own.
+const viewsOf = (slug) => every.filter((v) => v.of === slug);
+const objectViews = (d) => !isObject(d) ? [] : viewsOf(d.slug).length || !d.version ? viewsOf(d.slug) : viewsOf(d.version);
 const pooled = (v) => v.of && isObject(v);
 for (const d of dirs) {
   const units = sources(d);

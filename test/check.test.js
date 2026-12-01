@@ -868,6 +868,14 @@ test("an object is marked data-object: its frames skip the phone's width rules, 
       assert.match(web, /^tub .*width: 600px in "\.tub-body" is wider than a phone/m, `${frame}\n${web}`);
       assert.match(web, /^tub .*missing fact: "Take 3 g daily"/m, `${frame}\n${web}`);
     }
+    // A round's version of the object (fold.js round carries data-object) counts its facts with its parent's views.
+    fs.mkdirSync(path.join(folder, "draw", "calmer"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "draw", "calmer", "01.html"), '<!-- status: Calmer: front -->\n<style>.calmer-body { width: 600px; }</style>\n<div class="calmer-body" data-ss-id="calmer-front"><h2>Creapure</h2><p>500 g</p></div>\n');
+    const version = (object) => { fs.writeFileSync(path.join(folder, "work", "index.html"), page("1000x1000", true).replace('<section class="direction" data-view-of', () => `${sec("calmer", "1000x1000", 2000, "", false).replace('class="direction"', `class="direction"${object ? " data-object" : ""} data-version-of="tub"`)}\n<section class="direction" data-view-of`)); return spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8", timeout: 20000 }).stdout; };
+    const marked = version(true);
+    assert.doesNotMatch(marked, /^calmer .*(missing fact|wider than a phone)/m, marked);
+    assert.match(version(false), /^calmer .*missing fact: "Take 3 g daily"/m);
+    fs.rmSync(path.join(folder, "draw", "calmer"), { recursive: true, force: true });
     fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), "ask: A 500 g creatine tub.\nfact: Creapure\nfact: 60 servings\n<!-- end brief -->\n");
     const lines = run("1000x1000", true).split("\n").filter((l) => /missing fact/.test(l));
     assert.equal(lines.length, 1, lines.join(" | "));

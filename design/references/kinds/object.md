@@ -36,7 +36,7 @@ A real label has a hierarchy, and each fact sits where a real label puts it, onc
 | Back or side | The facts table in its market's format (Supplement Facts, Nutrition Facts), how to use it, warnings, ingredients, storage, the maker's name and address, a barcode block, recycling marks |
 | Lid or top | The brand and the name, large; a scoop or opening note |
 
-- **Every fact once, in the direction as a whole:** check.js looks for the brief's facts across a direction and its views together, so the lid needn't repeat the dose.
+- **Every fact once, in the direction as a whole:** check.js looks for the brief's facts across a direction and its views together, so the lid needn't repeat the dose. A round's version (fold.js round keeps its parent's `data-object` and frame) counts its facts with its parent's views until it has views of its own.
 - **Type at the object's scale:** with 4 px per mm, the back's small text is 12 to 14 px (3 to 3.5 mm, about 8 pt), never under 12; the front's name is as big as its panel allows.
 - **Nothing clickable on the object:** no buttons, tabs, links or controls, since a printed label has none. A choice the person will compare (the lid's colour, a flavour) is a state on the Prototype bar (SKILL.md section 3), and each value changes the object's tokens.
 - **A save's warnings about fixed widths or sizes** are for web pages: an object's frames are its real size. Leave them, and say nothing of them in your reply.
