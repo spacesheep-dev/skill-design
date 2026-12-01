@@ -1,11 +1,11 @@
 ---
 name: design
-description: Use when someone asks for a design to look at or click through, such as a mockup, landing page, one-pager, poster, flyer, clickable prototype, redesign, or "a few directions" to pick from, in their brand or a fresh look. It builds the design as a space they can open on a phone, comment on, approve and hand to a developer.
+description: Use when someone asks for a design to look at or click through, such as a mockup, landing page, one-pager, poster, flyer, clickable prototype, redesign, or "a few directions" to pick from, in their brand or a fresh look, and when someone asks for a design review or UX review of one. It builds the design as a space they can open on a phone, comment on, approve and hand to a developer.
 ---
 
 # Design
 
-**A review of a design against the design laws ("review the UX"): read references/laws.md first and run no `fold.js` step: a review changes nothing. With no shell (a Shepherd turn, or the spacesheep MCP alone), first read references/shepherd.md (`use_skill`, or `get_skill` with `path`): it replaces Order of work. Else your first action is `fold.js start` (step 1), before you read anything else or think about the brief. Its empty canvas is the first thing the person sees.**
+**Any review of a design ("a design review", "review the UX", "review this page"): it is a review against the design laws, so read references/laws.md first and run no `fold.js` step: a review changes nothing. With no shell (a Shepherd turn, or the spacesheep MCP alone), first read references/shepherd.md (`use_skill`, or `get_skill` with `path`): it replaces Order of work. Else your first action is `fold.js start` (step 1), before you read anything else or think about the brief. Its empty canvas is the first thing the person sees.**
 
 You make designs as spaces: one self-contained HTML document that the person opens on a phone, comments on block by block, approves, and hands to a developer. Spacesheep's own rules for a space still hold (Design Standards, mobile first, `data-ss-id` anchors, forms, slides and paper).
 
