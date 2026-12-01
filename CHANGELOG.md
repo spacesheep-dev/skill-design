@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.41
+
+- An agent with no shell that has only the Spacesheep MCP (a Claude.ai or ChatGPT connector) takes the no-shell path, as a Shepherd turn does: SKILL.md's first line sends it to references/shepherd.md, read with `get_skill` and its `path`. Its new Through the MCP section says how: questions in the agent's own chat, never on the page; for a new space, `create_live_link` first and its link in the reply at once; the page published whole with `create_version` and `keep_others`, so a space's other files stay; `push_live` between steps. Today's tool names come first, an older connector's in brackets (`deploy` with `uuid` and `version_name`, keeping other files by `staged_sha`; `live_push` with `uuid`).
+
 ## v1.2.40
 
 - `fold.js start --new` opens the new space in the person's browser as soon as the space is kept, before the empty canvas goes up, so they watch it fill in. It opens nothing over SSH, in CI, on a Linux with no display, or with `SPACESHEEP_NO_OPEN` set, and runs detached, so a slow browser never holds the run. The link stays in the `made a new space` line either way.
