@@ -22,7 +22,7 @@ The front frame is a picture of the real thing: a person should believe they cou
 
 - **Its body in CSS:** a block with the object's outline (`border-radius` for a tub's base, `clip-path` for a bottle's shoulder), shaded across with one horizontal gradient for its curve, darker at both edges and lightest about a third in: `linear-gradient(90deg, rgba(0,0,0,.18), rgba(255,255,255,.0) 30%, rgba(255,255,255,.35) 38%, rgba(0,0,0,.06) 70%, rgba(0,0,0,.22))` over its colour.
 - **Its parts:** a lid ribbed with `repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 2px, transparent 2px 8px)` and its own shading; a neck or rim a few px darker; a soft shadow under it, a wide ellipse with a `radial-gradient` of black at 20% fading out.
-- **The label on it** is the flat artwork's front panel, at its scale, with the body's shading laid over it in a `::after`, so it curves with the body. Its words are real text, never an image.
+- **The label on it** is the flat artwork's front panel, at its scale, with its words as real text, never an image. It curves with the body by darkening only: a `::after` over it of black at up to 20% alpha at both edges and transparent across the middle, with `pointer-events: none`. The highlight goes on the body and the label's ground, never over its words: a white sheen across type fades it, and the name reads grey in the picture.
 - **Materials are tokens** on the direction's section: `--body`, `--lid`, `--label-ground`, `--label-ink`, beside the brand's pairs. Shading uses only black and white with alpha, so it suits every colour.
 - Never black outlines, flat boxes, an SVG sketch of the object, or a person holding it. An image tool may make one scene (the tub on a gym bench) only when the person asks: the label stays live type.
 
@@ -39,6 +39,7 @@ A real label has a hierarchy, and each fact sits where a real label puts it, onc
 - **Every fact once, in the direction as a whole:** check.js looks for the brief's facts across a direction and its views together, so the lid needn't repeat the dose.
 - **Type at the object's scale:** with 4 px per mm, the back's small text is 12 to 14 px (3 to 3.5 mm, about 8 pt), never under 12; the front's name is as big as its panel allows.
 - **Nothing clickable on the object:** no buttons, tabs, links or controls, since a printed label has none. A choice the person will compare (the lid's colour, a flavour) is a state on the Prototype bar (SKILL.md section 3), and each value changes the object's tokens.
+- **A save's warnings about fixed widths or sizes** are for web pages: an object's frames are its real size. Leave them, and say nothing of them in your reply.
 - **Made-up facts:** a dose, a count, an address, a barcode number you invent get `sample:` lines and Sample marks, as any. A licensed mark (Creapure®, Organic, a seal) is drawn as a plain badge with its name, never a copy of its real logo, and your reply says the real one comes from its owner.
 
 ## 4. Three directions a buyer could choose between
