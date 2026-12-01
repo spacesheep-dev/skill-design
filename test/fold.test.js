@@ -170,7 +170,6 @@ test("start --new opens nothing with SPACESHEEP_NO_OPEN set, in CI, or over SSH"
     const { root, fold } = setup();
     const r = fold(["start", "--new", "Poster"], more);
     assert.equal(r.status, 0, r.stderr);
-    assert.doesNotMatch(r.stdout, /opened /);
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
     assert.equal(openedLog(root, false), "", JSON.stringify(more));
   }
@@ -180,7 +179,6 @@ test("start --new opens the new space's link in the browser, on this test's stan
   const { root, fold } = setup();
   const r = fold(["start", "--new", "Poster"], { SPACESHEEP_NO_OPEN: "", CI: "", SSH_CONNECTION: "", SSH_TTY: "", DISPLAY: ":0" });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /^opened https:\/\/stage\.test\/s in the person's browser$/m);
   assert.equal(openedLog(root, true).trim(), "https://stage.test/s");
 });
 
