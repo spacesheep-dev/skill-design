@@ -2,6 +2,11 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.49
+
+- A review against the design laws is now pinned on the design: one comment a finding, on the block it is about, quoting its words. Up to eight misses (`<n>. <Law>: <what it says>. Here: <this part>. Fix: <the fix>.`) and up to three passes where a law is visibly at work (`✓ <Law>: ... Here: ...`), so a design that keeps the laws still shows them. The reply lists the misses by number and asks which to fix; nothing changes until the person says ("fix 2 and 4"), and each fixed pin gets a `Fixed: before → after` reply and is resolved. Pins go through `spacesheep comments create --block --quote` with a shell, Shepherd's `@comment` line, or the MCP's `create_comment`. The reply says pins are seen by everyone who can open the page.
+- "Review it and fix what you find" runs Fix, then show: the fixes as one revision, then a pin per change with before and after; the page's versions are the undo.
+
 ## v1.2.48
 
 - Asking for "a design review" (or "review the UX", "review this page") now runs the review against the design laws. The skill's description names a design review, so it loads for one, and its first line sends any review of a design to references/laws.md. Before, only "review the UX" or "check it against design principles" did, and a design review could get a general review instead.

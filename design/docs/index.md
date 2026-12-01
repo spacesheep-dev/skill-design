@@ -33,7 +33,7 @@ In a shell agent like Claude Code or Codex, the first run asks to run two comman
 - Give your brand, or point at a space to match.
 - Say how many directions (2 to 5), or "one design".
 - Ask for one screen at a time: a big brief gets cut to one.
-- After the first version, ask for "a design review": it checks the design against the design laws, by name.
+- After the first version, ask for "a design review": it checks the design against the design laws, by name, and pins each finding on the part it is about. Say which to fix ("fix 2 and 4"), or ask it to "review it and fix what you find".
 
 There's no PowerPoint export, Figma import or dragging boxes. Comment or ask instead.
 
