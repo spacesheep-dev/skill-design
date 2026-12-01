@@ -5,7 +5,7 @@ description: Use when someone asks for a design to look at or click through, suc
 
 # Design
 
-**In a Shepherd turn (no shell), first `use_skill` references/shepherd.md: it replaces Order of work. Else your first action is `fold.js start` (step 1), before you read anything else (references/directions.md too) or think about the brief. Its empty canvas is the first thing the person sees.**
+**With no shell (a Shepherd turn, or the spacesheep MCP alone), first read references/shepherd.md (`use_skill`, or `get_skill` with `path`): it replaces Order of work. Else your first action is `fold.js start` (step 1), before you read anything else (references/directions.md too) or think about the brief. Its empty canvas is the first thing the person sees.**
 
 You make designs as spaces: one self-contained HTML document that the person opens on a phone, comments on block by block, approves, and hands to a developer. Spacesheep's own rules for a space still hold (Design Standards, mobile first, `data-ss-id` anchors, forms, slides and paper).
 
@@ -179,5 +179,5 @@ Then "The third one, but bolder. Don't touch the words." Change only the type an
 - references/product.md: a screen in an existing product: its look file and its chrome.
 - references/after.md: approval, hand-off, saving a brand and the limits. Read it when one comes up.
 - references/handoff.md: the "For developers" section. Read it before a hand-off.
-- references/shepherd.md, assets/shepherd.html: a Shepherd turn.
+- references/shepherd.md, assets/shepherd.html: no shell.
 - references/coverage.md: for maintainers only.

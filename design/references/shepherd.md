@@ -1,6 +1,6 @@
-# Design in a Shepherd turn
+# Design with no shell
 
-Read this when you have no shell (a Spacesheep Shepherd turn): no fold.js, check.js, helpers, parts or pictures. You read this skill's files with `use_skill` (`file`, and `offset` for the next part), and the page you write is the design. This page replaces SKILL.md's Order of work. Its sections 1 to 4, 6 and 7 still say what to make and how to answer.
+Read this when you have no shell: a Spacesheep Shepherd turn, or an agent with only the spacesheep MCP's tools (then read Through the MCP, at the end, first). No fold.js, check.js, helpers, parts or pictures. You read this skill's files with `use_skill` (`file`, and `offset` for the next part), and the page you write is the design. This page replaces SKILL.md's Order of work. Its sections 1 to 4, 6 and 7 still say what to make and how to answer.
 
 ## Turn 1: the page, with the questions on it
 
@@ -33,3 +33,13 @@ When SKILL.md section 1 says to ask nothing (a full brief, or "go" or "just desi
 ## After that: edits
 
 The page now has a version, so change it with `read_document_source` and `edit_document_source`, in small edits (section 7). When the person picks a direction ("Use Harbour Chart"), put `data-chosen` on its section and set `<meta name="ss-canvas-focus">` to `direction-<slug>`. When they ask for alternatives again, set it back to `all`.
+
+## Through the MCP
+
+Not Shepherd, with only the spacesheep MCP's tools (Claude.ai, ChatGPT): the page is the same, only the tools and the chat differ. An older connector lists the older names, given here in brackets.
+
+- **Reading:** `get_skill` (`skill` `@spacesheep/design`, `path`, and `offset` for the next part) in place of `use_skill`. Read shepherd.html to its end.
+- **Questions go in your own chat,** never on the page: the card's button, like the bar's Use this, Another round and Keep these, sends to Spacesheep's chat, which you don't hear. Ask as references/questions.md says for your own question tool, or numbered ("Anywhere else"), and end the turn.
+- **The design** (One turn, above, on the answers or with nothing to ask): for a new space, first `create_live_link` (`live_link`: the title, an emoji, `status` "Drawing three directions"), and give its link in your reply at once, so the person watches; in a space they already have, skip it. Write the page as One turn says, the card hidden, then publish it whole: `create_version` with the space's id (a new one's from its link) as `space`, `files` `[{"path": "index.html", "content": <the page>}]`, `label` "Three directions", `skill` "@spacesheep/design" and `keep_others` true, so its other files stay. An older connector's `deploy` takes `uuid`, `files` and `version_name` instead, and drops the other files unless each is listed with its `staged_sha` from `list_files`. Between steps, `push_live` (`live_push`) with `space` (`uuid`) and `status` says each in a few words. In a space they already have, read it first and keep its title.
+- **Edits:** `get_file` (`read_space`: `file` (`path`) `index.html`, `offset` for the next part), then `create_version` (`edit`) with `replacements` (`edits`), each `old_string` copied exactly, in place of `read_document_source` and `edit_document_source`.
+- **Feedback:** section 6's line becomes "comment on any block, then tell me here", and you read them with `list_comments`. A pick ("Use Harbour Chart") comes in your chat.
