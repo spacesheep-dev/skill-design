@@ -2,6 +2,12 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.47
+
+- Each of the 15 design laws now goes by its name in design theory, with its everyday words in brackets: WCAG contrast ratio, visual hierarchy, the Von Restorff effect, the Gestalt law of proximity, Fitts's law, Hick's law, measure and leading, F and Z patterns, the serial position effect, Jakob's law, safe area and bleed, the Doherty threshold, content precedes design, consistency and standards, and the POUR principles. references/laws.md gives each one why it works and its source (who, and when); each kind's file gives the why beside the law, and for a replaced law why it still matters.
+- The reply after a design names the law behind its main choice and why, in a few words (section 6). A law review names each miss's law and why it holds, then up to three lines where a law is visibly at work in the design.
+- docs/laws.md: the laws for people, each with what it asks, why and where it comes from, linked from SUMMARY.md.
+
 ## v1.2.46
 
 - docs/ holds the skill's user docs, for people rather than the agent: index.md (why to use it, how to start, the typical flow, every kind of design), one short page per kind (landing.md, prototype.md, product-screen.md, phone-view.md, components.md, deck.md, paper.md, object.md) and SUMMARY.md, their order in mdBook's shape.

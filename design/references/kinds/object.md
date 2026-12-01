@@ -59,18 +59,18 @@ Each helper's prompt names this file as its kind's, and its lines add: "It is an
 
 ## Its design laws
 
-Build to these: the design laws this kind keeps, in its own terms. The full list, references/laws.md, is read only for a review the person asks for.
+Build to these: the design laws this kind keeps, in its own terms, each under its name in design theory. When you explain a choice, name its law and say why in a few words: the person learns why it looks the way it does. The full list, references/laws.md, is read only for a review the person asks for.
 
-- **Contrast:** text reads at 4.5:1, large text (24 px and up) and shapes at 3:1, in hover, focus and selected states too. Here: text on the product's real colour and material.
-- **One place for the eye:** each screen has one thing seen first, then a second and a third level, made with size, weight, colour and space, not boxes, borders and cards. Here: brand, then product, then one claim.
-- **One accent, one bold move:** the accent shows at most twice on a screen, the main action and one highlight; one decisive move (a huge headline, one dark field, one striking number), the rest quiet. Here: one colour block owns the front face.
-- **Group with space, not boxes:** things that belong together sit close; groups and levels come from space, not borders. Here: each face of the box is its own group.
-- **Few choices at once:** decision time grows with each choice shown, so show few and put the rest a tap away. Here: one claim on the front, the rest on the back.
-- **Type you can read,** replaced here: 12 px or more at 4 px per mm (about 8 pt), or the market's legal minimum where it is larger.
-- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: the front face read in a glance.
-- **Use what people already know:** use the patterns people know from elsewhere, so nothing has to be learnt. Here: the cues shoppers expect of the category.
-- **Keep words in the safe area:** words and logos stay inside the part that is always shown or printed. Here: nothing on a fold, seam or glue flap.
-- **Real content, no filler:** every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: real name and claims; legal text from the person.
-- **One system of tokens:** every colour, size and corner is a named token, so a change lands everywhere. Here: one set across every face.
+- **WCAG contrast ratio** (contrast): text reads at 4.5:1, large text (24 px and up) and shapes at 3:1, in hover, focus and selected states too. Here: text on the product's real colour and material. Why: low-vision readers, and anyone on a phone in sunlight, lose text too close in lightness to its ground.
+- **Visual hierarchy** (one place for the eye): each screen has one thing seen first, then a second and a third level, made with size, weight, colour and space, not boxes, borders and cards. Here: brand, then product, then one claim. Why: the eye lands first on what stands out most, so one clear figure on a quiet ground says where to start; when everything stands out, nothing does.
+- **Von Restorff effect** (one accent, one bold move): the accent shows at most twice on a screen, the main action and one highlight; one decisive move (a huge headline, one dark field, one striking number), the rest quiet. Here: one colour block owns the front face. Why: the one thing that differs from the rest is the one noticed and remembered; two accents compete and both fade.
+- **Gestalt law of proximity** (group with space, not boxes): things that belong together sit close; groups and levels come from space, not borders. Here: each face of the box is its own group. Why: things close together are seen as one group before any line or box is read, so space alone groups them and boxes add noise.
+- **Hick's law** (few choices at once): decision time grows with each choice shown, so show few and put the rest a tap away. Here: one claim on the front, the rest on the back. Why: the time to choose grows with the number of choices, so each extra option slows the one that matters.
+- **Measure and leading** (type you can read), replaced here: 12 px or more at 4 px per mm (about 8 pt), or the market's legal minimum where it is larger. Why it still matters: on long lines the eye loses its place on the way back to the next one; short lines break the reading rhythm.
+- **F and Z patterns** (lay out in the order eyes move): few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: the front face read in a glance. Why: people scan before they read, so what sits on the path their eyes take is what gets seen.
+- **Jakob's law** (use what people already know): use the patterns people know from elsewhere, so nothing has to be learnt. Here: the cues shoppers expect of the category. Why: people spend most of their time in other sites and apps, so they expect yours to work like those.
+- **Safe area and bleed** (keep words in the safe area): words and logos stay inside the part that is always shown or printed. Here: nothing on a fold, seam or glue flap. Why: screens crop, notches cover and the trim cuts a millimetre or two off, so anything at the edge can be lost.
+- **Content precedes design** (real content, no filler): every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: real name and claims; legal text from the person. Why: a layout fits the words it was made with: filler hides the long name, the missing price and the line that wraps.
+- **Consistency and standards** (one system of tokens): every colour, size and corner is a named token, so a change lands everywhere. Here: one set across every face. Why: the same thing looking the same everywhere is learnt once, and one token change lands everywhere.
 
-Not for this kind: big targets near the thumb (nothing to tap); first and last are remembered (seen all at once); answer fast; move only to explain (a printed object doesn't move); works for everyone (a physical object).
+Not for this kind: Fitts's law (nothing to tap); Serial position effect (seen all at once); Doherty threshold (a printed object doesn't move); POUR principles (a physical object).

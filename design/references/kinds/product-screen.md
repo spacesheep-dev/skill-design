@@ -48,20 +48,20 @@ Names, handles, labels and counts the code or the request gives are real. Anythi
 
 ## Its design laws
 
-Build to these: the design laws this kind keeps, in its own terms. The full list, references/laws.md, is read only for a review the person asks for.
+Build to these: the design laws this kind keeps, in its own terms, each under its name in design theory. When you explain a choice, name its law and say why in a few words: the person learns why it looks the way it does. The full list, references/laws.md, is read only for a review the person asks for.
 
-- **Contrast,** replaced here: keeps the app's own pairs, flagged under 4.5.
-- **One place for the eye:** each screen has one thing seen first, then a second and a third level, made with size, weight, colour and space, not boxes, borders and cards. Here: the task's main data first, chrome quiet.
-- **One accent, one bold move,** replaced here: the product's own accent rules win.
-- **Group with space, not boxes,** replaced here: keep the app's own grouping.
-- **Big targets near the thumb,** replaced here: the app's own control sizes kept.
-- **Few choices at once:** decision time grows with each choice shown, so show few and put the rest a tap away. Here: keep the app's menus; add no new choices.
-- **Type you can read,** replaced here: the app's own type scale.
-- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: F: tables scanned down the left.
-- **Use what people already know:** use the patterns people know from elsewhere, so nothing has to be learnt. Here: the product's real chrome, untouched.
-- **Answer fast; move only to explain:** answer a tap within 400 ms; CSS transitions timed with `--ease` and `--dur`, 150 to 300 ms, only where they explain (an entrance, a state change, progress), off under `prefers-reduced-motion`. Here: every tap answers within 400 ms.
-- **Real content, no filler:** every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: real rows; made-up ones marked Sample.
-- **One system of tokens:** every colour, size and corner is a named token, so a change lands everywhere. Here: the app's tokens, no new ones.
-- **Works for everyone:** real `<button>` and `<a>` elements, labels on inputs, a visible focus ring, text alternatives for images. Here: real buttons, focus ring, labels.
+- **WCAG contrast ratio** (contrast), replaced here: keeps the app's own pairs, flagged under 4.5. Why it still matters: low-vision readers, and anyone on a phone in sunlight, lose text too close in lightness to its ground.
+- **Visual hierarchy** (one place for the eye): each screen has one thing seen first, then a second and a third level, made with size, weight, colour and space, not boxes, borders and cards. Here: the task's main data first, chrome quiet. Why: the eye lands first on what stands out most, so one clear figure on a quiet ground says where to start; when everything stands out, nothing does.
+- **Von Restorff effect** (one accent, one bold move), replaced here: the product's own accent rules win. Why it still matters: the one thing that differs from the rest is the one noticed and remembered; two accents compete and both fade.
+- **Gestalt law of proximity** (group with space, not boxes), replaced here: keep the app's own grouping. Why it still matters: things close together are seen as one group before any line or box is read, so space alone groups them and boxes add noise.
+- **Fitts's law** (big targets near the thumb), replaced here: the app's own control sizes kept. Why it still matters: the time to hit a target grows with its distance and shrinks with its size, so small, far buttons are slow and get missed.
+- **Hick's law** (few choices at once): decision time grows with each choice shown, so show few and put the rest a tap away. Here: keep the app's menus; add no new choices. Why: the time to choose grows with the number of choices, so each extra option slows the one that matters.
+- **Measure and leading** (type you can read), replaced here: the app's own type scale. Why it still matters: on long lines the eye loses its place on the way back to the next one; short lines break the reading rhythm.
+- **F and Z patterns** (lay out in the order eyes move): few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: F: tables scanned down the left. Why: people scan before they read, so what sits on the path their eyes take is what gets seen.
+- **Jakob's law** (use what people already know): use the patterns people know from elsewhere, so nothing has to be learnt. Here: the product's real chrome, untouched. Why: people spend most of their time in other sites and apps, so they expect yours to work like those.
+- **Doherty threshold** (answer fast; move only to explain): answer a tap within 400 ms; CSS transitions timed with `--ease` and `--dur`, 150 to 300 ms, only where they explain (an entrance, a state change, progress), off under `prefers-reduced-motion`. Here: every tap answers within 400 ms. Why: under 400 ms a reply feels instant and people stay in flow; motion that explains nothing only makes them wait.
+- **Content precedes design** (real content, no filler): every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: real rows; made-up ones marked Sample. Why: a layout fits the words it was made with: filler hides the long name, the missing price and the line that wraps.
+- **Consistency and standards** (one system of tokens): every colour, size and corner is a named token, so a change lands everywhere. Here: the app's tokens, no new ones. Why: the same thing looking the same everywhere is learnt once, and one token change lands everywhere.
+- **POUR principles** (works for everyone): real `<button>` and `<a>` elements, labels on inputs, a visible focus ring, text alternatives for images. Here: real buttons, focus ring, labels. Why: real controls work with keyboards, screen readers and voice for free; a styled box that only looks like a button works with none.
 
-Not for this kind: first and last are remembered (a tool, used again and again); keep words in the safe area (pages reflow).
+Not for this kind: Serial position effect (a tool, used again and again); Safe area and bleed (pages reflow).

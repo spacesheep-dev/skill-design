@@ -15,3 +15,7 @@
 - [Deck](deck.md)
 - [Paper](paper.md)
 - [Object](object.md)
+
+## Why designs look the way they do
+
+- [The design laws](laws.md)
