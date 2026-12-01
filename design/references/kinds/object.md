@@ -6,14 +6,14 @@ Read this when the design is a thing you hold or put on a shelf: a tub, bottle, 
 
 | Frame | What it shows | Its section |
 |---|---|---|
-| The direction's own | The object whole, front or three-quarter, on a quiet ground, filling about 60% of the frame's height | `data-ss-frame="1000x1000"` (a tall bottle `800x1100`, a flat box `1100x800`) |
+| The direction's own | The object whole, front or three-quarter, on a quiet ground, filling about 60% of the frame's height | `data-object data-ss-frame="1000x1000"` (a tall bottle `800x1100`, a flat box `1100x800`) |
 | Its flat artwork | The label, wrap, sleeve or box face as it is printed, edge to edge | A view at its real ratio, 4 px per mm: a 330 × 110 mm wrap is `1320x440` |
 | What the front can't show | The lid from above, the back of a pouch, a box's side | A view, `480x480` for a round lid, else its real ratio |
 
 - **Two or three views, no more:** the flat artwork always (it is what a printer needs), then one more only where the front hides something the person will judge. Name each for what it is: `<Name> · Wrap label 330 × 110 mm`, `<Name> · Lid from above`.
 - **A view** is a section after the last direction, with its own size: `<section class="direction" data-view-of="<slug>" data-ss-frame="1320x440" data-ss-section data-ss-id="direction-<slug>-label" data-ss-thing="direction/<slug>/label" data-ss-label="<Name> · Wrap label 330 × 110 mm" data-ss-x="<its direction's x>" data-ss-y="1096">`. Views stack in their direction's column, each 96 px under the frame above it (a lid under a 440-high label: y 1632).
 - **The columns:** set each direction's `data-ss-x` to the widest frame in any column plus 320 apart (with a 1320 label: 0, 1640, 3280).
-- **In step 2's Edits:** each direction's opening tag gets its own frame size, and each view's section goes in with its own empty `<!-- part:<slug>-label --><!-- /part:<slug>-label -->`. The view's tokens: list `[data-view-of="<slug>"]` beside the direction in its token rule.
+- **In step 2's Edits:** each direction's opening tag gets `data-object` and its own frame size (check.js knows an object by that mark, never by its size), and each view's section goes in with its own empty `<!-- part:<slug>-label --><!-- /part:<slug>-label -->`. The view's tokens: list `[data-view-of="<slug>"]` beside the direction in its token rule.
 - **Its about block's captions** give each frame's size: "Clean Band · Tub front 1000 × 1000 · the 500 g tub with its white lid".
 
 ## 2. Draw the object, not a diagram of it

@@ -844,26 +844,32 @@ test("a part that changes the lead's tokens, or names a face the lead's stacks d
   }
 });
 
-test("an object's set-size frames skip the phone's width rules, and its facts count across the object and its views", () => {
+test("an object is marked data-object: its frames skip the phone's width rules, and its facts count across it and its views of any size", () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
   try {
     fs.mkdirSync(path.join(folder, "work"), { recursive: true });
-    const sec = (slug, frame, y, of = "") => `<section class="direction"${of ? ` data-view-of="${of}"` : ""} data-ss-frame="${frame}" data-ss-section data-ss-id="direction-${slug}" data-ss-thing="direction/${slug}" data-ss-label="${slug}" data-ss-x="0" data-ss-y="${y}"><!-- part:${slug} --><!-- /part:${slug} --></section>`;
-    const page = (frame) => BASE.replace(/<section class="direction"[\s\S]*?<\/section>\n*/g, "").replace(/<aside class="about[\s\S]*?<\/aside>\n*/g, "")
-      .replace(/(<div data-ss-canvas-area[^>]*>)/, `$1\n${sec("tub", frame, 0)}\n${sec("tub-label", "1320x440", 1096, "tub")}`);
+    const sec = (slug, frame, y, of = "", object = false) => `<section class="direction"${object ? " data-object" : ""}${of ? ` data-view-of="${of}"` : ""} data-ss-frame="${frame}" data-ss-section data-ss-id="direction-${slug}" data-ss-thing="direction/${slug}" data-ss-label="${slug}" data-ss-x="0" data-ss-y="${y}"><!-- part:${slug} --><!-- /part:${slug} --></section>`;
+    const page = (frame, object, label = "1320x440") => BASE.replace(/<section class="direction"[\s\S]*?<\/section>\n*/g, "").replace(/<aside class="about[\s\S]*?<\/aside>\n*/g, "")
+      .replace(/(<div data-ss-canvas-area[^>]*>)/, `$1\n${sec("tub", frame, 0, "", object)}\n${sec("tub-label", label, 1096, "tub")}`);
     for (const slug of ["tub", "tub-label"]) fs.mkdirSync(path.join(folder, "draw", slug), { recursive: true });
     fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), "ask: A 500 g creatine tub.\nfact: Creapure\nfact: 500 g\nfact: Take 3 g daily\n<!-- end brief -->\n");
     fs.writeFileSync(path.join(folder, "draw", "tub", "01.html"), '<!-- status: Tub: front -->\n<style>.tub-body { width: 600px; }</style>\n<div class="tub-body" data-ss-id="tub-front"><h2>Creapure</h2><p>500 g</p></div>\n');
     fs.writeFileSync(path.join(folder, "draw", "tub-label", "01.html"), '<!-- status: Tub: label -->\n<style>.tub-label-wrap { width: 1320px; }</style>\n<div class="tub-label-wrap" data-ss-id="tub-label-back"><p>Take 3 g daily</p></div>\n');
-    const run = (frame) => { fs.writeFileSync(path.join(folder, "work", "index.html"), page(frame)); return spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8", timeout: 20000 }).stdout; };
-    const object = run("1000x1000");
+    const run = (...a) => { fs.writeFileSync(path.join(folder, "work", "index.html"), page(...a)); return spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8", timeout: 20000 }).stdout; };
+    const object = run("1000x1000", true);
     assert.doesNotMatch(object, /missing fact|wider than a phone/, object);
-    // The same parts in a desktop frame are a web page: the width rule holds, and each frame needs every fact.
-    const web = run("desktop");
-    assert.match(web, /^tub .*width: 600px in "\.tub-body" is wider than a phone/m, web);
-    assert.match(web, /^tub .*missing fact: "Take 3 g daily"/m, web);
+    // A small flat label (60 x 40 mm is 240x160) is still the object's: its facts count with the rest.
+    const small = run("1000x1000", true, "240x160");
+    assert.doesNotMatch(small, /missing fact/, small);
+    // The same parts unmarked are a web page, whatever the frame: a desktop frame, or a web screen of a set size
+    // (800x600). The width rule holds, and each frame needs every fact.
+    for (const frame of ["desktop", "800x600", "1000x1000"]) {
+      const web = run(frame, false);
+      assert.match(web, /^tub .*width: 600px in "\.tub-body" is wider than a phone/m, `${frame}\n${web}`);
+      assert.match(web, /^tub .*missing fact: "Take 3 g daily"/m, `${frame}\n${web}`);
+    }
     fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), "ask: A 500 g creatine tub.\nfact: Creapure\nfact: 60 servings\n<!-- end brief -->\n");
-    const lines = run("1000x1000").split("\n").filter((l) => /missing fact/.test(l));
+    const lines = run("1000x1000", true).split("\n").filter((l) => /missing fact/.test(l));
     assert.equal(lines.length, 1, lines.join(" | "));
     assert.match(lines[0], /^tub .*missing fact: "60 servings"/);
   } finally {

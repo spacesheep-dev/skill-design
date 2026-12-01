@@ -43,10 +43,10 @@ As written: the law holds as stated. Otherwise the cell says how it holds for th
 | Lay out in the order eyes move | Z in the hero, F below it | F: tables scanned down the left | Per screen: Z for a form, F for a list | As written | As written | As written | Not here: A reference sheet | The front face read in a glance |
 | First and last are remembered | As written | Not here: A tool, used again and again | The last screen confirms what happened | The main action stays at the bottom | As written | As written | Not here: A reference sheet | Not here: Seen all at once |
 | Use what people already know | As written | As written | As written | As written | As written | As written | As written | The cues shoppers expect of the category |
-| Keep words in the safe area | Not here: Pages reflow | Not here: Pages reflow | Clear of the notch and home bar | Clear of the notch and home bar | Margins; projectors crop the edges | As written | Not here: A reference sheet | As written |
-| Answer fast; move only to explain | Entrances only; nothing loops | As written | As written | As written | Builds reveal one point at a time | Not here: Nothing moves on paper | As written | Not here: a printed object doesn't move |
-| Real content, no filler | As written | As written | As written | As written | As written | As written | Realistic sample labels | As written |
-| One system of tokens | As written | The app's tokens, no new ones | As written | As written | As written | As written | As written | As written |
+| Keep words in the safe area | Not here: Pages reflow | Not here: Pages reflow | Clear of the notch and home bar | Clear of the notch and home bar | Margins; projectors crop the edges | As written | Not here: A reference sheet | Nothing on a fold, seam or glue flap |
+| Answer fast; move only to explain | Entrances only; nothing loops | As written | As written | As written | Builds reveal one point at a time | Not here: Nothing moves on paper | As written | Not here: A printed object doesn't move |
+| Real content, no filler | As written | As written | As written | As written | As written | As written | Realistic sample labels | Real name and claims; legal text from the person |
+| One system of tokens | As written | The app's tokens, no new ones | As written | As written | As written | As written | As written | One set across every face |
 | Works for everyone | As written | As written | As written | As written | A real heading on every slide | Not here: Paper: contrast and size do the work | As written | Not here: A physical object |
 
 A phone or tablet view follows the Phone view column, except where its direction's column says Instead: a product screen's phone view keeps the app's accent, control sizes and type.

@@ -72,7 +72,7 @@ function directions(text) {
     while (depth && (t = tag.exec(text))) depth += t[1] ? -1 : 1;
     const end = t ? t.index + t[0].length : text.length;
     const a = attrs(m[0].slice(8, -1));
-    out.push({ slug: id, start: m.index, end, of: a["data-view-of"] || "", frame: a["data-ss-frame"] || "" });
+    out.push({ slug: id, start: m.index, end, of: a["data-view-of"] || "", frame: a["data-ss-frame"] || "", object: "data-object" in a });
     open.lastIndex = end;
   }
   return out;
@@ -160,8 +160,8 @@ function frameTokens(slug) {
   }
   return out;
 }
-// fixed: the unit's frame is a set size wider than a phone (an object's 1000x1000, its 1320x440 label), drawn for that
-// one width as fold.js pictures it, so the phone's width rules don't apply to it.
+// fixed: the unit is an object's frame of a set size wider than a phone (its 1000x1000, its 1320x440 label), drawn for
+// that one width as fold.js pictures it, so the phone's width rules don't apply to it.
 function checkUnit(slug, u, fixed = false) {
   const blocks = split(u.text);
   const phoneWidths = [];
@@ -451,14 +451,17 @@ for (const v of dirs.filter((d) => d.of)) {
   if (tokens({ slug: v.of }, sources_)["--brand-ground"] && !tokens(v, sources_)["--brand-ground"])
     fail(v.slug, "tokens", `the view gets none of ${v.of}'s tokens: list [data-view-of="${v.of}"] beside [data-ss-id="direction-${v.of}"] in its rule's selector`);
 }
-// A frame of a set size (data-ss-frame="1000x1000") is one object's: its views of a set size are more of the same
-// object (its flat label, its lid), so the brief's facts count across them together, each fact once where it belongs.
+// An object's direction says so on its section (data-object): a set size alone is no sign of one, since a web screen
+// may have one too (800x600). Its views of any size are more of the same object (its flat label, its lid), so the
+// brief's facts count across them together, each fact once where it belongs; and its frames wider than a phone are
+// drawn for that one width, so the phone's width rules don't apply to them.
 const setWidth = (f) => +((/^(\d+)x\d+$/i.exec(f || "") || [])[1] || 0);
-const objectViews = (d) => setWidth(d.frame) > 390 ? every.filter((v) => v.of === d.slug && setWidth(v.frame) > 390) : [];
-const pooled = (v) => v.of && setWidth(v.frame) > 390 && every.some((d) => !d.of && d.slug === v.of && setWidth(d.frame) > 390);
+const isObject = (d) => every.some((x) => !x.of && x.slug === (d.of || d.slug) && x.object);
+const objectViews = (d) => isObject(d) ? every.filter((v) => v.of === d.slug) : [];
+const pooled = (v) => v.of && isObject(v);
 for (const d of dirs) {
   const units = sources(d);
-  for (const u of units) checkUnit(d.slug, u, setWidth(d.frame) > 390);
+  for (const u of units) checkUnit(d.slug, u, isObject(d) && setWidth(d.frame) > 390);
   const lead = (partTokens.get(d.slug) || partFaces.get(d.slug) || []).length ? frameTokens(d.slug) : null, flat = (v) => v.replace(/[\s"']+/g, "").toLowerCase();
   const changed = lead ? (partTokens.get(d.slug) || []).filter((t) => lead[t.prop] !== undefined && flat(lead[t.prop]) !== flat(t.value)) : [];
   // A face the lead's stacks don't name is a new one (a helper's Impact): one line per part.
