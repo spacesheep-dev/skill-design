@@ -160,7 +160,9 @@ function frameTokens(slug) {
   }
   return out;
 }
-function checkUnit(slug, u) {
+// fixed: the unit's frame is a set size wider than a phone (an object's 1000x1000, its 1320x440 label), drawn for that
+// one width as fold.js pictures it, so the phone's width rules don't apply to it.
+function checkUnit(slug, u, fixed = false) {
   const blocks = split(u.text);
   const phoneWidths = [];
   for (const b of blocks.filter((b) => b.kind === "style")) for (const d of decls(b.body)) {
@@ -253,7 +255,7 @@ function checkUnit(slug, u) {
     if (d.prop.startsWith("--")) continue;
     if (pinsFrame(d)) fail(slug, w, pinsFrame(d));
     if (/(^|[^\w.-])(\d+\.?\d*|\.\d+)vw\b/.test(v)) fail(slug, w, `${d.prop}: ${d.value} in "${d.sel}" follows the window's width, not the frame's: use cqi`);
-    if (!d.wide) {
+    if (!d.wide && !fixed) {
       if (/^(width|min-width|flex-basis)$/.test(d.prop)) { const px = +(v.match(/^(\d+(?:\.\d+)?)px\b/) || [])[1]; if (px > 390) fail(slug, w, `${d.prop}: ${px}px in "${d.sel}" is wider than a phone (390 px)`); }
       if (d.prop === "grid-template-columns") { const px = [...v.replace(/minmax\([^)]*\)/g, "").matchAll(/(\d+(?:\.\d+)?)px/g)].reduce((t, x) => t + +x[1], 0); if (px > 240) fail(slug, w, `grid columns "${d.value}" in "${d.sel}" fix ${px}px, leaving under ${390 - px}px on a phone: stack them below 40rem`); }
       if (d.prop === "white-space" && v.startsWith("nowrap") && !/sr-only|visually-hidden/.test(d.sel)) fail(slug, w, `white-space: nowrap in "${d.sel}": let it wrap`);
@@ -449,9 +451,14 @@ for (const v of dirs.filter((d) => d.of)) {
   if (tokens({ slug: v.of }, sources_)["--brand-ground"] && !tokens(v, sources_)["--brand-ground"])
     fail(v.slug, "tokens", `the view gets none of ${v.of}'s tokens: list [data-view-of="${v.of}"] beside [data-ss-id="direction-${v.of}"] in its rule's selector`);
 }
+// A frame of a set size (data-ss-frame="1000x1000") is one object's: its views of a set size are more of the same
+// object (its flat label, its lid), so the brief's facts count across them together, each fact once where it belongs.
+const setWidth = (f) => +((/^(\d+)x\d+$/i.exec(f || "") || [])[1] || 0);
+const objectViews = (d) => setWidth(d.frame) > 390 ? every.filter((v) => v.of === d.slug && setWidth(v.frame) > 390) : [];
+const pooled = (v) => v.of && setWidth(v.frame) > 390 && every.some((d) => !d.of && d.slug === v.of && setWidth(d.frame) > 390);
 for (const d of dirs) {
   const units = sources(d);
-  for (const u of units) checkUnit(d.slug, u);
+  for (const u of units) checkUnit(d.slug, u, setWidth(d.frame) > 390);
   const lead = (partTokens.get(d.slug) || partFaces.get(d.slug) || []).length ? frameTokens(d.slug) : null, flat = (v) => v.replace(/[\s"']+/g, "").toLowerCase();
   const changed = lead ? (partTokens.get(d.slug) || []).filter((t) => lead[t.prop] !== undefined && flat(lead[t.prop]) !== flat(t.value)) : [];
   // A face the lead's stacks don't name is a new one (a helper's Impact): one line per part.
@@ -466,8 +473,8 @@ for (const d of dirs) {
     fail(d.slug, mine[0].w, `a part sets ${mine.map((t) => `${t.prop} to ${t.value.trim().slice(0, 40)}`).join(", ")}, not the lead's ${mine.map((t) => lead[t.prop].slice(0, 40)).join(", ")}: a direction's tokens are set once, in draw/frame.html; use them with var() and take these lines out`);
   }
   const all = units.map((u) => u.text).join("\n");
-  const shown = norm(shownText(all));
-  if (!FLOW) for (const f of facts) if (!shown.includes(norm(f))) fail(d.slug, units[units.length - 1].file, `missing fact: "${f}"`);
+  const shown = norm(shownText(d.of ? all : [all, ...objectViews(d).flatMap((v) => sources(v).map((u) => u.text))].join("\n")));
+  if (!FLOW && !pooled(d)) for (const f of facts) if (!shown.includes(norm(f))) fail(d.slug, units[units.length - 1].file, `missing fact: "${f}"`);
   const tok = tokens(d, [page, ...units.map((u) => u.text)]);
   for (const [fg, bg, what] of PAIRS) {
     const x = rgb(tok[fg], tok), y = rgb(tok[bg], tok), g = rgb(tok["--brand-ground"], tok);
