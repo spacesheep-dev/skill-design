@@ -5,7 +5,7 @@ Each release is a heading with its tag. The release workflow uses the words unde
 ## v1.2.49
 
 - A review against the design laws is now pinned on the design: one comment a finding, on the block it is about, quoting its words. Up to eight misses (`<n>. <Law>: <what it says>. Here: <this part>. Fix: <the fix>.`) and up to three passes where a law is visibly at work (`✓ <Law>: ... Here: ...`), so a design that keeps the laws still shows them. The reply lists the misses by number and asks which to fix; nothing changes until the person says ("fix 2 and 4"), and each fixed pin gets a `Fixed: before → after` reply and is resolved. Pins go through `spacesheep comments create --block --quote` with a shell, Shepherd's `@comment` line, or the MCP's `create_comment`. The reply says pins are seen by everyone who can open the page.
-- "Review it and fix what you find" runs Fix, then show: the fixes as one revision, then a pin per change with before and after; the page's versions are the undo.
+- "Review it and fix what you find" runs Fix, then show: the fixes as one revision, then a pin per change with before and after; the page's versions are the undo. Through the MCP alone the pins follow the saved version. In a Shepherd turn, whose comments go out before its edits are saved, the fix turn pins nothing and lists the changes; the pins (and `Fixed:` replies) come on the next turn, on the saved page.
 
 ## v1.2.48
 

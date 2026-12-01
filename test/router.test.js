@@ -168,8 +168,13 @@ test("pins go on blocks by data-ss-id, through the CLI, Shepherd's @comment line
   assert.ok(shepherd, "the Shepherd line is given");
   const parsed = shepherd[1].replace("<data-ss-id>", "tidewell-hero").replace("<words>", "Book a trial").replace("<the pin>", "1. Fitts's law: x. Here: y. Fix: z.").match(SHEPHERD_COMMENT);
   assert.deepEqual(parsed && parsed.slice(1), ["tidewell-hero", "Book a trial", "1. Fitts's law: x. Here: y. Fix: z."], "Shepherd's parser reads its block, words and pin");
-  assert.match(review, /at most 12/);
-  assert.ok(8 + 3 <= 12, "eight misses and three passes fit one Shepherd turn");
+  const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+  const [, misses, passes] = review.match(/up to (\w+) misses, then up to (\w+) passes/);
+  const cap = Number(review.match(/one line a pin, at most (\d+)/)[1]);
+  assert.equal(cap, 12, "Shepherd posts at most 12 comments a turn (the app's SHEPHERD_NOTES_MAX)");
+  assert.ok(WORDS[misses] + WORDS[passes] <= cap, `${misses} misses and ${passes} passes fit one Shepherd turn`);
+  assert.match(review, /an older connector lists `add_comment`, with `uuid`, `anchor_id`, `anchor_text` and `body`, and `parent_id` for a reply/);
+  assert.match(review, /on that next turn, `reply_comment` with the `Fixed:` line and `resolve_comment` for each/);
   assert.match(review, /Pins are seen by everyone who can open the page: say so in one line before you post, or first in your reply/);
   assert.match(review, /This read and the `comments` commands in steps 4 and 6 are the only commands a review runs/);
   assert.match(SKILL, /a review against the design laws, pinned on the design as comments, so read references\/laws\.md first and run no `fold\.js` step/);
@@ -186,5 +191,11 @@ test("review first is the default; fix, then show only when asked, with before a
   assert.match(review, /`comments update <id> --space <link> --resolved`/);
   assert.match(fix, /^## Fix, then show\n\nOnly when the person asks for the fixes with the review/);
   assert.match(fix, /the page's versions are the undo/);
+  // Shepherd posts @comment lines before the turn's edits are saved (the app's viewer job),
+  // so a fix pinned in the same turn could name a change that never saved.
+  assert.match(fix, /In a Shepherd turn, `@comment` lines are posted before the turn's edits are saved, so the fix turn pins nothing/);
+  assert.match(fix, /write no `@comment` line/);
+  assert.match(fix, /On that next turn \("pin them"\), read the saved page and pin each change/);
+  assert.match(fix, /one `create_version` with `replacements`, then, once it answers with the new version, one `create_comment` a change/);
   assert.match(read("docs/laws.md"), /pins its findings on the design itself[\s\S]*Nothing changes until you say which to fix/);
 });
