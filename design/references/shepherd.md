@@ -36,10 +36,10 @@ The page now has a version, so change it with `read_document_source` and `edit_d
 
 ## Through the MCP
 
-Not Shepherd, with only the spacesheep MCP's tools (Claude.ai, ChatGPT): the page is the same, only the tools and the chat differ.
+Not Shepherd, with only the spacesheep MCP's tools (Claude.ai, ChatGPT): the page is the same, only the tools and the chat differ. An older connector lists the older names, given here in brackets.
 
 - **Reading:** `get_skill` (`name` `@spacesheep/design`, `path`, and `offset` for the next part) in place of `use_skill`. Read shepherd.html to its end.
 - **Questions go in your own chat,** never on the page: the card's button, like the bar's Use this, Another round and Keep these, sends to Spacesheep's chat, which you don't hear. Ask as references/questions.md says for your own question tool, or numbered ("Anywhere else"), and end the turn.
-- **The design** (One turn, above, on the answers or with nothing to ask): first `live_link` (the title, an emoji, `status` "Drawing three directions"), and give its link in your reply at once, so the person watches. Write the page as One turn says, the card hidden, then publish it whole: `deploy` with the link as `uuid`, the title, `files` `[{"path": "index.html", "content": <the page>}]` and `version_name` "Three directions". Between steps, `live_push` `{uuid, status}` says each in a few words. In a space they already have, `read_space` first and keep its title.
-- **Edits:** `read_space` (`path` `index.html`, `offset` for the next part), then `edit` with each `old_string` copied exactly, in place of `read_document_source` and `edit_document_source`.
+- **The design** (One turn, above, on the answers or with nothing to ask): first `create_live_link` (`live_link`: the title, an emoji, `status` "Drawing three directions"), and give its link in your reply at once, so the person watches. Write the page as One turn says, the card hidden, then publish it whole: `create_version` (`deploy`) with the link's id as `space` (`uuid`), `files` `[{"path": "index.html", "content": <the page>}]`, `label` (`version_name`) "Three directions" and `skill` "@spacesheep/design". Between steps, `push_live` (`live_push`) with `space` and `status` says each in a few words. In a space they already have, read it first and keep its title.
+- **Edits:** `get_file` (`read_space`: `file` (`path`) `index.html`, `offset` for the next part), then `create_version` (`edit`) with `replacements` (`edits`), each `old_string` copied exactly, in place of `read_document_source` and `edit_document_source`.
 - **Feedback:** section 6's line becomes "comment on any block, then tell me here", and you read them with `list_comments`. A pick ("Use Harbour Chart") comes in your chat.
