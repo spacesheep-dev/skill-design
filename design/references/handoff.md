@@ -16,7 +16,7 @@ At the very end of the space, add `<details class="no-print" data-ss-id="for-dev
 6. **Copy that is a placeholder,** listed, so nothing guessed ships as fact.
 7. **Decisions.** The key lines of the space's Decisions log, copied in: the log is in the source, never shown on the page.
 
-**A screen in an existing product** (references/product.md) is built inside the app, from the app's own parts, so its hand-off maps to them instead:
+**A screen in an existing product** (references/kinds/product-screen.md) is built inside the app, from the app's own parts, so its hand-off maps to them instead:
 
 - **Tokens:** a table of each token the direction uses, its value, and the app's own token or class it came from (`--brand-surface` #f1f5f9 → `bg-muted` / `--muted`), from `draw/DESIGN.md`. Leave out the starter's bar and scale variables: they are the canvas's, not the design's.
 - **Parts:** each part of the screen with the app's component that draws it, by file (`Card` from `components/ui/card.tsx`, `Button variant="outline"`), and the new parts the app hasn't got.

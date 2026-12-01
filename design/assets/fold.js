@@ -1640,7 +1640,7 @@ if (cmd === "save") {
     // push held back: the same page again would only mark the saved version live.
     let missed = 0;
     const one = drawnInOneGo(read("work/index.html"));
-    if (one) say("no part's status reached the person: the directions were drawn in work/index.html, not as parts (SKILL.md, order of work, steps 2 to 4), so this status names them");
+    if (one) say("no part's status reached the person: the directions were drawn in work/index.html, not as parts (references/build.md, steps 2 to 4), so this status names them");
     const status = one ? `${one}${argv[2] ? `. ${argv[2]}` : ""}`.slice(0, 200) : argv[2];
     if (status) say(push("--status", status) ? `status: ${status}` : (missed++, "status push didn't happen (draw/fold.log)"));
     const now = read("work/index.html") || "";

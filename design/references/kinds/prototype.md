@@ -1,6 +1,8 @@
 # Clickable prototypes in one space
 
-Read this before building any prototype ("clickable", "tap through", "mock up the screens", "an app flow").
+Read this before building any prototype ("clickable", "tap through", "mock up the screens", "an app flow"). SKILL.md's rules all hold; this is what the kind adds.
+
+Each screen is a section, and links and buttons move between screens inside the one space. State such as choices, limits and the selected item lives in a small inline script, so what the person taps works ("up to four passengers" refuses a fifth).
 
 ## The shape
 
