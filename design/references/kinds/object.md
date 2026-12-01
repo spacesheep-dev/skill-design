@@ -1,6 +1,6 @@
 # An object: a package, label, bottle, box or merch
 
-Read this at step 2 when the design is a thing you hold or put on a shelf: a tub, bottle, can, jar, box, pouch, bag, label, sleeve, mug, T-shirt, device. Not a web page about it: a product's landing page is a one-pager. Here each direction is the object itself, drawn as views at its real proportions. Nothing here is a web page, so what this file says wins over SKILL.md's web rules (the kit, the desktop frame, phone first, tap targets, 16 px body text).
+Read this when the design is a thing you hold or put on a shelf: a tub, bottle, can, jar, box, pouch, bag, label, sleeve, mug, T-shirt, device. Not a web page about it: a product's landing page is landing.md. Here each direction is the object itself, drawn as views at its real proportions. SKILL.md's rules hold, with the design laws in this kind's terms at the end; this is what the kind adds. Nothing here is a web page, so where this file differs from SKILL.md's web rules (the kit, the desktop frame, phone first, tap targets, 16 px body text), it wins.
 
 ## 1. Each direction is the object, in views
 
@@ -11,7 +11,7 @@ Read this at step 2 when the design is a thing you hold or put on a shelf: a tub
 | What the front can't show | The lid from above, the back of a pouch, a box's side | A view, `480x480` for a round lid, else its real ratio |
 
 - **Two or three views, no more:** the flat artwork always (it is what a printer needs), then one more only where the front hides something the person will judge. Name each for what it is: `<Name> · Wrap label 330 × 110 mm`, `<Name> · Lid from above`.
-- **A view** is a section after the last direction, as references/views.md says, with its own size: `<section class="direction" data-view-of="<slug>" data-ss-frame="1320x440" data-ss-section data-ss-id="direction-<slug>-label" data-ss-thing="direction/<slug>/label" data-ss-label="<Name> · Wrap label 330 × 110 mm" data-ss-x="<its direction's x>" data-ss-y="1096">`. Views stack in their direction's column, each 96 px under the frame above it (a lid under a 440-high label: y 1632).
+- **A view** is a section after the last direction, with its own size: `<section class="direction" data-view-of="<slug>" data-ss-frame="1320x440" data-ss-section data-ss-id="direction-<slug>-label" data-ss-thing="direction/<slug>/label" data-ss-label="<Name> · Wrap label 330 × 110 mm" data-ss-x="<its direction's x>" data-ss-y="1096">`. Views stack in their direction's column, each 96 px under the frame above it (a lid under a 440-high label: y 1632).
 - **The columns:** set each direction's `data-ss-x` to the widest frame in any column plus 320 apart (with a 1320 label: 0, 1640, 3280).
 - **In step 2's Edits:** each direction's opening tag gets its own frame size, and each view's section goes in with its own empty `<!-- part:<slug>-label --><!-- /part:<slug>-label -->`. The view's tokens: list `[data-view-of="<slug>"]` beside the direction in its token rule.
 - **Its about block's captions** give each frame's size: "Clean Band · Tub front 1000 × 1000 · the 500 g tub with its white lid".
@@ -55,4 +55,22 @@ Never a gimmick the brief didn't ask for (a lab certificate, a comic, a receipt)
 
 ## 5. For the helpers
 
-Each helper's lines add: "It is an object: Read `<this skill's folder>/references/object.md` with helper.md; it wins where they differ. Your frame is <size>, the object whole. Your views: `<slug>-label` (<size>, the flat wrap label), `<slug>-lid` (<size>, the lid from above)." The helper's first part is the object whole with its front panel; then the flat artwork, then the other view; then its about part. Every fact goes once, on its panel, across them.
+Each helper's prompt names this file as its kind's, and its lines add: "It is an object: this kind's file wins where it differs from helper.md. Your frame is <size>, the object whole. Your views: `<slug>-label` (<size>, the flat wrap label), `<slug>-lid` (<size>, the lid from above)." The helper's first part is the object whole with its front panel; then the flat artwork, then the other view; then its about part. Every fact goes once, on its panel, across them.
+
+## Its design laws
+
+Build to these: the design laws this kind keeps, in its own terms. The full list, references/laws.md, is read only for a review the person asks for.
+
+- **Contrast:** text reads at 4.5:1, large text (24 px and up) and shapes at 3:1, in hover, focus and selected states too. Here: text on the product's real colour and material.
+- **One place for the eye:** each screen has one thing seen first, then a second and a third level, made with size, weight, colour and space, not boxes, borders and cards. Here: brand, then product, then one claim.
+- **One accent, one bold move:** the accent shows at most twice on a screen, the main action and one highlight; one decisive move (a huge headline, one dark field, one striking number), the rest quiet. Here: one colour block owns the front face.
+- **Group with space, not boxes:** things that belong together sit close; groups and levels come from space, not borders. Here: each face of the box is its own group.
+- **Few choices at once:** decision time grows with each choice shown, so show few and put the rest a tap away. Here: one claim on the front, the rest on the back.
+- **Type you can read,** replaced here: 12 px or more at 4 px per mm (about 8 pt), or the market's legal minimum where it is larger.
+- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: the front face read in a glance.
+- **Use what people already know:** use the patterns people know from elsewhere, so nothing has to be learnt. Here: the cues shoppers expect of the category.
+- **Keep words in the safe area:** words and logos stay inside the part that is always shown or printed. Here: nothing on a fold, seam or glue flap.
+- **Real content, no filler:** every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: real name and claims; legal text from the person.
+- **One system of tokens:** every colour, size and corner is a named token, so a change lands everywhere. Here: one set across every face.
+
+Not for this kind: big targets near the thumb (nothing to tap); first and last are remembered (seen all at once); answer fast; move only to explain (a printed object doesn't move); works for everyone (a physical object).

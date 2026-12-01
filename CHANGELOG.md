@@ -2,6 +2,12 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.45
+
+- A new kind, an object (a package, label, bottle, box or merch), in references/kinds/object.md and section 4's table: each direction is the object itself, drawn in CSS at its real proportions on a set-size frame (`data-ss-frame="1000x1000"`), with two or three views of its own size after the directions: its flat artwork at 4 px per mm, and one view the front can't show (a lid from above). A label keeps a shop's hierarchy, each fact once on its panel, back-panel type at 12 px or more, and nothing clickable. Its design laws are in the file's own terms: type is replaced by the 12 px floor (or the market's legal minimum), and tap targets, first-and-last, motion and access don't apply. references/laws.md gains its column.
+- check.js: a direction whose frame is a set size wider than a phone skips the phone's width rules, and the brief's facts count across that object and its set-size views together, so a fact sits once where a real label puts it.
+- Directions stay inside the look the person picked, with no gimmick the brief didn't ask for (references/directions.md).
+
 ## v1.2.44
 
 - Each kind's file ends with its design laws, in its own terms: the 15 laws (contrast, one place for the eye, one accent, grouping with space, tap targets, few choices, readable type, reading order, first and last, familiar patterns, the safe area, motion, real content, tokens, access), each stated in full with how this kind keeps it on top ("Here:"), or marked "replaced here" where the kind's own rule stands instead (a product screen's own accent, control sizes and type; paper's 9 pt floor), or why it doesn't apply. A phone or tablet view's lines win over its direction's kind file, except a law that file replaces. SKILL.md's section 3 no longer carries the hierarchy, accent, access and motion rules or the body type sizes: the kind's file does.

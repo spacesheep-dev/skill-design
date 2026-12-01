@@ -31,22 +31,22 @@ Read this only for a review against the design laws: when the person asks for on
 
 As written: the law holds as stated. Otherwise the cell says how it holds for that kind, on top of the law; Instead: replaces the law; Not here: it doesn't apply.
 
-| Law | Landing page | Product screen | Prototype | Phone view | Deck | Poster, flyer | Components |
-|---|---|---|---|---|---|---|---|
-| Contrast | As written | Instead: Keeps the app's own pairs, flagged under 4.5 | As written | As written | Projectors wash colour out: aim well above 4.5 | Ink on paper: no light grey small type | As written |
-| One place for the eye | As written | As written | As written | As written | Each slide's takeaway is its headline | As written | Tokens table first, then each component |
-| One accent, one bold move | As written | Instead: The product's own accent rules win | As written | As written | One bold move per slide, one accent throughout | As written | Not here: Shows every colour on purpose |
-| Group with space, not boxes | As written | Instead: Keep the app's own grouping | As written | As written | As written | As written | As written |
-| Big targets near the thumb | As written | Instead: The app's own control sizes kept | As written | As written | Not here: Presented, not tapped | A QR code big enough to scan | As written |
-| Few choices at once | As written | Keep the app's menus; add no new choices | As written | As written | As written | As written | Not here: A reference: everything shown |
-| Type you can read | As written | Instead: The app's own type scale | As written | As written | Laid out at 1280 by 720 with 28 px text | Instead: Never under 9 pt | As written |
-| Lay out in the order eyes move | Z in the hero, F below it | F: tables scanned down the left | Per screen: Z for a form, F for a list | As written | As written | As written | Not here: A reference sheet |
-| First and last are remembered | As written | Not here: A tool, used again and again | The last screen confirms what happened | The main action stays at the bottom | As written | As written | Not here: A reference sheet |
-| Use what people already know | As written | As written | As written | As written | As written | As written | As written |
-| Keep words in the safe area | Not here: Pages reflow | Not here: Pages reflow | Clear of the notch and home bar | Clear of the notch and home bar | Margins; projectors crop the edges | As written | Not here: A reference sheet |
-| Answer fast; move only to explain | Entrances only; nothing loops | As written | As written | As written | Builds reveal one point at a time | Not here: Nothing moves on paper | As written |
-| Real content, no filler | As written | As written | As written | As written | As written | As written | Realistic sample labels |
-| One system of tokens | As written | The app's tokens, no new ones | As written | As written | As written | As written | As written |
-| Works for everyone | As written | As written | As written | As written | A real heading on every slide | Not here: Paper: contrast and size do the work | As written |
+| Law | Landing page | Product screen | Prototype | Phone view | Deck | Poster, flyer | Components | Object |
+|---|---|---|---|---|---|---|---|---|
+| Contrast | As written | Instead: Keeps the app's own pairs, flagged under 4.5 | As written | As written | Projectors wash colour out: aim well above 4.5 | Ink on paper: no light grey small type | As written | Text on the product's real colour and material |
+| One place for the eye | As written | As written | As written | As written | Each slide's takeaway is its headline | As written | Tokens table first, then each component | Brand, then product, then one claim |
+| One accent, one bold move | As written | Instead: The product's own accent rules win | As written | As written | One bold move per slide, one accent throughout | As written | Not here: Shows every colour on purpose | One colour block owns the front face |
+| Group with space, not boxes | As written | Instead: Keep the app's own grouping | As written | As written | As written | As written | As written | Each face of the box is its own group |
+| Big targets near the thumb | As written | Instead: The app's own control sizes kept | As written | As written | Not here: Presented, not tapped | A QR code big enough to scan | As written | Not here: Nothing to tap |
+| Few choices at once | As written | Keep the app's menus; add no new choices | As written | As written | As written | As written | Not here: A reference: everything shown | One claim on the front, the rest on the back |
+| Type you can read | As written | Instead: The app's own type scale | As written | As written | Laid out at 1280 by 720 with 28 px text | Instead: Never under 9 pt | As written | Instead: 12 px or more at 4 px per mm (about 8 pt), or the market's legal minimum where it is larger |
+| Lay out in the order eyes move | Z in the hero, F below it | F: tables scanned down the left | Per screen: Z for a form, F for a list | As written | As written | As written | Not here: A reference sheet | The front face read in a glance |
+| First and last are remembered | As written | Not here: A tool, used again and again | The last screen confirms what happened | The main action stays at the bottom | As written | As written | Not here: A reference sheet | Not here: Seen all at once |
+| Use what people already know | As written | As written | As written | As written | As written | As written | As written | The cues shoppers expect of the category |
+| Keep words in the safe area | Not here: Pages reflow | Not here: Pages reflow | Clear of the notch and home bar | Clear of the notch and home bar | Margins; projectors crop the edges | As written | Not here: A reference sheet | As written |
+| Answer fast; move only to explain | Entrances only; nothing loops | As written | As written | As written | Builds reveal one point at a time | Not here: Nothing moves on paper | As written | Not here: a printed object doesn't move |
+| Real content, no filler | As written | As written | As written | As written | As written | As written | Realistic sample labels | As written |
+| One system of tokens | As written | The app's tokens, no new ones | As written | As written | As written | As written | As written | As written |
+| Works for everyone | As written | As written | As written | As written | A real heading on every slide | Not here: Paper: contrast and size do the work | As written | Not here: A physical object |
 
 A phone or tablet view follows the Phone view column, except where its direction's column says Instead: a product screen's phone view keeps the app's accent, control sizes and type.
