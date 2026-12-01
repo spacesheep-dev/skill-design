@@ -77,28 +77,25 @@ The frame goes up from the request alone (step 2); the rest is read after it (st
 - **One self-contained document.** Draw the logo as inline SVG (paste the one they gave you). Write icons as inline SVG from one family, coloured with `currentColor`, and only where they help someone find or tap something. Carry the design with type, colour, shape and the real content. Use system font stacks close to the brand font; add an `@font-face` with a data URI only for a font file the person gave or the product's repo holds (`fold.js font`).
 - **Tokens first.** Every brand value is a CSS variable named for its role. Colour comes in pairs, a surface and the text on it: `--brand-ground` and `--brand-ink`, `--brand-surface` and `--brand-on-surface`, `--brand-accent` and `--brand-on-accent`, with `--brand-muted` for quiet text; every pair reads at 4.5:1, and check.js measures them. Shape and rhythm: `--radius`, `--density`, `--rule`, `--shadow`, `--label-case`, `--label-track`, `--display-weight`, `--font-display`, `--font-body`. Each direction sets its own on its section, as the starter does, so its parts look like it and a change to one never touches the others.
 - **States on the Prototype bar.** Up to 8 states the person will want to compare, each a `<label>Name <input …></label>` in the starter's Prototype bar (its comment shows how), drawn as labelled segments; each value really changes the design. Take them from the brief: who looks ("Someone else / The owner"), full or empty, a menu open, public or private, dark, and your questions' answers not picked. Width is never a state. Every direction sets each token on its own section, so it opens as designed, and is marked `data-<token name>="<value>"`: style every value but the one it opens on, as in `[data-ss-id="direction-<slug>"][data-viewer="1"]`. A choice has 2 to 4 options of at most 14 characters. Anything made up (counts, a chart's data) gets a `sample:` brief line and a Sample mark beside it in every direction and the bar (its comment shows both).
-- **Type that reads as designed.** Pair a display face with a different, quieter body face; use one family only for dense tools and data. Set every size on the starter's scale. Body text has a line height of 1.5 to 1.7 and lines of 45 to 75 characters (`max-width: 68ch`). A display stack must look right in every face it names, not only the first: many screens, and the save's pictures, lack the first face, and a taller one can push tight type into the text beside it. Display type set under line-height 1 keeps its line-height and gets a margin of a fifth of its size above and below.
-- **One place for the eye.** Each screen has one thing seen first, then a second and a third level. Make the levels with size, weight, colour and space, not with boxes, borders and cards.
-- **One accent, one bold move.** The accent shows at most twice on a screen: the main action and one highlight. Give the design one decisive move, such as a huge headline, one dark field or one striking number, and keep the rest quiet.
+- **Type that reads as designed.** Pair a display face with a different, quieter body face; use one family only for dense tools and data. Set every size on the starter's scale. A display stack must look right in every face it names, not only the first: many screens, and the save's pictures, lack the first face, and a taller one can push tight type into the text beside it. Display type set under line-height 1 keeps its line-height and gets a margin of a fifth of its size above and below.
+- **The design laws are in your kind's file,** in its own terms: build to them. The full list, references/laws.md, is read only for a review the person asks for.
 - **Real content only.** Use the person's words and facts, and name the product the design sits in on every direction (a page inside Spark says Spark). Where the request lacks something a real design needs, write plausible, specific wording and flag it in your reply ("I wrote the doors-open time as 6:30 pm: please check").
 - **Everything clickable does something.** A link goes to a section, another screen or a real address. A button changes the state, opens what it names, or, in a mockup, shows a short line saying what it would do. Never leave a dead `href="#"`.
 - **Commentable.** Every readable block has a unique, descriptive `data-ss-id` with its direction's prefix (`chart-hero`, `nightwatch-prices`). Every top-level section has `data-ss-section`. Ids stay stable from version to version.
-- **Accessible.** Use real `<button>` and `<a>` elements, labels on inputs, visible focus styles, and `prefers-reduced-motion` to switch movement off.
-- **Motion.** CSS transitions and keyframes timed with `--ease` and `--dur`, only where they explain something: entrances, a state change, progress.
 
 ## 4. Each kind of design
 
 Pick the one primary kind the brief asks for and read its file. A phone or tablet view asked for too ("a landing page with a phone version") also reads references/kinds/phone-view.md; nothing else. Each file says what its kind adds to the rules here; a rule here holds for every kind unless the file says how it differs.
 
-| Kind | Pick it when the brief asks for | Read |
+| Kind | Pick it when the brief asks for | Read references/kinds/… |
 |---|---|---|
-| Landing page or one-pager | a page a visitor scrolls | references/kinds/landing.md |
-| Clickable prototype | screens to tap through, an app flow | references/kinds/prototype.md |
-| A screen in an existing product | a screen inside a product whose code is here | references/kinds/product-screen.md |
-| Phone or tablet view | a direction's phone or tablet version | references/kinds/phone-view.md |
-| Paper | a flyer, poster, menu, notice or "one A4 page" | references/kinds/paper.md |
-| Deck | slides: a pitch, a talk | references/kinds/deck.md |
-| Components | a component or style sheet | references/kinds/components.md |
+| Landing page or one-pager | a page a visitor scrolls | landing.md |
+| Clickable prototype | screens to tap through, an app flow | prototype.md |
+| A screen in an existing product | a screen inside a product whose code is here | product-screen.md |
+| Phone or tablet view | a direction's phone or tablet version | phone-view.md |
+| Paper | a flyer, poster, menu, notice or "one A4 page" | paper.md |
+| Deck | slides: a pitch, a talk | deck.md |
+| Components | a component or style sheet | components.md |
 
 Nothing fits: take the nearest and name the guess in your reply.
 
@@ -108,7 +105,7 @@ Nothing fits: take the nearest and name the guess in your reply.
 
 1. **Requirements.** It shows every requirement the person stated, without quoting one.
 2. **Brand.** The fonts are the brand's or the stack you named, and the logo is theirs, unchanged. references/brand.md has the full check.
-3. **Contrast.** Text passes AA: 4.5:1, or 3:1 at 24 px and larger, in hover, focus and selected states too. Change the background or border, never fade the text, and show a `:focus-visible` ring.
+3. **Contrast,** as its kind's file says, in every state: change the background or border, never fade the text, and show a `:focus-visible` ring.
 4. **The kind's own check,** where its file names one.
 5. **Score.** From 1 to 5 on fit (made for this brief, or your usual default? Its idea shows in the layout, not only the colours: a stock card grid in new colours is a 2), hierarchy (one place for the eye?), finish (type, spacing and alignment exact?), specificity (could it belong to anyone else?) and restraint (one accent, one bold move, nothing from Never). Fix anything under 3.
 
@@ -119,7 +116,7 @@ Reply in at most five short lines, then, only when step 2 found the title doesn'
 - what you made and its saved version (one design, or three directions by name),
 - the guesses you took (the brand source, any copy you wrote, anything you left out) and what is still rough,
 - how to give feedback: tap a block and comment with @shepherd in it, or say it in this chat,
-- the next step: with directions, one decision line ("If you want the due dates first, pick Harbour Chart; every bill at once, Logbook"); else approve it or hand it to a developer.
+- the next step: with directions, one decision line ("If you want the due dates first, pick Harbour Chart; every bill at once, Logbook"); else approve it or hand it to a developer. After a first version only, offer once a review against the full design laws (references/laws.md).
 
 **Keep a Decisions log on the space** after the first revision or decision, never shown (references/revise.md has its form), and read it before new work in a space.
 

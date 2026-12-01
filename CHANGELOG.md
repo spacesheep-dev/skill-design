@@ -2,6 +2,12 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.43
+
+- Each kind's file ends with its design laws, in its own terms: the 15 laws (contrast, one place for the eye, one accent, grouping with space, tap targets, few choices, readable type, reading order, first and last, familiar patterns, the safe area, motion, real content, tokens, access), each as the law and how this kind keeps it, or why it doesn't apply. SKILL.md's section 3 no longer carries the hierarchy, accent, access and motion rules or the body type sizes: the kind's file does.
+- references/laws.md holds the full list and a grid of how each kind keeps each law. A build never reads it: only a review the person asks for, or says yes to when offered once after a first version (section 6). check.js still runs every time.
+- SKILL.md is 19,279 characters, from 19,989: section 4's table names each kind's file without its folder, and section 5's contrast look points at the kind's file.
+
 ## v1.2.42
 
 - SKILL.md is a router, 19,989 characters from 39,967: the rules every design keeps (the brief, one design or directions, building it so it works, the checks, the reply), then a table of kinds. The agent picks one primary kind and reads its file: references/kinds/landing.md, prototype.md, product-screen.md, phone-view.md, paper.md, deck.md or components.md, each with its worked example. prototypes.md, product.md and views.md moved there word for word.
