@@ -50,10 +50,10 @@ Build to these: the design laws this kind keeps, in its own terms. The full list
 - **Big targets near the thumb:** tap targets at least 44 px, the main action near the thumb. Here: 44 px; next step low on a phone.
 - **Few choices at once:** decision time grows with each choice shown, so show few and put the rest a tap away. Here: one decision per screen.
 - **Type you can read:** body text 16 px or more, line height 1.5 to 1.7, lines of 45 to 75 characters (`max-width: 68ch`). Here: 16 px fields, or iPhones zoom in.
-- **Lay out in the order eyes move,** differently here: per screen: Z for a form, F for a list.
-- **First and last are remembered,** differently here: the last screen confirms what happened.
+- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: per screen: Z for a form, F for a list.
+- **First and last are remembered:** the first and last things are remembered best: put the main point and action there. Here: the last screen confirms what happened.
 - **Use what people already know:** use the patterns people know from elsewhere, so nothing has to be learnt. Here: the platform's back, tabs and sheets.
-- **Keep words in the safe area,** differently here: clear of the notch and home bar.
+- **Keep words in the safe area:** words and logos stay inside the part that is always shown or printed. Here: clear of the notch and home bar.
 - **Answer fast; move only to explain:** answer a tap within 400 ms; CSS transitions timed with `--ease` and `--dur`, 150 to 300 ms, only where they explain (an entrance, a state change, progress), off under `prefers-reduced-motion`. Here: each tap answers within 400 ms.
 - **Real content, no filler:** every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: every screen with real words.
 - **One system of tokens:** every colour, size and corner is a named token, so a change lands everywhere. Here: one token set across every screen.

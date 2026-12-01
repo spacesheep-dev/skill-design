@@ -15,14 +15,14 @@ One design, because the brand and content are fixed. Push the frame at once, the
 
 Build to these: the design laws this kind keeps, in its own terms. The full list, references/laws.md, is read only for a review the person asks for.
 
-- **Contrast,** differently here: ink on paper: no light grey small type.
+- **Contrast:** text reads at 4.5:1, large text (24 px and up) and shapes at 3:1, in hover, focus and selected states too. Here: ink on paper: no light grey small type.
 - **One place for the eye:** each screen has one thing seen first, then a second and a third level, made with size, weight, colour and space, not boxes, borders and cards. Here: headline readable from across a room.
 - **One accent, one bold move:** the accent shows at most twice on a screen, the main action and one highlight; one decisive move (a huge headline, one dark field, one striking number), the rest quiet. Here: one element seen from across the street.
 - **Group with space, not boxes:** things that belong together sit close; groups and levels come from space, not borders. Here: details grouped: when, where, how.
-- **Big targets near the thumb,** differently here: a QR code big enough to scan.
+- **Big targets near the thumb:** tap targets at least 44 px, the main action near the thumb. Here: a QR code big enough to scan.
 - **Few choices at once:** decision time grows with each choice shown, so show few and put the rest a tap away. Here: one action: call, scan or come.
-- **Type you can read,** differently here: never under 9 pt.
-- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: z: headline, picture, details, action.
+- **Type you can read,** replaced here: never under 9 pt.
+- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: Z: headline, picture, details, action.
 - **First and last are remembered:** the first and last things are remembered best: put the main point and action there. Here: headline first, action last.
 - **Use what people already know:** use the patterns people know from elsewhere, so nothing has to be learnt. Here: menus and timetables in their usual order.
 - **Keep words in the safe area:** words and logos stay inside the part that is always shown or printed. Here: 3 mm bleed, words inside 12 mm.

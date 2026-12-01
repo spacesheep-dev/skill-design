@@ -76,6 +76,26 @@ test("every kind file names each design law, kept in its own terms or said not t
   }
 });
 
+test("a kind's difference is added to the law, never in its place, unless the line says the law is replaced", () => {
+  const STATED = [...read("references/laws.md").matchAll(/^\d+\. \*\*[^*]+:\*\* (.+)$/gm)].map((m) => m[1].replace(/\.$/, ""));
+  for (const f of fs.readdirSync(path.join(DESIGN, "references", "kinds"))) {
+    const text = read(path.join("references", "kinds", f));
+    for (const line of text.slice(text.indexOf("\n## Its design laws\n")).split("\n").filter((l) => l.startsWith("- **"))) {
+      if (/^- \*\*[^*]+,\*\* replaced here: /.test(line)) continue;
+      assert.ok(STATED.some((s) => line.toLowerCase().includes(s.toLowerCase())), `${f}: the law stated in full: ${line}`);
+    }
+  }
+  for (const f of ["landing.md", "deck.md"]) assert.match(read(path.join("references", "kinds", f)), /off under `prefers-reduced-motion`/, f);
+  assert.match(read("references/kinds/phone-view.md"), /For a view, these lines win over its direction's kind file[\s\S]*except a law that file says is replaced/);
+});
+
+test("a review against the laws reads the current version, before fold.js start", () => {
+  assert.ok(SKILL.indexOf("references/laws.md first, before `fold.js start`") < SKILL.indexOf("your first action is `fold.js start`"));
+  const laws = read("references/laws.md");
+  assert.match(laws, /current saved version, never a new one: `fold.js read/);
+  assert.match(laws, /marked not checked, unless you have evidence/);
+});
+
 test("SKILL.md keeps the laws out of section 3 and points at the kind's file", () => {
   const s3 = SKILL.slice(SKILL.indexOf("## 3."), SKILL.indexOf("## 4."));
   for (const gone of ["**One place for the eye.**", "**One accent, one bold move.**", "**Accessible.**", "**Motion.**"]) assert.ok(!s3.includes(gone), gone);

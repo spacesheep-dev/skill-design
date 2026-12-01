@@ -21,10 +21,10 @@ Build to these: the design laws this kind keeps, in its own terms. The full list
 - **Big targets near the thumb:** tap targets at least 44 px, the main action near the thumb. Here: 44 px targets, main action within thumb reach.
 - **Few choices at once:** decision time grows with each choice shown, so show few and put the rest a tap away. Here: one main action; a short nav.
 - **Type you can read:** body text 16 px or more, line height 1.5 to 1.7, lines of 45 to 75 characters (`max-width: 68ch`). Here: 16 px body, lines at most 68 characters.
-- **Lay out in the order eyes move,** differently here: z in the hero, F below it.
+- **Lay out in the order eyes move:** few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it. Here: Z in the hero, F below it.
 - **First and last are remembered:** the first and last things are remembered best: put the main point and action there. Here: main action at the top, again at the end.
 - **Use what people already know:** use the patterns people know from elsewhere, so nothing has to be learnt. Here: logo top left goes home; nav top right.
-- **Answer fast; move only to explain,** differently here: entrances only; nothing loops.
+- **Answer fast; move only to explain:** answer a tap within 400 ms; CSS transitions timed with `--ease` and `--dur`, 150 to 300 ms, only where they explain (an entrance, a state change, progress), off under `prefers-reduced-motion`. Here: entrances only; nothing loops.
 - **Real content, no filler:** every fact the person gave appears, spelled as given; no lorem ipsum, invented numbers or stock photos. Here: every fact, spelled as given.
 - **One system of tokens:** every colour, size and corner is a named token, so a change lands everywhere. Here: colour pairs, radius, density as tokens.
 - **Works for everyone:** real `<button>` and `<a>` elements, labels on inputs, a visible focus ring, text alternatives for images. Here: real buttons, focus ring, alt text.
