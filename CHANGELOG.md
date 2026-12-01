@@ -4,9 +4,10 @@ Each release is a heading with its tag. The release workflow uses the words unde
 
 ## v1.2.42
 
-- SKILL.md is a router, 19,915 characters from 39,967: the rules every design keeps (the brief, one design or directions, building it so it works, the checks, the reply), then a table of kinds. The agent picks one kind and reads only its file: references/kinds/landing.md, prototype.md, product-screen.md, phone-view.md, paper.md, deck.md or components.md, each with its worked example. prototypes.md, product.md and views.md moved there word for word.
+- SKILL.md is a router, 19,989 characters from 39,967: the rules every design keeps (the brief, one design or directions, building it so it works, the checks, the reply), then a table of kinds. The agent picks one primary kind and reads its file: references/kinds/landing.md, prototype.md, product-screen.md, phone-view.md, paper.md, deck.md or components.md, each with its worked example. prototypes.md, product.md and views.md moved there word for word.
 - Order of work's steps 2 to 6, the save, the helpers, the starter's frame and the kit's list moved word for word to references/build.md, read with the kind's file and references/directions.md as `fold.js start` runs. Step 1, the commands rule and a line per step stay in SKILL.md. A helper reads helper.md, SKILL.md section 3 and its kind's file; helper.md carries the kit's list too.
 - Revising (section 7, the pick, the Decisions log's form) moved word for word to references/revise.md, read with `fold.js read`. SKILL.md keeps change only what was asked, keep the person's edits, every change a version.
+- A brief of one kind plus a phone or tablet view ("a landing page with a phone version") reads its primary kind's file and references/kinds/phone-view.md, and a helper's prompt names the view's file when it draws one. Section 7 names `fold.js start <link> "<what you'll change>"` for a folder with no space yet, beside `fold.js read`.
 - `fold.js save` or `stop` as the only way to make a version moved from Never to build.md, since a no-shell turn makes its version through the MCP.
 
 ## v1.2.41

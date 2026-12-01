@@ -15,7 +15,7 @@ test("SKILL.md stays under 20,000 characters, so a kind's guide has room of its 
 });
 
 test("section 4's table names every kind file, and every named file exists", () => {
-  const table = SKILL.slice(SKILL.indexOf("## 4. Each kind of design"), SKILL.indexOf("## 5."));
+  const table = SKILL.slice(SKILL.indexOf("## 4. Each kind of design"), SKILL.indexOf("## 5.")).split("\n").filter((l) => l.startsWith("|")).join("\n");
   const named = [...table.matchAll(/references\/kinds\/([a-z-]+\.md)/g)].map((m) => m[1]).sort();
   const files = fs.readdirSync(path.join(DESIGN, "references", "kinds")).filter((f) => f.endsWith(".md")).sort();
   assert.deepEqual(named, files);
@@ -45,4 +45,15 @@ test("the kit's list is the same for the lead (build.md) and for a helper (helpe
 
 test("the helper's prompt sends it to its kind's file, not to SKILL.md's section 4", () => {
   assert.match(read("references/build.md"), /section 3 of `<this skill's folder>\/SKILL\.md` and `<this skill's folder>\/references\/kinds\/<the kind>\.md`/);
+});
+
+test("section 7 gives a folder with no space yet its way in before it sends anyone to fold.js read", () => {
+  const s7 = SKILL.slice(SKILL.indexOf("## 7."), SKILL.indexOf("## 8."));
+  assert.match(s7, /`fold\.js read "<what you'll change>"` first, or `fold\.js start <link> "<what you'll change>"` in a folder with no space yet/);
+});
+
+test("a brief of one kind plus a view reads both files, for the lead and for a helper", () => {
+  const s4 = SKILL.slice(SKILL.indexOf("## 4."), SKILL.indexOf("## 5."));
+  assert.match(s4, /one primary kind[\s\S]*also reads references\/kinds\/phone-view\.md/);
+  assert.match(read("references/build.md"), /`<this skill's folder>\/references\/kinds\/phone-view\.md` for the view `night-watch-phone`/);
 });

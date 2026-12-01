@@ -56,7 +56,7 @@ The frame goes up from the request alone (step 2); the rest is read after it (st
    If they said "our brand" and none of these exist, ask once which they mean, and build in a neutral look meanwhile.
    Dark mode: clearly wanted (they said dark, or the brand's ground is dark), build every direction dark. Unclear: they never said dark, but it is mostly used after dark (a bar, restaurant or venue open into the night; a product used late or in dim light, like a night-shift tool), or its logo is dark. Then always ask, in step 2's chat line ("Dark too, or light only?"), without waiting: build light, and dark is a revision on a yes. No sign: light only.
 3. **The space as it is now.** A redesign starts from the space's source, not the starter: it keeps every word, link, form and `data-ss-id` unless the person asked for new ones.
-4. **The kind of design:** pick one from section 4's table, and read only its file.
+4. **The kind of design:** one primary kind from section 4's table, and its file.
 5. **A big brief** (a whole app, a site of many pages, a dashboard of many tabs) is narrowed to its one most important screen, drawn in full; name what you left out in your reply. A clickable prototype the person asked for keeps its screens.
 
 **Ask once, before drawing,** only when the brief is new or vague and the answers would change the result. Ask nothing for a full brief, a revision or follow-up, or a small change; when the person said to just go, not to ask or not to wait; or when no answer can reach you (no question tool and no chat that answers, as in `claude -p`). Then make your best guesses, build, and name them in your reply. At most 4 questions, your pick first: references/questions.md has the form, where it goes and the answers.
@@ -88,7 +88,7 @@ The frame goes up from the request alone (step 2); the rest is read after it (st
 
 ## 4. Each kind of design
 
-Pick the one kind the brief asks for and read only its file. Each file says what its kind adds to the rules here; a rule here holds for every kind unless the file says how it differs.
+Pick the one primary kind the brief asks for and read its file. A phone or tablet view asked for too ("a landing page with a phone version") also reads references/kinds/phone-view.md; nothing else. Each file says what its kind adds to the rules here; a rule here holds for every kind unless the file says how it differs.
 
 | Kind | Pick it when the brief asks for | Read |
 |---|---|---|
@@ -125,7 +125,7 @@ Reply in at most five short lines, then, only when step 2 found the title doesn'
 
 ## 7. Revise from comments and chat
 
-Any change to a design that has a version (a comment that asks Shepherd, a change in the chat, a pick, a new round, a view): `fold.js read "<what you'll change>"` first, then Read references/revise.md and the design's kind file in one message. Change only what was asked, keep the person's own edits, and make every change a version.
+Any change to a design that has a version (a comment that asks Shepherd, a change in the chat, a pick, a new round, a view): `fold.js read "<what you'll change>"` first, or `fold.js start <link> "<what you'll change>"` in a folder with no space yet, then Read references/revise.md and the design's kind file in one message. Change only what was asked, keep the person's own edits, and make every change a version.
 
 ## 8. After the build
 
@@ -134,5 +134,4 @@ For client approval, a hand-off to a developer, saving a look as a brand, or any
 ## Files
 
 - assets/base.html, the starter: metas, switcher, the kit (section 3), token pairs, three empty directions. assets/fold.js: every step that talks to the space, listed in its header. assets/check.js: the source checks, read-only.
-- references/build.md: order of work, steps 2 to 6. references/revise.md: section 7. references/kinds/: one file per kind (section 4).
-- Every other reference is named at the step that reads it; references/coverage.md is for maintainers only.
+- Every reference is named at the step that reads it; references/coverage.md is for maintainers only.
