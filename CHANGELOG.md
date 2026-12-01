@@ -2,6 +2,13 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.42
+
+- SKILL.md is a router, 19,915 characters from 39,967: the rules every design keeps (the brief, one design or directions, building it so it works, the checks, the reply), then a table of kinds. The agent picks one kind and reads only its file: references/kinds/landing.md, prototype.md, product-screen.md, phone-view.md, paper.md, deck.md or components.md, each with its worked example. prototypes.md, product.md and views.md moved there word for word.
+- Order of work's steps 2 to 6, the save, the helpers, the starter's frame and the kit's list moved word for word to references/build.md, read with the kind's file and references/directions.md as `fold.js start` runs. Step 1, the commands rule and a line per step stay in SKILL.md. A helper reads helper.md, SKILL.md section 3 and its kind's file; helper.md carries the kit's list too.
+- Revising (section 7, the pick, the Decisions log's form) moved word for word to references/revise.md, read with `fold.js read`. SKILL.md keeps change only what was asked, keep the person's edits, every change a version.
+- `fold.js save` or `stop` as the only way to make a version moved from Never to build.md, since a no-shell turn makes its version through the MCP.
+
 ## v1.2.41
 
 - An agent with no shell that has only the Spacesheep MCP (a Claude.ai or ChatGPT connector) takes the no-shell path, as a Shepherd turn does: SKILL.md's first line sends it to references/shepherd.md, read with `get_skill` and its `path`. Its new Through the MCP section says how: questions in the agent's own chat, never on the page; for a new space, `create_live_link` first and its link in the reply at once; the page published whole with `create_version` and `keep_others`, so a space's other files stay; `push_live` between steps. Today's tool names come first, an older connector's in brackets (`deploy` with `uuid` and `version_name`, keeping other files by `staged_sha`; `live_push` with `uuid`).

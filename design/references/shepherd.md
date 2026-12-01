@@ -8,7 +8,7 @@ For a new design on a blank page (or one showing only this skill's starter), rea
 
 Your `@page` is shepherd.html, copied whole from `<!DOCTYPE html>` to `</html>`, with only two changes:
 
-1. **The title:** the space's own, in `<title>` (SKILL.md section 2: the title is the person's).
+1. **The title:** the space's own, in `<title>` (the title is the person's: never change it unasked).
 2. **The questions card** (`<div class="ss-questions" …>`, first in the body): its two example questions become yours, as questions.md says what to ask. Each is a `<fieldset>` with the question in its `<legend>` and a `<label><input …>Choice</label>` per choice, your pick first and `checked`. One answer: `type="radio"`, with the question's id as every input's `name`. Several (`multi`): `type="checkbox"`. A free answer (`other`): keep the text `<input>` after its choices. Keep the heading, the line under it and the button as they are.
 
 Write it in order, as it streams onto the person's screen: the card shows within seconds, and the canvas fills in under it. Leave the bar, the canvas area (`<div data-ss-canvas-area>`) with its three sections, both `<style>`s, the script and the end mark exactly as they are: the button stays off until the page is whole. Then reply in one line: "Pick on the page, then press Start designing." End the turn.
@@ -32,7 +32,7 @@ When SKILL.md section 1 says to ask nothing (a full brief, or "go" or "just desi
 
 ## After that: edits
 
-The page now has a version, so change it with `read_document_source` and `edit_document_source`, in small edits (section 7). When the person picks a direction ("Use Harbour Chart"), put `data-chosen` on its section and set `<meta name="ss-canvas-focus">` to `direction-<slug>`. When they ask for alternatives again, set it back to `all`.
+The page now has a version, so change it with `read_document_source` and `edit_document_source`, in small edits (references/revise.md). When the person picks a direction ("Use Harbour Chart"), put `data-chosen` on its section and set `<meta name="ss-canvas-focus">` to `direction-<slug>`. When they ask for alternatives again, set it back to `all`.
 
 ## Through the MCP
 

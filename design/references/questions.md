@@ -26,7 +26,7 @@ Then end the turn. A run nobody answers gets no questions (section 1). In the ch
 
 The form comes back as one line per question, `<question>: <answer>`. Write each into `draw/BRIEF.md` as `choice: <question>: <answer>` (without "(my pick)", where you wrote it). A form sent untouched, or "go" to the numbered questions, means your pick in each. An answer that names content ("Opening hours", a price typed in) is a `fact:` line instead, in the words the page must show. check.js reads only the `ask:`, `fact:` and `not:` lines, so a choice guides the drawing and is never checked.
 
-Show them on the page: in step 2's message, a third Edit fills the switcher's second line, which shows only once it holds words. Each answer in 1 to 3 words:
+Show them on the page: in step 2's message (references/build.md), a third Edit fills the switcher's second line, which shows only once it holds words. Each answer in 1 to 3 words:
 
 ```html
 <p class="switcher-answers">From your answers: Warm and homely · Baked today · Order for pickup</p>

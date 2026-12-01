@@ -26,4 +26,4 @@ jobs:
       - run: node tools/shepherd.js --check
 
       # fold.js against a stand-in CLI, and check.js on a folder the test makes: no network and no space.
-      - run: node --test test/fold.test.js test/check.test.js test/shepherd.test.js
+      - run: node --test test/fold.test.js test/check.test.js test/shepherd.test.js test/router.test.js
