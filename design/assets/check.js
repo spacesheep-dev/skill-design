@@ -458,9 +458,15 @@ for (const v of dirs.filter((d) => d.of)) {
 const setWidth = (f) => +((/^(\d+)x\d+$/i.exec(f || "") || [])[1] || 0);
 const isObject = (d) => every.some((x) => !x.of && x.slug === (d.of || d.slug) && x.object);
 // A round's version of an object (fold.js round carries the mark) has no views of its own: it is a new front for
-// the same object, so its facts count with its parent's views until it has its own.
+// the same object, so its facts count with the views of its nearest ancestor that has some (tub, then calmer, then
+// bold), until it has its own; the walk stops where the chain ends or comes round again.
 const viewsOf = (slug) => every.filter((v) => v.of === slug);
-const objectViews = (d) => !isObject(d) ? [] : viewsOf(d.slug).length || !d.version ? viewsOf(d.slug) : viewsOf(d.version);
+const objectViews = (d) => {
+  if (!isObject(d)) return [];
+  for (let x = d, seen = new Set(); x && !seen.has(x.slug); seen.add(x.slug), x = x.version && every.find((p) => !p.of && p.slug === x.version))
+    if (viewsOf(x.slug).length) return viewsOf(x.slug);
+  return [];
+};
 const pooled = (v) => v.of && isObject(v);
 for (const d of dirs) {
   const units = sources(d);

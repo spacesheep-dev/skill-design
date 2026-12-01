@@ -875,6 +875,17 @@ test("an object is marked data-object: its frames skip the phone's width rules, 
     const marked = version(true);
     assert.doesNotMatch(marked, /^calmer .*(missing fact|wider than a phone)/m, marked);
     assert.match(version(false), /^calmer .*missing fact: "Take 3 g daily"/m);
+    // A round on that version (tub, then calmer, then bold) still finds tub's views; a chain that comes round on
+    // itself (a and b each a version of the other) ends, with each fact asked of the frame alone.
+    fs.mkdirSync(path.join(folder, "draw", "bold"), { recursive: true });
+    fs.writeFileSync(path.join(folder, "draw", "bold", "01.html"), '<!-- status: Bold: front -->\n<div data-ss-id="bold-front"><h2>Creapure</h2><p>500 g</p></div>\n');
+    const versioned = (slug, of) => sec(slug, "1000x1000", 2000, "", false).replace('class="direction"', `class="direction" data-object data-version-of="${of}"`);
+    const third = (chain) => { fs.writeFileSync(path.join(folder, "work", "index.html"), page("1000x1000", true).replace('<section class="direction" data-view-of', () => `${chain.map(([s, o]) => versioned(s, o)).join("\n")}\n<section class="direction" data-view-of`)); return spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8", timeout: 20000 }).stdout; };
+    const out = third([["calmer", "tub"], ["bold", "calmer"]]);
+    assert.doesNotMatch(out, /^(calmer|bold) .*missing fact/m, out);
+    const loop = third([["calmer", "bold"], ["bold", "calmer"]]);
+    assert.match(loop, /^bold .*missing fact: "Take 3 g daily"/m, loop);
+    fs.rmSync(path.join(folder, "draw", "bold"), { recursive: true, force: true });
     fs.rmSync(path.join(folder, "draw", "calmer"), { recursive: true, force: true });
     fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), "ask: A 500 g creatine tub.\nfact: Creapure\nfact: 60 servings\n<!-- end brief -->\n");
     const lines = run("1000x1000", true).split("\n").filter((l) => /missing fact/.test(l));
