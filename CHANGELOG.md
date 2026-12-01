@@ -2,7 +2,7 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
-## Unreleased
+## v1.2.46
 
 - docs/ holds the skill's user docs, for people rather than the agent: index.md (why to use it, how to start, the typical flow, every kind of design), one short page per kind (landing.md, prototype.md, product-screen.md, phone-view.md, components.md, deck.md, paper.md, object.md) and SUMMARY.md, their order in mdBook's shape.
 
