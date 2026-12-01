@@ -32,7 +32,7 @@ The first time, your agent asks to run two commands and edit files. Say yes once
 - Give every fact: names, prices, times, items.
 - Give your brand, or point at a space to match.
 - Say how many directions (2 to 5), or "one design".
-- Ask for one screen at a time. A big brief is cut to its most important screen.
+- Ask for one screen at a time: a big brief gets cut to one.
 - After the first version, ask it to "review the UX" against the design rules.
 
 There's no PowerPoint export, Figma import or dragging boxes. Comment or ask instead.
