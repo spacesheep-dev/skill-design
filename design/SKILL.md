@@ -114,7 +114,7 @@ Nothing fits: take the nearest and name the guess in your reply.
 
 Reply in at most five short lines, then, only when step 2 found the title doesn't fit, the rename question as its last thing (references/questions.md, "Rename"):
 
-- what you made and its saved version (one design, or three directions by name), and the design law behind its main choice, by name and why ("the price alone in the accent: the Von Restorff effect, the one thing that differs is the one noticed"),
+- what you made and its saved version (one design, or three directions by name), and the design law behind its main choice, by name and why ("the price alone in the accent: the Von Restorff effect, the item that differs is the one remembered"),
 - the guesses you took (the brand source, any copy you wrote, anything you left out) and what is still rough,
 - how to give feedback: tap a block and comment with @shepherd in it, or say it in this chat,
 - the next step: with directions, one decision line ("If you want the due dates first, pick Harbour Chart; every bill at once, Logbook"); else approve it or hand it to a developer. After a first version only, offer once a review against the full design laws (references/laws.md).

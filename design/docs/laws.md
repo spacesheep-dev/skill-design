@@ -10,7 +10,7 @@ Each kind of design keeps them in its own way: a deck is presented, not tapped, 
 
 Why: low-vision readers, and anyone on a phone in sunlight, lose text too close in lightness to its ground.
 
-From: W3C, WCAG 2.0, 2008; 3:1 for shapes since WCAG 2.1, 2018.
+From: W3C, WCAG 2.0, 2008: 4.5:1 for text, 3:1 for large text (18 pt, or 14 pt bold); WCAG 2.1, 2018: 3:1 for controls, their states and meaningful graphics. This skill counts only 24 px (18 pt) and up as large, bold included: stricter than WCAG.
 
 ## Visual hierarchy
 
@@ -24,9 +24,9 @@ From: figure and ground, Gestalt psychology, Edgar Rubin, 1915.
 
 **One accent, one bold move.** The accent shows at most twice on a screen, the main action and one highlight; one decisive move (a huge headline, one dark field, one striking number), the rest quiet.
 
-Why: the one thing that differs from the rest is the one noticed and remembered; two accents compete and both fade.
+Why: an item that differs from those around it is remembered better than the rest, so give that advantage to the main action alone.
 
-From: Hedwig von Restorff, 1933, also called the isolation effect.
+From: Hedwig von Restorff, 1933, also called the isolation effect. The study found the memory advantage; one accent, at most twice a screen, is design advice built on it.
 
 ## Gestalt law of proximity
 
@@ -42,7 +42,7 @@ From: Max Wertheimer, 1923.
 
 Why: the time to hit a target grows with its distance and shrinks with its size, so small, far buttons are slow and get missed.
 
-From: Paul Fitts, 1954; 44 pt is Apple's minimum; the thumb zone is from Steven Hoober's 2013 study of how people hold phones.
+From: Paul Fitts, 1954. 44 px is this skill's target, after Apple's 44 by 44 pt default for iOS and iPadOS; the thumb zone is from Steven Hoober's 2013 study of how people hold phones.
 
 ## Hick's law
 
@@ -96,9 +96,9 @@ From: broadcast title-safe areas, print trim and bleed, phones' safe-area insets
 
 **Answer fast; move only to explain.** Answer a tap within 400 ms; CSS transitions timed with `--ease` and `--dur`, 150 to 300 ms, only where they explain (an entrance, a state change, progress), off under `prefers-reduced-motion`.
 
-Why: under 400 ms a reply feels instant and people stay in flow; motion that explains nothing only makes them wait.
+Why: a quick answer keeps people working without losing their train of thought; motion that explains nothing only makes them wait.
 
-From: Walter Doherty and Ahrvind Thadani, IBM, 1982.
+From: Walter J. Doherty and A. J. Thadhani, IBM, 1982: people worked faster when the computer answered in under 400 ms. 400 ms is this skill's feedback target, and 150 to 300 ms its motion guidance.
 
 ## Content precedes design
 
