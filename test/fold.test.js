@@ -7,6 +7,9 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
+// start --new opens a new space in the person's browser: never from a test. Every fold.js these tests run
+// gets SPACESHEEP_NO_OPEN, and a stand-in open and xdg-open on its PATH, which only log, catch any that slips by.
+process.env.SPACESHEEP_NO_OPEN = "1";
 const FOLD = path.join(__dirname, "..", "design", "assets", "fold.js");
 const BASE = fs.readFileSync(path.join(__dirname, "..", "design", "assets", "base.html"), "utf8");
 const SPACE = "11111111-2222-4333-8444-555555555555";
@@ -131,7 +134,8 @@ function setup() {
   fs.mkdirSync(bin);
   fs.mkdirSync(folder);
   fs.writeFileSync(path.join(bin, "spacesheep"), CLI, { mode: 0o755 });
-  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_DIR: root };
+  for (const opener of ["open", "xdg-open"]) fs.writeFileSync(path.join(bin, opener), `#!/bin/sh\necho "$@" >> "${path.join(root, "opened.log")}"\n`, { mode: 0o755 });
+  const env = { ...process.env, SPACESHEEP_NO_OPEN: "1", PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_DIR: root };
   const fold = (args, more = {}) => spawnSync(process.execPath, [FOLD, "-C", folder, ...args], { env: { ...env, ...more }, encoding: "utf8", timeout: 120000 });
   const calls = () => fs.readFileSync(path.join(root, "calls.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   // What each push_live call carried: the page, or an empty status (the work card down).
@@ -152,6 +156,30 @@ test("a new space's first version is a page under 2 KB, and the starter waits in
   assert.doesNotMatch(first, /data-ss-id|class="direction/);
   assert.equal(fs.readFileSync(path.join(folder, "work", "index.html"), "utf8"), starterAs("Lift &lt;out of service&gt;"));
   assert.equal(fs.readFileSync(path.join(folder, "draw", "space"), "utf8").trim(), SPACE);
+});
+
+// What the stand-in open logged, once a detached opener has had up to 2 s to run.
+function openedLog(root, wait) {
+  const f = path.join(root, "opened.log");
+  for (let i = 0; wait && i < 40 && !fs.existsSync(f); i++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  return fs.existsSync(f) ? fs.readFileSync(f, "utf8") : "";
+}
+
+test("start --new opens nothing with SPACESHEEP_NO_OPEN set, in CI, or over SSH", () => {
+  for (const more of [{}, { SPACESHEEP_NO_OPEN: "", CI: "1" }, { SPACESHEEP_NO_OPEN: "", CI: "", SSH_CONNECTION: "1.2.3.4 5 6.7.8.9 22" }]) {
+    const { root, fold } = setup();
+    const r = fold(["start", "--new", "Poster"], more);
+    assert.equal(r.status, 0, r.stderr);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+    assert.equal(openedLog(root, false), "", JSON.stringify(more));
+  }
+});
+
+test("start --new opens the new space's link in the browser, on this test's stand-in open", { skip: process.platform === "win32" }, () => {
+  const { root, fold } = setup();
+  const r = fold(["start", "--new", "Poster"], { SPACESHEEP_NO_OPEN: "", CI: "", SSH_CONNECTION: "", SSH_TTY: "", DISPLAY: ":0" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(openedLog(root, true).trim(), "https://stage.test/s");
 });
 
 test("a refused save ends 'save refused' with the reason and the instruction to stop, not the refusal's advice", () => {
