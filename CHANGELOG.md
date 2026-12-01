@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.40
+
+- `fold.js start --new` opens the new space in the person's browser as soon as the space is kept, before the empty canvas goes up, so they watch it fill in. It opens nothing over SSH, in CI, on a Linux with no display, or with `SPACESHEEP_NO_OPEN` set, and runs detached, so a slow browser never holds the run. The link stays in the `made a new space` line either way.
+
 ## v1.2.39
 
 - SKILL.md's command rule says the `fold.js` and `check.js` commands are never kept in a shell variable: zsh doesn't split an unquoted `$F` into words, so it looks for one program named by the whole command and the call fails with exit 127.
