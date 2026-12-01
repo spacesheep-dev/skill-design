@@ -98,7 +98,7 @@ From: broadcast title-safe areas, print trim and bleed, phones' safe-area insets
 
 Why: a quick answer keeps people working without losing their train of thought; motion that explains nothing only makes them wait.
 
-From: Walter J. Doherty and A. J. Thadhani, IBM, 1982: people worked faster when the computer answered in under 400 ms. 400 ms is this skill's feedback target, and 150 to 300 ms its motion guidance.
+From: Walter J. Doherty and A. J. Thadhani, IBM, 1982: faster computer responses improved productivity in IBM's studies. 400 ms is this skill's feedback target, and 150 to 300 ms its motion guidance.
 
 ## Content precedes design
 
