@@ -24,13 +24,13 @@ Each law goes by its name in design theory, with its everyday words in brackets,
 5. **Fitts's law** (big targets near the thumb): Tap targets at least 44 px, the main action near the thumb.
    Why: the time to hit a target grows with its distance and shrinks with its size, so small, far buttons are slow and get missed. Source: Paul Fitts, 1954; 44 pt is Apple's minimum; the thumb zone is from Steven Hoober's 2013 study of how people hold phones.
 6. **Hick's law** (few choices at once): Decision time grows with each choice shown, so show few and put the rest a tap away.
-   Why: the time to choose grows with the number of choices, so each extra option slows the one that matters. Source: William Hick and Ray Hyman, 1952.
+   Why: the time to choose grows with the number of choices, so each extra option slows the one that matters. Source: William Hick, 1952; Ray Hyman, 1953.
 7. **Measure and leading** (type you can read): Body text 16 px or more, line height 1.5 to 1.7, lines of 45 to 75 characters (`max-width: 68ch`).
    Why: on long lines the eye loses its place on the way back to the next one; short lines break the reading rhythm. Source: Robert Bringhurst, The Elements of Typographic Style, 1992.
 8. **F and Z patterns** (lay out in the order eyes move): Few words are read in a Z; text is scanned in an F, down the left edge, so headings and first words carry it.
-   Why: people scan before they read, so what sits on the path their eyes take is what gets seen. Source: the Gutenberg diagram, Edmund Arnold; the F-pattern, Jakob Nielsen's eye-tracking studies, 2006.
+   Why: people scan before they read, so what sits on the path their eyes take is what gets seen. Source: the Z-pattern, a cousin of Edmund Arnold's Gutenberg diagram; the F-pattern, Jakob Nielsen's eye-tracking studies, 2006.
 9. **Serial position effect** (first and last are remembered): The first and last things are remembered best: put the main point and action there.
-   Why: people remember the start and the end of a sequence best and lose the middle. Source: Hermann Ebbinghaus, 1885: primacy and recency.
+   Why: people remember the start and the end of a sequence best and lose the middle. Source: Hermann Ebbinghaus first saw primacy and recency, 1885; Bennet Murdock measured the curve, 1962.
 10. **Jakob's law** (use what people already know): Use the patterns people know from elsewhere, so nothing has to be learnt.
    Why: people spend most of their time in other sites and apps, so they expect yours to work like those. Source: Jakob Nielsen, 2000.
 11. **Safe area and bleed** (keep words in the safe area): Words and logos stay inside the part that is always shown or printed.

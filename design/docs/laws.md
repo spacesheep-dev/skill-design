@@ -50,7 +50,7 @@ From: Paul Fitts, 1954; 44 pt is Apple's minimum; the thumb zone is from Steven 
 
 Why: the time to choose grows with the number of choices, so each extra option slows the one that matters.
 
-From: William Hick and Ray Hyman, 1952.
+From: William Hick, 1952; Ray Hyman, 1953.
 
 ## Measure and leading
 
@@ -66,7 +66,7 @@ From: Robert Bringhurst, The Elements of Typographic Style, 1992.
 
 Why: people scan before they read, so what sits on the path their eyes take is what gets seen.
 
-From: the Gutenberg diagram, Edmund Arnold; the F-pattern, Jakob Nielsen's eye-tracking studies, 2006.
+From: the Z-pattern, a cousin of Edmund Arnold's Gutenberg diagram; the F-pattern, Jakob Nielsen's eye-tracking studies, 2006.
 
 ## Serial position effect
 
@@ -74,7 +74,7 @@ From: the Gutenberg diagram, Edmund Arnold; the F-pattern, Jakob Nielsen's eye-t
 
 Why: people remember the start and the end of a sequence best and lose the middle.
 
-From: Hermann Ebbinghaus, 1885: primacy and recency.
+From: Hermann Ebbinghaus first saw primacy and recency, 1885; Bennet Murdock measured the curve, 1962.
 
 ## Jakob's law
 
