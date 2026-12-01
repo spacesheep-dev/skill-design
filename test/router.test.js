@@ -58,7 +58,7 @@ test("a brief of one kind plus a view reads both files, for the lead and for a h
   assert.match(read("references/build.md"), /`<this skill's folder>\/references\/kinds\/phone-view\.md` for the view `night-watch-phone`/);
 });
 
-const LAWS = [...read("references/laws.md").matchAll(/^\d+\. \*\*([^*]+):\*\*/gm)].map((m) => m[1]);
+const LAWS = [...read("references/laws.md").matchAll(/^\d+\. \*\*([^*]+)\*\* \([^)]+\): /gm)].map((m) => m[1]);
 
 test("laws.md lists the design laws once, and only a review the person asks for reads it", () => {
   assert.equal(LAWS.length, 15);
@@ -77,16 +77,33 @@ test("every kind file names each design law, kept in its own terms or said not t
 });
 
 test("a kind's difference is added to the law, never in its place, unless the line says the law is replaced", () => {
-  const STATED = [...read("references/laws.md").matchAll(/^\d+\. \*\*[^*]+:\*\* (.+)$/gm)].map((m) => m[1].replace(/\.$/, ""));
+  const STATED = [...read("references/laws.md").matchAll(/^\d+\. \*\*[^*]+\*\* \([^)]+\): (.+)$/gm)].map((m) => m[1].replace(/\.$/, ""));
   for (const f of fs.readdirSync(path.join(DESIGN, "references", "kinds"))) {
     const text = read(path.join("references", "kinds", f));
     for (const line of text.slice(text.indexOf("\n## Its design laws\n")).split("\n").filter((l) => l.startsWith("- **"))) {
-      if (/^- \*\*[^*]+,\*\* replaced here: /.test(line)) continue;
+      if (/^- \*\*[^*]+\*\* \([^)]+\), replaced here: /.test(line)) continue;
       assert.ok(STATED.some((s) => line.toLowerCase().includes(s.toLowerCase())), `${f}: the law stated in full: ${line}`);
     }
   }
   for (const f of ["landing.md", "deck.md"]) assert.match(read(path.join("references", "kinds", f)), /off under `prefers-reduced-motion`/, f);
   assert.match(read("references/kinds/phone-view.md"), /For a view, these lines win over its direction's kind file[\s\S]*except a law that file says is replaced/);
+});
+
+test("each law goes by its name in design theory, with why it works and its source, and the person is told it", () => {
+  for (const named of ["WCAG contrast ratio", "Visual hierarchy", "Von Restorff effect", "Gestalt law of proximity", "Fitts's law", "Hick's law", "Measure and leading", "F and Z patterns", "Serial position effect", "Jakob's law", "Safe area and bleed", "Doherty threshold", "Content precedes design", "Consistency and standards", "POUR principles"]) assert.ok(LAWS.includes(named), named);
+  const laws = read("references/laws.md");
+  assert.equal([...laws.matchAll(/^   Why: .+ Source: .+\.$/gm)].length, 15, "each law has its why and its source");
+  for (const f of fs.readdirSync(path.join(DESIGN, "references", "kinds"))) {
+    for (const line of read(path.join("references", "kinds", f)).split("\n").filter((l) => l.startsWith("- **") && / \(.+\)(:|, replaced here:) /.test(l) && LAWS.some((n) => l.startsWith(`- **${n}**`)))) {
+      assert.match(line, / Why( it still matters)?: /, `${f}: ${line}`);
+    }
+  }
+  assert.match(laws, /its law by name, why that law holds in a few words, and the fix/);
+  assert.match(laws, /up to three lines where a law is visibly at work, by name/);
+  assert.match(SKILL, /the design law behind its main choice, by name and why/);
+  const docs = read("docs/laws.md");
+  for (const named of LAWS) assert.ok(docs.includes(`## ${named}\n`), `docs/laws.md: ${named}`);
+  assert.match(read("docs/SUMMARY.md"), /\[The design laws\]\(laws\.md\)/);
 });
 
 test("a review against the laws is read-only: routed before fold.js start, it runs no fold.js step and reads the saved page outside the design's folder", () => {
