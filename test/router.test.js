@@ -167,16 +167,20 @@ test("pins go on blocks by data-ss-id, through the CLI, Shepherd's @comment line
   const sh = review.match(/   ```sh\n((?:   .*\n)+?)   ```/);
   assert.ok(sh, "the shell way to post a pin is given");
   const lines = sh[1].replace(/^   /gm, "");
-  assert.match(lines, /^npx -y spacesheep@latest comments create "\$\(cat pin\.md\)" --space <link> --block <data-ss-id> --quote "<words>"$/m);
+  assert.match(lines, /^npx -y spacesheep@latest comments create "\$\(cat <folder>-review\/pin\.md\)" --space <link> --block <data-ss-id> --quote "\$\(cat <folder>-review\/quote\.md\)"$/m);
   // The pin goes through as written, in sh and bash (macOS's 3.2 too) and zsh: an apostrophe, backticks, $ and a
   // table's line breaks, none of it run by the shell.
   const pin = "**Fitts's law:** targets big enough to hit. Here: `40 × 36 px`, `$(echo no)` and \"quoted\".\n\n| Now | Fix |\n|---|---|\n| `#e5484d` | `--pb-bad` |";
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "pin-"));
-  const script = lines.replace("<the pin>", () => pin).replace(/^npx .*comments create ("\$\(cat pin\.md\)").*$/m, (m, arg) => `printf "%s" ${arg}`);
+  // The quoted words too: an exact copy of the page's, inner quotes and all.
+  const words = 'Click "Save" to `go` on, it\'s $HOME';
+  fs.mkdirSync(path.join(dir, "d-review"));
+  const script = lines.replace(/<folder>/g, "d").replace("<the pin>", () => pin).replace("<words>", () => words)
+    .replace(/^npx .*comments create ("[^"]*\)") --space \S+ --block \S+ --quote ("[^"]*\)")$/m, (m, body, quote) => `printf "%s|%s" ${body} ${quote}`);
   for (const sh of ["sh", "bash", "zsh"]) {
     const run = require("node:child_process").spawnSync(sh, ["-c", script], { cwd: dir, encoding: "utf8", timeout: 10000 });
     if (run.error && run.error.code === "ENOENT") continue;
-    assert.equal(run.stdout, pin, `${sh} hands the CLI the pin exactly`);
+    assert.equal(run.stdout, `${pin}|${words}`, `${sh} hands the CLI the pin and the quoted words exactly`);
   }
   fs.rmSync(dir, { recursive: true, force: true });
   assert.match(review, /`create_comment` with `space`, `block`, `quote` and `body`/);
