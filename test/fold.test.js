@@ -1780,6 +1780,9 @@ test("the about blocks fit the words the pictures measure, and rows come up to 3
   const loose = fitAbouts(page, words, false);
   assert.match(loose, new RegExp(`data-ss-id="direction-task" data-ss-frame="desktop" data-ss-x="0" data-ss-y="${2700 - (560 - h(150))}"`), "without tight, a row comes up only by its block's slack");
   assert.equal(fitAbouts(page, new Map(), true), page, "nothing measured, nothing moves");
+  // A row with no block, far under the one above, comes up only to leave its label row the room a block's row has.
+  const views = `<div data-ss-canvas-area>\n${about("home", 0, -680)}` + sec("home", 0, 0) + sec("home-phone", 0, 3000, ' data-view-of="home"', "phone") + `</div>\n`;
+  assert.match(fitAbouts(views, new Map([["home", 300]]), true), new RegExp(`data-ss-id="direction-home-phone" data-ss-frame="phone" data-ss-x="0" data-ss-y="${800 + 320 + 240}"`));
 });
 
 test("a save's pictures fit the about blocks to the words they measured, then push the page placed again", () => {

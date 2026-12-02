@@ -1210,8 +1210,8 @@ function fitAbouts(page, words, tight) {
   const room = 40 / FIT_Z - 120, height = new Map();
   for (const [slug, px] of words) if (tags.has(slug) && px > 0) height.set(slug, Math.min(ABOUT_H, Math.max(120, Math.ceil((px + room + 16) / 8) * 8)));
   // Each row (frames at one y), from the top: it keeps its place (the first row) or comes up by what its tallest
-  // block gives back, and with tight, up to ROW_GAP under everything above its block; it never comes so close that
-  // its block would meet what is above it.
+  // block gives back, and with tight, up to ROW_GAP under everything above its block (or the room a block would
+  // take, in a row without one); it never comes so close that its block would meet what is above it.
   const rows = [...new Set(dirs.map((d) => d.y))].sort((a, b) => a - b), save = new Map();
   let total = 0, bottom = -Infinity;
   for (const y of rows) {
@@ -1220,7 +1220,10 @@ function fitAbouts(page, words, tight) {
     const lift = own.length ? Math.max(...own.map((d) => (height.get(d.slug) ?? aboutH(tags.get(d.slug))) + 120)) : 0;
     let at = y - total - (bottom === -Infinity ? 0 : was - lift);
     if (bottom !== -Infinity) {
-      if (tight && at - lift > bottom + ROW_GAP) at = bottom + ROW_GAP + lift;
+      // A row with no block keeps the room one would stand in (the smallest, 120 px, and the 120 under it), for
+      // the canvas's label row over its frames, which stays the same size on screen however far out it zooms.
+      const room = lift || 240;
+      if (tight && at - room > bottom + ROW_GAP) at = bottom + ROW_GAP + room;
       if (lift && at - lift < bottom + LINE_CLEAR * 2) at = bottom + LINE_CLEAR * 2 + lift;
     }
     total = y - at;
