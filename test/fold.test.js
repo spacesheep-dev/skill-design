@@ -206,7 +206,10 @@ const LIVE_LINK = `<!doctype html>
 <p class="ll-meta ll-pill" hidden></p>
 </div>
 </main>
-<script>(function(){var main=document.querySelector("[data-ss-work]");if(!main)return;})()</script>
+<script>(function(){
+var main=document.querySelector("[data-ss-work]");if(!main)return;
+var n=0;for(var i=0;i<3;i++)n++;
+})();</script>
 </body>
 </html>
 `;
@@ -233,7 +236,10 @@ test("a design written into a live link's page (its description and main kept) i
   const written = LIVE_LINK.replace('<h1 data-ss-id="working" data-ss-react="off">Spacesheep is working on it</h1>', '<section class="direction"><h1>Summer Street Party</h1></section>');
   const kept = LIVE_LINK.replace("</main>", '</main>\n<section class="direction"><h1>Summer Street Party</h1></section>');
   const media = LIVE_LINK.replace('<p class="ll-meta ll-pill" hidden></p>', '<img src="poster.png" alt="">');
-  for (const page of [written, kept, media]) {
+  const drawn = LIVE_LINK.replace("</main>", '<svg viewBox="0 0 160 90"><rect width="160" height="90" fill="#243b53"/></svg>\n</main>');
+  const worded = LIVE_LINK.replace('<p class="ll-meta ll-pill" hidden></p>', '<p class="ll-meta ll-pill">Bunting, lanterns, a long table</p>');
+  const scripted = LIVE_LINK.replace("</body>", '<script>document.body.append("Summer Street Party")</script>\n</body>');
+  for (const page of [written, kept, media, drawn, worded, scripted]) {
     assert.notEqual(page, LIVE_LINK);
     const s = setup();
     fs.writeFileSync(path.join(s.root, "page.html"), page);
