@@ -164,7 +164,21 @@ test("a law review leaves one pin a finding, in the shapes laws.md gives, each n
 test("pins go on blocks by data-ss-id, through the CLI, Shepherd's @comment line or the MCP, and fit Shepherd's 12 a turn", () => {
   const laws = read("references/laws.md");
   const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## The laws"));
-  assert.match(review, /`npx -y spacesheep@latest comments create "<the pin>" --space <link> --block <data-ss-id> --quote "<words>"`/);
+  const sh = review.match(/   ```sh\n((?:   .*\n)+?)   ```/);
+  assert.ok(sh, "the shell way to post a pin is given");
+  const lines = sh[1].replace(/^   /gm, "");
+  assert.match(lines, /^npx -y spacesheep@latest comments create "\$\(cat pin\.md\)" --space <link> --block <data-ss-id> --quote "<words>"$/m);
+  // The pin goes through as written, in sh and bash (macOS's 3.2 too) and zsh: an apostrophe, backticks, $ and a
+  // table's line breaks, none of it run by the shell.
+  const pin = "**Fitts's law:** targets big enough to hit. Here: `40 × 36 px`, `$(echo no)` and \"quoted\".\n\n| Now | Fix |\n|---|---|\n| `#e5484d` | `--pb-bad` |";
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "pin-"));
+  const script = lines.replace("<the pin>", () => pin).replace(/^npx .*comments create ("\$\(cat pin\.md\)").*$/m, (m, arg) => `printf "%s" ${arg}`);
+  for (const sh of ["sh", "bash", "zsh"]) {
+    const run = require("node:child_process").spawnSync(sh, ["-c", script], { cwd: dir, encoding: "utf8", timeout: 10000 });
+    if (run.error && run.error.code === "ENOENT") continue;
+    assert.equal(run.stdout, pin, `${sh} hands the CLI the pin exactly`);
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
   assert.match(review, /`create_comment` with `space`, `block`, `quote` and `body`/);
   const shepherd = review.match(/`(@comment \[<data-ss-id>\] "<words>" <the pin>)`/);
   assert.ok(shepherd, "the Shepherd line is given");

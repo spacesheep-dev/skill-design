@@ -13,9 +13,18 @@ Read this only for a review against the design laws: when the person asks for an
 
    The page's comments show bold, `code` and pipe tables, so show a value rather than describe it: a colour, a size or a count goes in `code` (`#e5484d`, `40 × 36 px`), and a miss whose fix changes values can end with a two-column table, Now and Fix, a row a value. They show no blockquotes, strikethrough or nested lists, and a line that starts with a number and a full stop becomes a list numbered 1: start no line that way, and number nothing (the reply numbers the misses). In a Shepherd turn a pin is one line, so no table there.
 
-4. **Post them.** Pins are seen by everyone who can open the page: say so in one line before you post, or first in your reply when nothing reaches the person before it. With a shell, one command a pin: `npx -y spacesheep@latest comments create "<the pin>" --space <link> --block <data-ss-id> --quote "<words>"`. In a Shepherd turn, one line a pin, at most 12: `@comment [<data-ss-id>] "<words>" <the pin>`. Through the MCP alone: `create_comment` with `space`, `block`, `quote` and `body` (an older connector lists `add_comment`, with `uuid`, `anchor_id`, `anchor_text` and `body`, and `parent_id` for a reply).
+4. **Post them.** Pins are seen by everyone who can open the page: say so in one line before you post, or first in your reply when nothing reaches the person before it. With a shell, each pin is written to a file through a quoted heredoc, then posted from it, so its backticks, `$`, quotes and line breaks reach the page as written (typed inside double quotes, the shell would run what is in backticks):
+
+   ```sh
+   cat > pin.md <<'PIN'
+   <the pin>
+   PIN
+   npx -y spacesheep@latest comments create "$(cat pin.md)" --space <link> --block <data-ss-id> --quote "<words>"
+   ```
+
+   In a Shepherd turn, one line a pin, at most 12: `@comment [<data-ss-id>] "<words>" <the pin>`. Through the MCP alone: `create_comment` with `space`, `block`, `quote` and `body` (an older connector lists `add_comment`, with `uuid`, `anchor_id`, `anchor_text` and `body`, and `parent_id` for a reply).
 5. **Reply** in a few lines: how many pins, misses and passes; each miss as its number (in the order pinned), law and block ("2. Von Restorff effect, `nightwatch-hero`"); one line naming what wasn't checked; then ask which to fix ("fix 2 and 4", or all). No misses: say so in one line. The review ends there: nothing saved, nothing pushed.
-6. **Fix on the person's word,** only the pins they name, as a revision (SKILL.md, section 7). Then answer each fixed pin under it, `Fixed: <before> → <after>.`, and resolve it: with a shell, `comments list --space <link> --json` for its id, `comments create "<line>" --space <link> --reply-to <id>`, then `comments update <id> --space <link> --resolved`; through the MCP alone, `create_comment` with `reply_to`, then `update_comment` with `resolved`. A Shepherd turn's comments go out before its edits are saved, so there make the fixes and say them in your reply, then offer once to mark them on the page; on that next turn, `reply_comment` with the `Fixed:` line and `resolve_comment` for each. Pass pins stay.
+6. **Fix on the person's word,** only the pins they name, as a revision (SKILL.md, section 7). Then answer each fixed pin under it, `Fixed: <before> → <after>.`, and resolve it: with a shell, `comments list --space <link> --json` for its id, `comments create "$(cat pin.md)" --space <link> --reply-to <id>`, the line written to `pin.md` the same way, then `comments update <id> --space <link> --resolved`; through the MCP alone, `create_comment` with `reply_to`, then `update_comment` with `resolved`. A Shepherd turn's comments go out before its edits are saved, so there make the fixes and say them in your reply, then offer once to mark them on the page; on that next turn, `reply_comment` with the `Fixed:` line and `resolve_comment` for each. Pass pins stay.
 
 ## Fix, then show
 
