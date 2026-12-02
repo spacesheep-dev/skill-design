@@ -196,7 +196,7 @@ test("pins go on blocks by data-ss-id, through the CLI, Shepherd's @comment line
   assert.match(review, /an older connector lists `add_comment`, with `uuid`, `anchor_id`, `anchor_text` and `body`, and `parent_id` for a reply/);
   assert.match(review, /on that next turn, `reply_comment` with the `Fixed:` line and `resolve_comment` for each/);
   assert.match(review, /Pins are seen by everyone who can open the page: say so in one line before you post, or first in your reply/);
-  assert.match(review, /This read and the `comments` commands in steps 4 and 6 are the only commands a review runs/);
+  assert.match(review, /This read and the `comments` commands in steps 4 and 6, with the files they post from, are the only commands a review runs/);
   assert.match(SKILL, /a review against the design laws, pinned on the design as comments, so read references\/laws\.md first and run no `fold\.js` step/);
 });
 
