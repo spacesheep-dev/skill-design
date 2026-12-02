@@ -1112,23 +1112,29 @@ function crosses(boxes, xa, ya, xb, yb) {
 // The way round for a line whose plain route (up from the version to mid, across, up to its parent) would cross a
 // frame or an about block in rows between them: the corners, from the version's end to the parent's, of a route
 // that leaves the parent 96 px under its bottom, runs down the nearest clear gap between columns and comes across
-// at mid. Null when the plain route is clear, or when no gap is (the plain route stays then).
+// at mid. A frame closer under the parent (or over the version) than that moves the turn into the space between
+// them. Null when the plain route is clear, or when no way round is (the plain route stays then).
 function detour(boxes, ax, ay, bx, by, mid) {
   if (!crosses(boxes, bx, mid, bx, by) && !crosses(boxes, ax, mid, bx, mid) && !crosses(boxes, ax, ay, ax, mid)) return null;
-  const turn = ay + 96;
-  if (turn > mid - 32) return null;
-  // The columns' edges over the drop, and a gap's middle as each place to try, the outside of the outer ones too.
-  const spans = boxes.filter((b) => b.y - LINE_CLEAR < mid && b.y + b.h + LINE_CLEAR > turn)
-    .map((b) => [b.x - LINE_CLEAR, b.x + b.w + LINE_CLEAR]).sort((p, q) => p[0] - q[0]);
-  const merged = [];
-  for (const s of spans) { const last = merged.at(-1); if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1]); else merged.push([...s]); }
-  const tries = [ax, bx];
-  if (merged.length) tries.push(merged[0][0] - ROW_GAP / 2, merged.at(-1)[1] + ROW_GAP / 2);
-  for (let i = 1; i < merged.length; i++) tries.push((merged[i - 1][1] + merged[i][0]) / 2);
-  const clear = (g) => !crosses(boxes, ax, ay, ax, turn) && !crosses(boxes, ax, turn, g, turn) && !crosses(boxes, g, turn, g, mid) &&
-    !crosses(boxes, g, mid, bx, mid) && !crosses(boxes, bx, mid, bx, by);
-  const best = tries.filter(clear).sort((p, q) => Math.abs(p - ax) + Math.abs(p - bx) - Math.abs(q - ax) - Math.abs(q - bx) || Math.abs(p - ax) - Math.abs(q - ax))[0];
-  return best === undefined ? null : [[bx, by], [bx, mid], [best, mid], [best, turn], [ax, turn], [ax, ay]];
+  const uniq = (v) => [...new Set(v)];
+  const turns = uniq([ay + 96, ...boxes.filter((b) => b.y > ay && b.y < mid).map((b) => (ay + b.y) / 2).sort((p, q) => q - p)]);
+  const mids = uniq([mid, ...boxes.filter((b) => b.y + b.h > ay && b.y + b.h < by).map((b) => (b.y + b.h + by) / 2).sort((p, q) => q - p)]);
+  for (const turn of turns) for (const m of mids) {
+    if (turn > m - 32) continue;
+    // The columns' edges over the drop, and a gap's middle as each place to try, the outside of the outer ones too.
+    const spans = boxes.filter((b) => b.y - LINE_CLEAR < m && b.y + b.h + LINE_CLEAR > turn)
+      .map((b) => [b.x - LINE_CLEAR, b.x + b.w + LINE_CLEAR]).sort((p, q) => p[0] - q[0]);
+    const merged = [];
+    for (const s of spans) { const last = merged.at(-1); if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1]); else merged.push([...s]); }
+    const tries = [ax, bx];
+    if (merged.length) tries.push(merged[0][0] - ROW_GAP / 2, merged.at(-1)[1] + ROW_GAP / 2);
+    for (let i = 1; i < merged.length; i++) tries.push((merged[i - 1][1] + merged[i][0]) / 2);
+    const clear = (g) => !crosses(boxes, ax, ay, ax, turn) && !crosses(boxes, ax, turn, g, turn) && !crosses(boxes, g, turn, g, m) &&
+      !crosses(boxes, g, m, bx, m) && !crosses(boxes, bx, m, bx, by);
+    const best = tries.filter(clear).sort((p, q) => Math.abs(p - ax) + Math.abs(p - bx) - Math.abs(q - ax) - Math.abs(q - bx) || Math.abs(p - ax) - Math.abs(q - ax))[0];
+    if (best !== undefined) return [[bx, by], [bx, m], [best, m], [best, turn], [ax, turn], [ax, ay]];
+  }
+  return null;
 }
 // An SVG path along corners joined by straight runs, each turn rounded (16 px, less on a short run).
 function bends(points, n) {
