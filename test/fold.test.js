@@ -1721,9 +1721,17 @@ test("a flow's state pictures: at most 48, the rest named in the save's last lin
   assert.equal(w.status, 0, w.stdout);
   assert.match(w.stdout, /pictures done: 51 pictures, no layout faults; 24 states not pictured, past the 48 a save takes \(.+\): look at them on the page itself/);
   assert.equal(shots().filter((c) => c.join(" ").includes("ss-state")).length, 48);
-  // The same page with a check from before states, ss-state named elsewhere on it: the screens alone, and a line
+  // A check from before states, between its marks: the save brings the starter's, so the states are pictured.
+  {
+    const before = shots().length;
+    fs.writeFileSync(path.join(folder, "work", "index.html"), page("<script>/* check: start */ old(); /* check: end */</script><p>ss-state</p>", screen("a", 0) + screen("b", 470) + screen("c", 940)));
+    w = save();
+    assert.match(w.stdout, /layout check: the starter's, in place of the page's older one/);
+    assert.equal(shots().length - before, 51);
+  }
+  // A check from before states with no marks, ss-state named elsewhere on it: the screens alone, and a line
   // saying what brings them.
-  for (const old of ["<script>/* check: start */ old(); /* check: end */</script><p>ss-state</p>", "<script>u.get('ss-state')</script>"]) {
+  for (const old of ["<script>u.get('ss-state')</script>"]) {
     const before = shots().length;
     fs.writeFileSync(path.join(folder, "work", "index.html"), page(old, screen("a", 0) + screen("b", 470) + screen("c", 940)));
     w = save();
