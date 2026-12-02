@@ -1753,7 +1753,7 @@ test("a word broken mid-word is a layout fault, and a face the pictures lack is 
 });
 
 test("the about blocks fit the words the pictures measure, and rows come up to 320 px under what is above, never down", () => {
-  const { fitAbouts } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "eachAbout", "placeAbout", "isFlow", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast", "FIT_W", "fitAbouts"]);
+  const { fitAbouts } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "eachAbout", "placeAbout", "isFlow", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast", "FIT_Z", "fitAbouts"]);
   const sec = (slug, x, y, more = "", frame = "desktop") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="${frame}" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
   const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px">\n  <!-- part:${slug}-about --><p>About ${slug}</p><!-- /part:${slug}-about -->\n</aside>\n`;
   // Two rows 2,700 px apart as a design laid them, a phone view 96 px under the second, and a round under it.
@@ -1762,8 +1762,8 @@ test("the about blocks fit the words the pictures measure, and rows come up to 3
     sec("task-phone", 0, 3596, ' data-view-of="task"', "phone") + `<p data-ss-canvas-item data-ss-x="0" data-ss-y="3000">A note</p>\n</div>\n`;
   const words = new Map([["home", 300], ["board", 200], ["task", 150], ["panel", 100]]);
   const out = fitAbouts(page, words, true), at = (re) => out.match(re).slice(1).map(Number);
-  // Fit in a 1280 px window takes 1232 / 2880 of the page's width: the words end 40 / zoom px over the frame.
-  const z = 1232 / 2880, room = Math.max(0, 40 / z - 120);
+  // Sized for 20% zoom, where the words end 40 / 0.2 px over the frame: 80 px into the block, past the 120 under it.
+  const room = 40 / 0.2 - 120;
   const h = (w) => Math.min(560, Math.max(120, Math.ceil((w + room + 16) / 8) * 8));
   assert.deepEqual(at(/data-about-of="home" data-ss-id="home-about" data-ss-x="(\d+)" data-ss-y="(-?\d+)" style="width:1280px;height:(\d+)px"/), [0, -(h(300) + 120), h(300)], "the first row stays; its block fits its words, standing its height plus 120 over it");
   assert.match(out, /data-ss-id="direction-home" data-ss-frame="desktop" data-ss-x="0" data-ss-y="0"/);

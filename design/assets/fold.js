@@ -1196,22 +1196,18 @@ function withLines(page) {
   return page.slice(0, at) + lead + html + page.slice(at);
 }
 // Each about block fitted to its words, from the save's pictures: words is a Map of slug to the height its words
-// take at the type the canvas gives them when it fits the page (36 px, the most, under 36% zoom). The block takes
-// that height, plus the room its words leave over the frame at that zoom (40 px on screen, so 40 / zoom), within
-// 120 to ABOUT_H; the zoom is the one the canvas opens at, fitting the page's width in a 1280 px window (or the
-// whole page, when that is at least half size). Then each row of frames moves up by what its tallest block gave
-// back (down, by what it grew), and everything under it with it, so every gap above a block stays as it was and
-// nothing comes to overlap; the blocks and the lines are placed again. Blocks with no words measured stay as they are.
-const FIT_W = 1280, FIT_H = 800, ABOUT_TIGHT = true;
+// take at the most type the canvas gives them (36 px, under 36% zoom). The block takes that height, plus the room
+// its words leave over the frame at FIT_Z (40 px on screen, so 40 / FIT_Z, less the 120 px under the block), within
+// 120 to ABOUT_H. FIT_Z is the least zoom the words are sized for: under it they would run out of the block's top,
+// so the about script takes their type down (to 60%), and under 10% the blocks hide. Then the rows of frames are
+// placed again (with tight, each up to ROW_GAP under all above it), and the blocks and the lines with them. Blocks
+// with no words measured keep their height.
+const FIT_Z = 0.2, ABOUT_TIGHT = true;
 function fitAbouts(page, words, tight) {
   const flat = blanked(page), dirs = directionsOf(page).filter((d) => [d.x, d.y, d.w, d.h].every((v) => v !== null));
   if (!dirs.length || !words.size) return page;
   const blocks = aboutsOf(page), tags = new Map(blocks.map((a) => [a.of, a.block.match(/^<aside\b[^>]*>/)[0]]));
-  const xs = dirs.flatMap((d) => [d.x, d.x + d.w]), ys = dirs.flatMap((d) => [d.y - (tags.has(d.slug) ? liftOf(tags.get(d.slug)) : 0), d.y + d.h]);
-  const W = Math.max(...xs) - Math.min(...xs), H = Math.max(...ys) - Math.min(...ys);
-  let z = Math.min(1, (FIT_W - 48) / W, (FIT_H - 48) / H);
-  if (z < 0.5) z = Math.min(1, (FIT_W - 48) / W);
-  const room = Math.max(0, 40 / z - 120), height = new Map();
+  const room = 40 / FIT_Z - 120, height = new Map();
   for (const [slug, px] of words) if (tags.has(slug) && px > 0) height.set(slug, Math.min(ABOUT_H, Math.max(120, Math.ceil((px + room + 16) / 8) * 8)));
   // Each row (frames at one y), from the top: it keeps its place (the first row) or comes up by what its tallest
   // block gives back, and with tight, up to ROW_GAP under everything above its block; it never comes so close that
