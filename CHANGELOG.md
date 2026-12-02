@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.52
+
+- A round's line no longer runs through other frames. `fold.js round` drew each version's line straight up its column to its parent, so a version placed rows below its parent crossed every frame and about block in between. Now, when that straight route would come within 24 px of a frame or an about block, the line leaves the parent 96 px under its bottom, runs down the nearest clear gap between columns, and comes across above the version. A line with nothing in its way is drawn as before. Pages built before get the new route at their next round.
+
 ## v1.2.51
 
 - A frame's caption in its about block no longer carries the frame's number. The canvas already shows that number twice (its number box and the frame's label row), so the caption list was a third copy. The about script stops writing `data-n`, and the caption's `::before` is gone, in base.html, starter.html and shepherd.html. Pages built before keep their own copy of the old rule until their next kit update.

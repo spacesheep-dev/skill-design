@@ -1203,6 +1203,55 @@ test("round puts each version in a row of its own below everything, joined to it
   assert.equal(linesOf(again).match(/<path /g).length, 5);
 });
 
+// The straight runs of the one round line on a page, in the page's place, and where it ends.
+function roundRuns(out) {
+  const block = out.match(/<div class="no-print" data-round-lines[^>]*data-ss-x="([-\d.]+)" data-ss-y="([-\d.]+)"[^>]*><svg[^>]*>(.*?)<\/svg>/);
+  assert.ok(block, "one lines block");
+  const [ox, oy] = [+block[1], +block[2]], d = block[3].match(/d="([^"]*)"/)[1];
+  assert.match(d, /^M[\d.]+ [\d.]+(?:[VH][\d.]+(?:Q[\d.]+ [\d.]+ [\d.]+ [\d.]+)?)+$/, "straight runs and rounded turns");
+  const runs = [];
+  let at = null;
+  for (const [, c, a, b, e, f] of d.matchAll(/([MVHQ])([\d.]+)(?: ([\d.]+))?(?: ([\d.]+) ([\d.]+))?/g)) {
+    const to = c === "M" ? [+a + ox, +b + oy] : c === "V" ? [at[0], +a + oy] : c === "H" ? [+a + ox, at[1]] : [+e + ox, +f + oy];
+    if (c !== "M") runs.push([at, to]);
+    at = to;
+  }
+  return { runs, end: at };
+}
+const keepsOff = (runs, boxes) => {
+  for (const [[x1, y1], [x2, y2]] of runs)
+    for (const [x, y, w, h] of boxes)
+      assert.ok(Math.max(x1, x2) <= x || Math.min(x1, x2) >= x + w || Math.max(y1, y2) <= y || Math.min(y1, y2) >= y + h,
+        `the run ${[x1, y1, x2, y2]} keeps off the box at ${[x, y]}`);
+};
+test("a round's line goes round the frames and about blocks between a parent and its version, through the gap between columns", () => {
+  const { withLines } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast"]);
+  const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
+  const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px"><p>About</p></aside>\n`;
+  // Task's version sits two rows below it, and Public stands between them in Task's column, as on a real page.
+  const page = `<div data-ss-canvas-area>\n${about("public", 1600, 1120)}${about("panel", 1600, 3020)}` +
+    sec("home", 0, 0) + sec("task", 1600, 0) + sec("list", 3200, 0) + sec("cmd", 0, 1800) + sec("public", 1600, 1800) + sec("empty", 3200, 1800) +
+    sec("panel", 1600, 3700, ' data-version-of="task" data-round="2"') + `</div>\n`;
+  const out = withLines(page), { runs, end } = roundRuns(out);
+  keepsOff(runs, [[1600, 1800, 1280, 800], [1600, 1120, 1280, 560], [0, 1800, 1280, 800], [3200, 1800, 1280, 800]]);
+  assert.deepEqual(end, [2240, 800], "it ends at Task's bottom middle");
+  assert.ok(runs.some(([[x1], [x2]]) => x1 === x2 && x1 > 1280 && x1 < 1600), "it runs down the gap between Command's and Public's columns");
+  assert.equal(withLines(out), out, "drawn again, the same");
+  // A frame only 50 px under the parent: the turn moves into that 50 px, so the line still goes round.
+  const near = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, 850) + sec("public", 1600, 850) + sec("empty", 3200, 850) +
+    sec("panel", 1600, 2400, ' data-version-of="task" data-round="2"') + `</div>\n`;
+  const close = roundRuns(withLines(near));
+  keepsOff(close.runs, [[1600, 850, 1280, 800], [0, 850, 1280, 800], [3200, 850, 1280, 800]]);
+  assert.deepEqual(close.end, [2240, 800]);
+  assert.ok(close.runs.some(([[x1, y1], [x2, y2]]) => y1 === y2 && y1 > 800 && y1 < 850), "it turns between Task and the frame under it");
+  // 36 px under the parent, and 36 px over the version: each turn keeps LINE_CLEAR off the frame it passes.
+  const tight = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, 836) + sec("public", 1600, 836) + sec("empty", 3200, 836) +
+    sec("panel", 1600, 1672, ' data-version-of="task" data-round="2"') + `</div>\n`;
+  const snug = roundRuns(withLines(tight));
+  keepsOff(snug.runs, [[1600 - 24, 836 - 24, 1280 + 48, 800 + 48], [0 - 24, 836 - 24, 1280 + 48, 800 + 48], [3200 - 24, 836 - 24, 1280 + 48, 800 + 48]]);
+  assert.deepEqual(snug.end, [2240, 800]);
+});
+
 test("the starter carries the lines' rules as round adds them to an older page, shown only on the canvas", () => {
   const css = BASE.match(/  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//)[0];
   assert.match(css, /html:not\(:has\(\[data-ss-canvas-area\]\)\) \[data-round-lines\] \{ display: none; \}/);

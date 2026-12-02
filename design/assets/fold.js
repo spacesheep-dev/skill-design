@@ -1102,6 +1102,57 @@ function directionsOf(html) {
 // data-round-lines, holding only its picture: nothing else on the page is taken for it or replaced, whatever its
 // class or id, and its id is one no other element has.
 const LINES = /<div\b[^>]*\sdata-round-lines(?=[\s=>])[^>]*>(?:(?!<\/?div\b)[\s\S])*<\/div>\n?/i;
+// A line keeps LINE_CLEAR px off every frame and about block it passes.
+const LINE_CLEAR = 24;
+// Whether the straight run from (x, ya) to (x, yb), or from (xa, y) to (xb, y), comes within LINE_CLEAR of a box.
+function crosses(boxes, xa, ya, xb, yb) {
+  return boxes.some((b) => Math.max(xa, xb) > b.x - LINE_CLEAR && Math.min(xa, xb) < b.x + b.w + LINE_CLEAR &&
+    Math.max(ya, yb) > b.y - LINE_CLEAR && Math.min(ya, yb) < b.y + b.h + LINE_CLEAR);
+}
+// The way round for a line whose plain route (up from the version to mid, across, up to its parent) would cross a
+// frame or an about block in rows between them: the corners, from the version's end to the parent's, of a route
+// that leaves the parent 96 px under its bottom, runs down the nearest clear gap between columns and comes across
+// at mid. A frame closer under the parent (or over the version) than that moves the turn into the space between
+// them, LINE_CLEAR off the frame where that space is narrow. Null when the plain route is clear, or when no way round is (the plain route stays then).
+function detour(boxes, ax, ay, bx, by, mid) {
+  if (!crosses(boxes, bx, mid, bx, by) && !crosses(boxes, ax, mid, bx, mid) && !crosses(boxes, ax, ay, ax, mid)) return null;
+  const uniq = (v) => [...new Set(v)];
+  const turns = uniq([ay + 96, ...boxes.filter((b) => b.y > ay && b.y < mid).map((b) => Math.min((ay + b.y) / 2, b.y - LINE_CLEAR)).filter((t) => t > ay).sort((p, q) => q - p)]);
+  const mids = uniq([mid, ...boxes.filter((b) => b.y + b.h > ay && b.y + b.h < by).map((b) => Math.max((b.y + b.h + by) / 2, b.y + b.h + LINE_CLEAR)).filter((m) => m < by).sort((p, q) => q - p)]);
+  for (const turn of turns) for (const m of mids) {
+    if (turn > m - 32) continue;
+    // The columns' edges over the drop, and a gap's middle as each place to try, the outside of the outer ones too.
+    const spans = boxes.filter((b) => b.y - LINE_CLEAR < m && b.y + b.h + LINE_CLEAR > turn)
+      .map((b) => [b.x - LINE_CLEAR, b.x + b.w + LINE_CLEAR]).sort((p, q) => p[0] - q[0]);
+    const merged = [];
+    for (const s of spans) { const last = merged.at(-1); if (last && s[0] <= last[1]) last[1] = Math.max(last[1], s[1]); else merged.push([...s]); }
+    const tries = [ax, bx];
+    if (merged.length) tries.push(merged[0][0] - ROW_GAP / 2, merged.at(-1)[1] + ROW_GAP / 2);
+    for (let i = 1; i < merged.length; i++) tries.push((merged[i - 1][1] + merged[i][0]) / 2);
+    const clear = (g) => !crosses(boxes, ax, ay, ax, turn) && !crosses(boxes, ax, turn, g, turn) && !crosses(boxes, g, turn, g, m) &&
+      !crosses(boxes, g, m, bx, m) && !crosses(boxes, bx, m, bx, by);
+    const best = tries.filter(clear).sort((p, q) => Math.abs(p - ax) + Math.abs(p - bx) - Math.abs(q - ax) - Math.abs(q - bx) || Math.abs(p - ax) - Math.abs(q - ax))[0];
+    if (best !== undefined) return [[bx, by], [bx, m], [best, m], [best, turn], [ax, turn], [ax, ay]];
+  }
+  return null;
+}
+// An SVG path along corners joined by straight runs, each turn rounded (16 px, less on a short run).
+function bends(points, n) {
+  const p = points.filter((q, i) => !i || q[0] !== points[i - 1][0] || q[1] !== points[i - 1][1])
+    .filter((q, i, a) => i === 0 || i === a.length - 1 || !((a[i - 1][0] === q[0] && q[0] === a[i + 1][0]) || (a[i - 1][1] === q[1] && q[1] === a[i + 1][1])));
+  const len = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+  const run = (a, b) => (a[0] === b[0] ? `V${b[1]}` : `H${b[0]}`);
+  const toward = (at, from, k) => [n(at[0] + Math.sign(from[0] - at[0]) * k), n(at[1] + Math.sign(from[1] - at[1]) * k)];
+  let d = `M${p[0][0]} ${p[0][1]}`, here = p[0];
+  for (let i = 1; i < p.length - 1; i++) {
+    const [a, c, b] = [p[i - 1], p[i], p[i + 1]];
+    const r = Math.min(16, len(a, c) / (i === 1 ? 1 : 2), len(c, b) / (i === p.length - 2 ? 1 : 2));
+    const before = toward(c, a, r), after = toward(c, b, r);
+    d += `${run(here, before)}Q${c[0]} ${c[1]} ${after[0]} ${after[1]}`;
+    here = after;
+  }
+  return d + run(here, p.at(-1));
+}
 function withLines(page) {
   const all = directionsOf(page), by = new Map(all.map((d) => [d.slug, d]));
   const found = LINES.exec(blanked(page)), rest = found ? page.slice(0, found.index) + page.slice(found.index + found[0].length) : page;
@@ -1110,16 +1161,24 @@ function withLines(page) {
     .filter((pv) => pv.every((d) => [d.x, d.y, d.w, d.h].every((n) => n !== null)));
   if (!pairs.length) return found ? put("") : page;
   // A version with an about block above it is joined at the block's top, so the line never crosses its words.
-  const abouts = new Set(aboutsOf(page).map((a) => a.of));
+  const blocks = aboutsOf(page), abouts = new Set(blocks.map((a) => a.of));
+  // What a line must not cross: every frame on the canvas and every about block, but its own two ends'.
+  const boxes = all.filter((d) => [d.x, d.y, d.w, d.h].every((v) => v !== null)).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, of: d.slug }))
+    .concat(blocks.map((a) => {
+      const tag = a.block.match(/^<aside\b[^>]*>/)[0], w = ((attrOf(tag, "style") || "").match(/width:\s*([\d.]+)px/) || [])[1];
+      return { x: num(attrOf(tag, "data-ss-x")), y: num(attrOf(tag, "data-ss-y")), w: w ? +w : null, h: ABOUT_LIFT - 120, of: a.of };
+    }).filter((b) => [b.x, b.y, b.w].every((v) => v !== null)));
   const lines = pairs.map(([p, v]) => {
     const ax = p.x + p.w / 2, ay = p.y + p.h, bx = v.x + v.w / 2, by = v.y - (abouts.has(v.slug) ? ABOUT_LIFT : 0);
     const mid = by - ROW_GAP * 0.7 > ay + 24 ? by - ROW_GAP * 0.7 : (ay + by) / 2;
-    return { ax, ay, bx, by, mid };
+    return { ax, ay, bx, by, mid, via: detour(boxes.filter((b) => b.of !== p.slug && b.of !== v.slug), ax, ay, bx, by, mid) };
   });
-  const x0 = Math.min(...lines.flatMap((l) => [l.ax, l.bx])) - 2, x1 = Math.max(...lines.flatMap((l) => [l.ax, l.bx])) + 2;
+  const xs = lines.flatMap((l) => [l.ax, l.bx].concat(l.via ? l.via.map((q) => q[0]) : []));
+  const x0 = Math.min(...xs) - 2, x1 = Math.max(...xs) + 2;
   const y0 = Math.min(...lines.map((l) => l.ay)), y1 = Math.max(...lines.map((l) => l.by));
   const n = (v) => +v.toFixed(1);
-  const paths = lines.map(({ ax, ay, bx, by, mid }) => {
+  const paths = lines.map(({ ax, ay, bx, by, mid, via }) => {
+    if (via) return `<path d="${bends(via.map(([x, y]) => [n(x - x0), n(y - y0)]), n)}"/>`;
     const [a, b, c, d, m] = [ax - x0, ay - y0, bx - x0, by - y0, mid - y0].map(n), s = Math.sign(c - a), r = n(Math.min(16, Math.abs(c - a) / 2, m - b, d - m));
     return s ? `<path d="M${c} ${d}V${n(m + r)}Q${c} ${m} ${n(c - s * r)} ${m}H${n(a + s * r)}Q${a} ${m} ${a} ${n(m - r)}V${b}"/>` : `<path d="M${c} ${d}V${b}"/>`;
   }).join("");
