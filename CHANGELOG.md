@@ -6,6 +6,7 @@ Each release is a heading with its tag. The release workflow uses the words unde
 
 - A space made as a live link before Design starts (another skill's first step, or the MCP's `live_link`) is now a new build: `fold.js start <link>` treats its "Spacesheep is working on it" page as blank only while it is that page as made (its own lines in `<main data-ss-work>`, nothing else a person could see), so the starter and the empty canvas go up instead of a revision of the placeholder. Before, the build skipped the starter. A design written into the placeholder (its description and main kept) is still a revision.
 - `fold.js start <link>` on a blank page opens the space in the person's browser, as `start --new` does, so they watch it fill in rather than finding the link in the chat. The same guards hold: never over SSH, in CI, on a Linux with no display, or with `SPACESHEEP_NO_OPEN` set. A page with a design on it is a revision and opens nothing.
+- SKILL.md's first step names a live link made earlier in the session as the space to start on, so a build never makes a second space beside it.
 
 ## v1.2.49
 
