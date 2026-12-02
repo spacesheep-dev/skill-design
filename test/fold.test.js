@@ -291,14 +291,15 @@ test("the writer sends a part's status before the page", () => {
   assert.ok(status < page, `status was call ${status}, page call ${page}`);
 });
 
-// A stand-in agent door: a local server that logs each request's auth and body a line, and answers 200.
-function door(root) {
+// A stand-in agent door: a local server that logs each request's auth and body a line, and answers 200 (or `code`
+// with `answer` as its body).
+function door(root, code = 200, answer = '{"ok":true}') {
   const log = path.join(root, "door.log"), port = path.join(root, "door.port");
   const child = require("child_process").spawn(process.execPath, ["-e", `
     const fs = require("fs");
     require("http").createServer((q, s) => { let b = ""; q.on("data", (c) => (b += c)).on("end", () => {
       fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ url: q.url, auth: q.headers.authorization, body: JSON.parse(b) }) + "\\n");
-      s.end('{"ok":true}'); }); }).listen(0, "127.0.0.1", function () { fs.writeFileSync(${JSON.stringify(port)}, String(this.address().port)); });`], { stdio: "ignore" });
+      s.statusCode = ${code}; s.end(${JSON.stringify(answer)}); }); }).listen(0, "127.0.0.1", function () { fs.writeFileSync(${JSON.stringify(port)}, String(this.address().port)); });`], { stdio: "ignore" });
   for (let i = 0; i < 100 && !fs.existsSync(port); i++) spawnSync("sleep", ["0.05"]);
   const batches = () => { try { return fs.readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
   return { origin: `http://127.0.0.1:${fs.readFileSync(port, "utf8")}`, batches, close: () => child.kill() };
@@ -338,6 +339,42 @@ test("the writer shows each helper drawing as a cursor on its newest block, sayi
     ]);
     assert.deepEqual(b[b.length - 1].body.agents, [{ id: "lift", name: "Lift", gone: true }, { id: "lift-and-ramp", name: "Both", gone: true }, { id: "stairs", name: "Stairs", gone: true }]);
   } finally { d.close(); }
+});
+
+test("a part with no status line clears the cursor's line, and a refused batch logs only its status", () => {
+  const { root, folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Notice"]).status, 0);
+  fs.writeFileSync(path.join(folder, "work", "index.html"), '<!DOCTYPE html><title>Notice</title><section class="direction" data-ss-id="direction-lift"><!-- part:lift --><p>Drawing</p><!-- /part:lift --></section>');
+  fs.mkdirSync(path.join(folder, "draw", "lift"));
+  fs.writeFileSync(path.join(folder, "draw", "lift", "01.html"), '<p data-ss-id="lift-dates">The lift is out of service from 18 to 20 November, so take the stairs.</p>\n');
+  const d = door(root, 500, "upstream said Bearer ss_test and more");
+  try {
+    const more = { SPACESHEEP_KEY: "ss_test", SPACESHEEP_APP_ORIGIN: d.origin };
+    assert.equal(fold(["write"], more).status, 0);
+    spawnSync("sleep", ["1.5"]);
+    assert.equal(fold(["stop"], more).status, 0);
+    const b = d.batches();
+    assert.ok(b.length >= 1, `${b.length} batches`);
+    assert.deepEqual(b[0].body.agents, [{ id: "lift", name: "Lift", cur: { a: "lift-dates", x: 0, y: 0 }, say: null }]);
+  } finally { d.close(); }
+  const log = fs.readFileSync(path.join(folder, "draw", "fold.log"), "utf8");
+  assert.match(log, /agent cursors not sent: 500$/m);
+  assert.doesNotMatch(log, /upstream|ss_test/);
+});
+
+test("a batch the door never answers logs a fixed transport error", () => {
+  const { root, folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Notice"]).status, 0);
+  fs.writeFileSync(path.join(folder, "work", "index.html"), '<!DOCTYPE html><title>Notice</title><section class="direction" data-ss-id="direction-lift"><!-- part:lift --><p>Drawing</p><!-- /part:lift --></section>');
+  fs.mkdirSync(path.join(folder, "draw", "lift"));
+  fs.writeFileSync(path.join(folder, "draw", "lift", "01.html"), '<!-- status: Lift: the dates -->\n<p data-ss-id="lift-dates">The lift is out of service from 18 to 20 November, so take the stairs.</p>\n');
+  const more = { SPACESHEEP_KEY: "ss_test", SPACESHEEP_APP_ORIGIN: "http://127.0.0.1:1" };
+  assert.equal(fold(["write"], more).status, 0);
+  spawnSync("sleep", ["1.5"]);
+  assert.equal(fold(["stop"], more).status, 0);
+  const log = fs.readFileSync(path.join(folder, "draw", "fold.log"), "utf8");
+  assert.match(log, /agent cursors not sent: 0 transport error$/m);
+  assert.doesNotMatch(log, /ECONNREFUSED|fetch failed|ss_test/);
 });
 
 test("with no spacesheep key the writer sends no cursors, and says so once in its log", () => {

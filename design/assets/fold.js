@@ -720,7 +720,7 @@ function cursorsOf(drawn, dirs = [], now = Date.now()) {
     const named = d.status.indexOf(": "), words = named > 0 ? d.status.slice(named + 2).trim() : d.status;
     const name = (named > 0 ? d.status.slice(0, named) : own.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())).slice(0, 24);
     const c = { id: own.slice(0, 24).replace(/-+$/, ""), name, cur: { a: d.block || `direction-${own}`, x: 0, y: 0 } };
-    if (words) c.say = { text: words, id: "status", done: false };
+    c.say = words ? { text: words, id: "status", done: false } : null; // null clears the line the canvas shows
     out.push(c);
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -736,9 +736,10 @@ function doorKey() {
   return key ? { key, app, beta: process.env.SPACESHEEP_BETA === "1" } : null;
 }
 // One batch, in a child node (this loop never yields to fetch), with the key in its environment, never its arguments.
+// It says only the HTTP status (0 for a transport error): nothing the server or the network says reaches the log.
 const DOOR_SEND = `let b="";process.stdin.on("data",(c)=>b+=c).on("end",async()=>{const{url,body}=JSON.parse(b);
 try{const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+process.env.SS_DOOR_KEY,"Content-Type":"application/json",...(process.env.SS_DOOR_BETA?{Cookie:"ss_beta=1"}:{})},body,signal:AbortSignal.timeout(4000)});
-console.log(r.status+" "+(await r.text()).slice(0,200))}catch(e){console.log("0 "+String(e.message||e).slice(0,200))}});`;
+console.log(String(r.status))}catch(e){console.log("0 transport error")}});`;
 function doorSend(door, space, agents) {
   const t = Math.min(allowed(6000), 6000);
   if (!t) return { status: 0, said: lost };
