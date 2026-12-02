@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.56
+
+- Dragging or zooming a big Design canvas no longer restyles every block on each move. The stat row's rule for a last third item, `.k-stats:has(> :nth-child(3):last-child) > :last-child`, is now `.k-stats > :nth-child(3):last-child`, which picks the same item without `:has`; under a container query the `:has` form made the browser re-check every block's style on each pan and zoom. On a large Design page in headless Chromium, style time per paint on a drag went from 157 to 14 ms and zoom from 83 to 50 ms, with no visible change. base.html and starter.html have the new rule; `fold.js kit` rewrites the old one in an older page's starter style.
+
 ## v1.2.55
 
 - Each direction's ⋯ menu has Design review, under Use this and Another round. It says "Design review of <name>" in the chat, and the agent reviews that direction alone (with its views) against the design laws, pinning its findings on it (references/laws.md). New pages have it from the starter and rounds; `fold.js kit` adds it to an older page's menus, last in each, leaving whatever else a menu holds as it is.
