@@ -137,7 +137,9 @@ function setup() {
   fs.mkdirSync(folder);
   fs.writeFileSync(path.join(bin, "spacesheep"), CLI, { mode: 0o755 });
   for (const opener of ["open", "xdg-open"]) fs.writeFileSync(path.join(bin, opener), `#!/bin/sh\necho "$@" >> "${path.join(root, "opened.log")}"\n`, { mode: 0o755 });
-  const env = { ...process.env, SPACESHEEP_NO_OPEN: "1", PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_DIR: root };
+  // No key of this machine's reaches a test: agent cursors are sent only where a test names its own key and door.
+  const env = { ...process.env, SPACESHEEP_NO_OPEN: "1", PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_DIR: root,
+    SPACESHEEP_CONFIG_DIR: root, SPACESHEEP_KEY: "", SPACESHEEP_APP_ORIGIN: "http://127.0.0.1:9" };
   const fold = (args, more = {}) => spawnSync(process.execPath, [FOLD, "-C", folder, ...args], { env: { ...env, ...more }, encoding: "utf8", timeout: 120000 });
   const calls = () => fs.readFileSync(path.join(root, "calls.log"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   // What each push_live call carried: the page, or an empty status (the work card down).
@@ -287,6 +289,65 @@ test("the writer sends a part's status before the page", () => {
   assert.ok(status >= 0, "the part's status was pushed");
   assert.ok(page >= 0, "the page was pushed");
   assert.ok(status < page, `status was call ${status}, page call ${page}`);
+});
+
+// A stand-in agent door: a local server that logs each request's auth and body a line, and answers 200.
+function door(root) {
+  const log = path.join(root, "door.log"), port = path.join(root, "door.port");
+  const child = require("child_process").spawn(process.execPath, ["-e", `
+    const fs = require("fs");
+    require("http").createServer((q, s) => { let b = ""; q.on("data", (c) => (b += c)).on("end", () => {
+      fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ url: q.url, auth: q.headers.authorization, body: JSON.parse(b) }) + "\\n");
+      s.end('{"ok":true}'); }); }).listen(0, "127.0.0.1", function () { fs.writeFileSync(${JSON.stringify(port)}, String(this.address().port)); });`], { stdio: "ignore" });
+  for (let i = 0; i < 100 && !fs.existsSync(port); i++) spawnSync("sleep", ["0.05"]);
+  const batches = () => { try { return fs.readFileSync(log, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
+  return { origin: `http://127.0.0.1:${fs.readFileSync(port, "utf8")}`, batches, close: () => child.kill() };
+}
+
+test("the writer shows each helper drawing as a cursor on its newest block, saying its status, and takes them away when it stops", () => {
+  const { root, folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Notice"]).status, 0);
+  const section = (slug) => `<section class="direction" data-ss-id="direction-${slug}"><!-- part:${slug} --><p>Drawing</p><!-- /part:${slug} --></section>`;
+  fs.writeFileSync(path.join(folder, "work", "index.html"), `<!DOCTYPE html><title>Notice</title>${section("lift")}<aside class="about"><!-- part:lift-about --><!-- /part:lift-about --></aside>${section("stairs")}${section("ramp")}${section("lift-and-ramp")}`);
+  const part = (slug, n, status, id, ago = 0) => {
+    fs.mkdirSync(path.join(folder, "draw", slug), { recursive: true });
+    const f = path.join(folder, "draw", slug, `0${n}.html`);
+    fs.writeFileSync(f, `<!-- status: ${status} -->\n<p data-ss-id="${id}">The lift is out of service from 18 to 20 November, so take the stairs.</p>\n`);
+    if (ago) { const t = (Date.now() - ago) / 1000; fs.utimesSync(f, t, t); }
+  };
+  part("lift", 1, "Lift: the dates", "lift-dates", 20000);
+  part("lift-about", 1, "Lift: what it is", "lift-about-intro", 10000); // the lift helper's newest part
+  part("stairs", 1, "Stairs: the route", "stairs-route", 5000);
+  part("ramp", 1, "Ramp: the slope", "ramp-slope", 3 * 60 * 1000); // quiet for 3 minutes: no cursor
+  part("lift-and-ramp", 1, "Both: the way round", "lift-and-ramp-way", 4000); // its own direction, not the lift's part
+  const d = door(root);
+  try {
+    const more = { SPACESHEEP_KEY: "ss_test", SPACESHEEP_APP_ORIGIN: d.origin };
+    assert.equal(fold(["write"], more).status, 0);
+    spawnSync("sleep", ["1.5"]);
+    const s = fold(["stop"], more);
+    assert.equal(s.status, 0, s.stdout + s.stderr);
+    const b = d.batches();
+    assert.ok(b.length >= 2, `${b.length} batches`);
+    assert.equal(b[0].url, `/api/space/${SPACE}/agents`);
+    assert.equal(b[0].auth, "Bearer ss_test");
+    assert.deepEqual(b[0].body.agents, [
+      { id: "lift", name: "Lift", cur: { a: "lift-about-intro", x: 0, y: 0 }, say: { text: "Lift: what it is", id: "status", done: false } },
+      { id: "lift-and-ramp", name: "Both", cur: { a: "lift-and-ramp-way", x: 0, y: 0 }, say: { text: "Both: the way round", id: "status", done: false } },
+      { id: "stairs", name: "Stairs", cur: { a: "stairs-route", x: 0, y: 0 }, say: { text: "Stairs: the route", id: "status", done: false } },
+    ]);
+    assert.deepEqual(b[b.length - 1].body.agents, [{ id: "lift", name: "Lift", gone: true }, { id: "lift-and-ramp", name: "Both", gone: true }, { id: "stairs", name: "Stairs", gone: true }]);
+  } finally { d.close(); }
+});
+
+test("with no spacesheep key the writer sends no cursors, and says so once in its log", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Notice"]).status, 0);
+  assert.equal(fold(["write"]).status, 0);
+  assert.equal(fold(["stop"]).status, 0);
+  const log = fs.readFileSync(path.join(folder, "draw", "fold.log"), "utf8");
+  assert.equal(log.match(/no agent cursors: no spacesheep key here/g).length, 1);
+  assert.doesNotMatch(log, /agent cursors not sent/);
 });
 
 test("stop alone after a save takes the work card down with an empty status, and stop again sends nothing", () => {
