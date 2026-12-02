@@ -1209,34 +1209,45 @@ function fitAbouts(page, words, tight) {
   const blocks = aboutsOf(page), tags = new Map(blocks.map((a) => [a.of, a.block.match(/^<aside\b[^>]*>/)[0]]));
   const room = 40 / FIT_Z - 120, height = new Map();
   for (const [slug, px] of words) if (tags.has(slug) && px > 0) height.set(slug, Math.min(ABOUT_H, Math.max(120, Math.ceil((px + room + 16) / 8) * 8)));
-  // Each row (frames at one y), from the top: it keeps its place (the first row) or comes up by what its tallest
-  // block gives back, and with tight, up to ROW_GAP under everything above its block (or the room a block would
-  // take, in a row without one); it never comes so close that its block would meet what is above it.
-  const rows = [...new Set(dirs.map((d) => d.y))].sort((a, b) => a - b), save = new Map();
-  let total = 0, bottom = -Infinity;
-  for (const y of rows) {
-    const row = dirs.filter((d) => d.y === y), own = row.filter((d) => tags.has(d.slug) && !d.view);
-    const was = own.length ? Math.max(...own.map((d) => liftOf(tags.get(d.slug)))) : 0;
-    const lift = own.length ? Math.max(...own.map((d) => (height.get(d.slug) ?? aboutH(tags.get(d.slug))) + 120)) : 0;
-    let at = y - total - (bottom === -Infinity ? 0 : was - lift);
-    if (bottom !== -Infinity) {
-      // A row with no block keeps the room one would stand in (the smallest, 120 px, and the 120 under it), for
-      // the canvas's label row over its frames, which stays the same size on screen however far out it zooms.
-      const room = lift || 240;
-      if (tight && at - room > bottom + ROW_GAP) at = bottom + ROW_GAP + room;
-      if (lift && at - lift < bottom + LINE_CLEAR * 2) at = bottom + LINE_CLEAR * 2 + lift;
-    }
-    total = y - at;
-    save.set(y, total);
-    bottom = Math.max(bottom, ...row.map((d) => at + d.h));
-  }
-  const shift = (y) => { let s = 0; for (const r of rows) if (r <= y) s = save.get(r); return s; };
-  // Every place on the canvas but the blocks and the lines (placed again below) moves with its row.
+  // Everything else on the canvas with a place (a note, a heading): it moves with the row above it, and a row with
+  // one in the gap above it is never pulled up past it.
   const area = /<div\b[^>]*\sdata-ss-canvas-area(?=[\s=>])[^>]*>/i.exec(flat);
   const from = area ? area.index + area[0].length : 0;
+  const places = [...flat.slice(from).matchAll(/<([a-z][a-z0-9-]*)\b[^>]*\sdata-ss-y="(-?[\d.]+)"[^>]*>/gi)];
+  const others = places.filter((m) => !/\sdata-about-of=|\sdata-round-lines(?=[\s=>])|\sdata-ss-id="direction-/.test(m[0])).map((m) => +m[2]);
+  // The rows: frames whose heights overlap, as placed (a row of frames at slightly different heights is one row),
+  // from the top. Each moves as one, by the same amount. The first keeps its place; each other comes up by what
+  // its tallest block gives back, and with tight, up to ROW_GAP under everything above its blocks (a row without
+  // one keeps the room the smallest block takes, 120 px and the 120 under it, for the canvas's label row over its
+  // frames, which stays the same size on screen however far out it zooms); never so close that a block meets what
+  // is above it, and never past anything else in the gap above it.
+  const rows = [];
+  for (const d of [...dirs].sort((a, b) => a.y - b.y)) {
+    const r = rows.at(-1);
+    if (r && d.y < r.bottom) { r.dirs.push(d); r.bottom = Math.max(r.bottom, d.y + d.h); } else rows.push({ top: d.y, bottom: d.y + d.h, dirs: [d] });
+  }
+  const ownLift = (d) => (tags.has(d.slug) && !d.view ? liftOf(tags.get(d.slug)) : 0);
+  const newLift = (d) => (tags.has(d.slug) && !d.view ? (height.get(d.slug) ?? aboutH(tags.get(d.slug))) + 120 : 0);
+  let total = 0, bottom = -Infinity, before = -Infinity;
+  for (const r of rows) {
+    const was = Math.min(...r.dirs.map((d) => d.y - ownLift(d))), now = Math.min(...r.dirs.map((d) => d.y - newLift(d)));
+    const blocked = r.dirs.some((d) => newLift(d) > 0);
+    let top = was - total; // its blocks' top, moved as the row above moved
+    if (bottom !== -Infinity) {
+      const room = blocked ? 0 : 240, between = others.some((y) => y > before && y < was);
+      if (tight && !between && top - room > bottom + ROW_GAP) top = bottom + ROW_GAP + room;
+      if (blocked && top < bottom + LINE_CLEAR * 2) top = bottom + LINE_CLEAR * 2;
+    }
+    r.shift = bottom === -Infinity ? 0 : now - top;
+    total = r.shift;
+    before = Math.max(before, r.bottom);
+    bottom = Math.max(bottom, r.bottom - r.shift);
+  }
+  const shift = (y) => { let s = 0; for (const r of rows) if (r.top <= y) s = r.shift; return s; };
+  // Every place on the canvas but the blocks and the lines (placed again below) moves with its row.
   let out = page;
   const edits = [];
-  for (const m of flat.slice(from).matchAll(/<([a-z][a-z0-9-]*)\b[^>]*\sdata-ss-y="(-?[\d.]+)"[^>]*>/gi)) {
+  for (const m of places) {
     if (/\sdata-about-of=|\sdata-round-lines(?=[\s=>])/.test(m[0])) continue;
     const y = +m[2], s = shift(y);
     if (s) edits.push([from + m.index, m[0], m[0].replace(/\sdata-ss-y="[^"]*"/, ` data-ss-y="${+(y - s).toFixed(1)}"`)]);
@@ -1792,6 +1803,12 @@ if (cmd === "save") {
       if (p === null || areaed(p) === p) continue;
       if (f === "work/index.html" ? rework(kitted(p) || areaed(p)) : swap(f, kitted(p) || areaed(p))) say(`${f}: its directions are now in the canvas area, in place of the whole-page canvas meta`);
     }
+    // A save with pictures measures with the starter's layout check: a page with an older one (between its marks)
+    // gets it now, so its pictures measure what this fold.js reads (its about blocks' words too).
+    if (argv[3] === "pictures") {
+      const p = read("work/index.html"), check = /\/\* check: start \*\/[\s\S]*?\/\* check: end \*\//, nowCheck = baseHtml().match(check)[0];
+      if (p && check.test(p) && p.match(check)[0] !== nowCheck) say(rework(p.replace(check, () => nowCheck)) ? "layout check: the starter's, in place of the page's older one" : "layout check not brought up to date: the page couldn't be written");
+    }
     const sent = read("work/index.html") || "", shown = held(sent);
     const d = deploy(argv[1]);
     if (!d.ok) return end(unsaved(d));
@@ -1831,6 +1848,7 @@ if (cmd === "save") {
     // A prototype's flow is pictured in each state the Prototype bar offers: each screen once more for every value
     // of each switch or choice but the one it opens on (<slug>-<token>-<value>-390.png), the page told which by its address.
     const faults = new Map(), notes = new Set(), aboutWords = new Map();
+    let unfitted = false;
     // A page whose check script predates states (it reads no ss-state) would picture each as it opens: none is taken.
     const states = [], STATES = 48;
     let statesLeft = [];
@@ -1892,7 +1910,8 @@ if (cmd === "save") {
     // pushed, and the next save keeps it (this one is saved already).
     if (aboutWords.size) {
       const now = read("work/index.html") || "", fitted = fitAbouts(now, aboutWords, ABOUT_TIGHT);
-      if (fitted !== now) say(rework(fitted) && push("--html", fitted) ? "about blocks fitted to their words and the rows placed again: pushed; the next save keeps it" : "about blocks not fitted: the page couldn't be written or pushed (draw/fold.log)");
+      if (fitted !== now && !(rework(fitted) && push("--html", fitted))) { unfitted = true; say("about blocks not fitted: the page couldn't be written or pushed (draw/fold.log)"); }
+      else if (fitted !== now) say("about blocks fitted to their words and the rows placed again: pushed; the next save keeps it");
     }
     if (statesLeft.length && faults.size) say(`${statesLeft.length} state${statesLeft.length > 1 ? "s" : ""} not pictured, past the ${STATES} a save takes: look at them on the page itself`);
     for (const l of notes) say(l); // not a fault: the save passes or fails on the rest
@@ -1903,6 +1922,7 @@ if (cmd === "save") {
     if (missing.length) return end(`pictures incomplete: ${missing.length} of ${files.length} missing (${missing.join(", ")}), each refused above: fix that, then save again`);
     const n = faults.size;
     if (n) return end(`layout check failed: ${n} fault${n > 1 ? "s" : ""}, listed above: fix each once in its part, then fold.js stop; don't save again for them`);
+    if (unfitted) return end("about blocks not fitted: the page measured but couldn't be written or pushed (draw/fold.log): save again with pictures");
     // States past the ones a save pictures are named, so nobody takes the set for whole; saving again can't take them.
     const left = statesLeft.length ? `; ${statesLeft.length} state${statesLeft.length > 1 ? "s" : ""} not pictured, past the ${STATES} a save takes (${statesLeft.slice(0, 6).map((x) => `${x.d} --${x.token} ${x.k}`).join(", ")}${statesLeft.length > 6 ? ", …" : ""}): look at ${statesLeft.length > 1 ? "them" : "it"} on the page itself` : "";
     end(`pictures done: ${files.length} pictures, no layout faults${left}`);
