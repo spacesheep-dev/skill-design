@@ -993,10 +993,24 @@ function kitted(page) {
   const check = /\/\* check: start \*\/[\s\S]*?\/\* check: end \*\//, nowCheck = base.match(check)[0];
   if (check.test(out)) out = out.replace(check, () => nowCheck);
   else if (!out.includes("ss-fault/")) atEnd(`<script>\n${nowCheck}\n</script>\n`);
-  // Each direction's ⋯ menu, the starter's for its name: an older one gains the items since (Design review).
-  out = out.replace(/(<section\b[^>]*data-ss-label="([^"]*)"[^>]*>)([\s\S]*?)(?=<\/section>)/g, (m, open, label, body) =>
-    open + body.replace(/<div class="card-menu[^"]*" data-ss-canvas="label">[\s\S]*?<\/div><\/div>/, (b) => (b.includes('class="review"') ? b : cardMenu(label))));
+  // Each direction's ⋯ menu gains Design review, last in its list, as the starter's has it; whatever else it holds
+  // stays as it is.
+  out = out.replace(/(<section\b[^>]*data-ss-label="([^"]*)"[^>]*>)([\s\S]*?)(?=<\/section>)/g, (m, open, label, body) => open + withReview(body, label));
   return out;
+}
+// A section's body with Design review added to its ⋯ menu (the first <div class="menu"> in its first card-menu),
+// before the menu's own closing tag: unchanged with no menu, or one that has the item already.
+function withReview(body, label) {
+  const card = /<div\b[^>]*class="card-menu\b[^"]*"[^>]*>/.exec(body);
+  if (!card) return body;
+  const closing = (from) => { const tags = /<(\/?)div\b[^>]*>/g; tags.lastIndex = from; for (let depth = 1, t; (t = tags.exec(body)); ) if (!(depth += t[1] ? -1 : 1)) return t.index; return -1; };
+  const cardEnd = closing(card.index + card[0].length);
+  if (cardEnd < 0 || /class="review"/.test(body.slice(card.index, cardEnd))) return body;
+  const menu = /<div\b[^>]*class="menu"[^>]*>/.exec(body.slice(card.index, cardEnd));
+  if (!menu) return body;
+  const end = closing(card.index + menu.index + menu[0].length);
+  if (end < 0) return body;
+  return body.slice(0, end) + `<button type="button" class="review" role="menuitem" data-ss-say="Design review of ${label}" title="Design review of ${label}">Design review</button>` + body.slice(end);
 }
 if (cmd === "kit") {
   const page = read("work/index.html");

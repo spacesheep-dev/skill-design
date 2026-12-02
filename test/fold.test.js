@@ -1851,6 +1851,16 @@ test("each direction's menu has Design review, which asks for a review of that f
   assert.match(page, /Another round<\/button><button type="button" class="review"/);
   assert.equal(fold(["kit"]).status, 0);
   assert.equal(fs.readFileSync(file, "utf8"), page, "kit again changes nothing");
+  // A menu written by hand: its closing tags on lines of their own, and an item of its own, which stays.
+  const own = '<button type="button" class="notes" role="menuitem" data-ss-say="Review notes on Second">Review notes</button>';
+  const hand = page.replace(review, "").replace('Another round</button></div></div>', 'Another round</button>\n  </div>\n</div>')
+    .replace('title="Another round of Second">Another round</button>', (m) => m + own);
+  assert.match(hand, /Another round<\/button>\n  <\/div>\n<\/div>/);
+  fs.writeFileSync(file, hand);
+  assert.equal(fold(["kit"]).status, 0);
+  const kept = fs.readFileSync(file, "utf8");
+  assert.deepEqual([...kept.matchAll(review)].map((m) => m[1]), ["First", "Second", "Third"], "every menu gains it, however its tags are laid out");
+  assert.ok(kept.includes(own + '<button type="button" class="review"'), "the menu's own item stays, before Design review");
 });
 
 test("a save of the same page as the newest version says which version holds it, never just saved", () => {

@@ -4,7 +4,7 @@ Each release is a heading with its tag. The release workflow uses the words unde
 
 ## v1.2.55
 
-- Each direction's ⋯ menu has Design review, under Use this and Another round. It says "Design review of <name>" in the chat, and the agent reviews that direction alone (with its views) against the design laws, pinning its findings on it (references/laws.md). New pages have it from the starter and rounds; `fold.js kit` gives it to an older page's menus.
+- Each direction's ⋯ menu has Design review, under Use this and Another round. It says "Design review of <name>" in the chat, and the agent reviews that direction alone (with its views) against the design laws, pinning its findings on it (references/laws.md). New pages have it from the starter and rounds; `fold.js kit` adds it to an older page's menus, last in each, leaving whatever else a menu holds as it is.
 
 ## v1.2.54
 
