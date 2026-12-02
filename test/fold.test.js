@@ -1203,6 +1203,37 @@ test("round puts each version in a row of its own below everything, joined to it
   assert.equal(linesOf(again).match(/<path /g).length, 5);
 });
 
+test("a round's line goes round the frames and about blocks between a parent and its version, through the gap between columns", () => {
+  const { withLines } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast"]);
+  const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
+  const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px"><p>About</p></aside>\n`;
+  // Task's version sits two rows below it, and Public stands between them in Task's column, as on a real page.
+  const page = `<div data-ss-canvas-area>\n${about("public", 1600, 1120)}${about("panel", 1600, 3020)}` +
+    sec("home", 0, 0) + sec("task", 1600, 0) + sec("list", 3200, 0) + sec("cmd", 0, 1800) + sec("public", 1600, 1800) + sec("empty", 3200, 1800) +
+    sec("panel", 1600, 3700, ' data-version-of="task" data-round="2"') + `</div>\n`;
+  const out = withLines(page), block = out.match(/<div class="no-print" data-round-lines[^>]*data-ss-x="([-\d.]+)" data-ss-y="([-\d.]+)"[^>]*><svg[^>]*>(.*?)<\/svg>/);
+  assert.ok(block, "one lines block");
+  const [ox, oy] = [+block[1], +block[2]], d = block[3].match(/d="([^"]*)"/)[1];
+  assert.match(d, /^M[\d.]+ [\d.]+(?:[VH][\d.]+(?:Q[\d.]+ [\d.]+ [\d.]+ [\d.]+)?)+$/, "straight runs and rounded turns");
+  // Every straight run, in the page's place, keeps off Public, its about block, Command and Empty.
+  const runs = [];
+  let at = null;
+  for (const [, c, a, b, e, f] of d.matchAll(/([MVHQ])([\d.]+)(?: ([\d.]+))?(?: ([\d.]+) ([\d.]+))?/g)) {
+    const to = c === "M" ? [+a, +b] : c === "V" ? [at[0], +a] : c === "H" ? [+a, at[1]] : [+e, +f];
+    if (c !== "M") runs.push([at, to]);
+    at = to;
+  }
+  const keepOff = [[1600, 1800, 1280, 800], [1600, 1120, 1280, 560], [0, 1800, 1280, 800], [3200, 1800, 1280, 800]];
+  for (const [[x1, y1], [x2, y2]] of runs)
+    for (const [x, y, w, h] of keepOff)
+      assert.ok(Math.max(x1, x2) + ox <= x || Math.min(x1, x2) + ox >= x + w || Math.max(y1, y2) + oy <= y || Math.min(y1, y2) + oy >= y + h,
+        `the run ${[x1 + ox, y1 + oy, x2 + ox, y2 + oy]} keeps off the box at ${[x, y]}`);
+  assert.equal(at[0] + ox, 2240, "it ends at Task's bottom middle");
+  assert.equal(at[1] + oy, 800);
+  assert.ok(runs.some(([[x1], [x2]]) => x1 === x2 && x1 + ox > 1280 && x1 + ox < 1600), "it runs down the gap between Command's and Public's columns");
+  assert.equal(withLines(out), out, "drawn again, the same");
+});
+
 test("the starter carries the lines' rules as round adds them to an older page, shown only on the canvas", () => {
   const css = BASE.match(/  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//)[0];
   assert.match(css, /html:not\(:has\(\[data-ss-canvas-area\]\)\) \[data-round-lines\] \{ display: none; \}/);
