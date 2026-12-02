@@ -726,23 +726,24 @@ function cursorsOf(drawn, dirs = [], now = Date.now()) {
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 // The CLI's own key and app (env first, then its login file), as `spacesheep` itself finds them; none: no cursors.
+// SPACESHEEP_BETA=1 sends the beta cookie (ss_beta=1), so the app's beta build takes the cursors.
 function doorKey() {
   const dir = process.env.SPACESHEEP_CONFIG_DIR || path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "spacesheep");
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8")); } catch {}
   const key = String(process.env.SPACESHEEP_KEY || cfg.key || "").replace(/^\s*(["'`]?)(.*?)\1\s*$/, "$2");
   const app = (process.env.SPACESHEEP_APP_ORIGIN || cfg.appOrigin || "https://spacesheep.dev").replace(/\/$/, "");
-  return key ? { key, app } : null;
+  return key ? { key, app, beta: process.env.SPACESHEEP_BETA === "1" } : null;
 }
 // One batch, in a child node (this loop never yields to fetch), with the key in its environment, never its arguments.
 const DOOR_SEND = `let b="";process.stdin.on("data",(c)=>b+=c).on("end",async()=>{const{url,body}=JSON.parse(b);
-try{const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+process.env.SS_DOOR_KEY,"Content-Type":"application/json"},body,signal:AbortSignal.timeout(4000)});
+try{const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+process.env.SS_DOOR_KEY,"Content-Type":"application/json",...(process.env.SS_DOOR_BETA?{Cookie:"ss_beta=1"}:{})},body,signal:AbortSignal.timeout(4000)});
 console.log(r.status+" "+(await r.text()).slice(0,200))}catch(e){console.log("0 "+String(e.message||e).slice(0,200))}});`;
 function doorSend(door, space, agents) {
   const t = Math.min(allowed(6000), 6000);
   if (!t) return { status: 0, said: lost };
   const r = spawnSync(process.execPath, ["-e", DOOR_SEND], { input: JSON.stringify({ url: `${door.app}/api/space/${space}/agents`, body: JSON.stringify({ agents }) }),
-    env: { ...process.env, SS_DOOR_KEY: door.key }, encoding: "utf8", timeout: t, killSignal: "SIGKILL" });
+    env: { ...process.env, SS_DOOR_KEY: door.key, SS_DOOR_BETA: door.beta ? "1" : "" }, encoding: "utf8", timeout: t, killSignal: "SIGKILL" });
   const said = (r.stdout || "").trim() || `no answer (${r.error ? why(r.error) : r.signal || `exit ${r.status}`})`;
   return { status: Number(said.split(" ")[0]) || 0, said };
 }
