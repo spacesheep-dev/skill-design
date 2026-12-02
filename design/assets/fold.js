@@ -607,9 +607,50 @@ const platformBlank = (title) => `<!doctype html>
 // skill's first version from start --new. Nothing else, however empty it looks: if the platform changes its new
 // page by a character, start reads it as a design and the starter is laid by hand, and nothing is lost.
 const knownPage = (make) => new RegExp(`^${make("\u0000").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split("\u0000").join("[^<]*")}$`);
+// A live link's page (another skill, or the MCP's live_link, made the space first): "Spacesheep is working on it"
+// until the first version. It is blank only while it is that page as made, tag by tag: in <main data-ss-work> its
+// own lines, the sky with its clouds and the sheep, and the empty status lines; after main only its own script.
+// Anything else (a section, a drawing, an image, a line of text) is a design written into it, and start revises it.
+const LIVE_LINK_OWN = /^<(h1|p)\b[^>]*\bdata-ss-id="(working|what|desc|note)"[^>]*>$/;
+// The placeholder's other tags, all empty: the sky's divs and clouds, the status line, the steps list and its pill.
+const LIVE_LINK_TAG = /^<\/?(div|i|span|p|details|summary|ol)(\s+(class="ll-[\w -]*"|aria-[a-z]+="[^"<>]*"|role="status"|hidden))*\s*>$/;
+// The sheep: one svg of paths, polygons and rects, in its own div.
+const SHEEP_TAG = /^<\/?(svg|path|polygon|rect)\b[^<>]*>$/;
+const SHEEP_OPEN = '<div class="ll-sheep"><svg', SHEEP_CLOSE = "</svg></div>";
+const WORK_SCRIPT = '<script>(function(){\nvar main=document.querySelector("[data-ss-work]");';
+function isLiveLinkPage(page) {
+  if (!/<meta name="description" content="Spacesheep is working on it\b/.test(page)) return false;
+  const open = "<body>\n<main data-ss-work>\n", close = "</main>\n";
+  const start = page.indexOf(open), end = page.lastIndexOf(close);
+  if (start < 0 || end < start) return false;
+  // After main: the page's own script, then the end of the page.
+  const after = page.slice(end + close.length);
+  const scriptEnd = after.indexOf("</script>");
+  if (!after.startsWith(WORK_SCRIPT) || scriptEnd < 0 || after.slice(scriptEnd).trim() !== "</script>\n</body>\n</html>".trim()) return false;
+  let main = page.slice(start + open.length, end);
+  // The sheep, cut out whole once it is only the sheep's own shapes.
+  const s0 = main.indexOf(SHEEP_OPEN), s1 = main.indexOf(SHEEP_CLOSE, s0);
+  if (s0 < 0 || s1 < 0) return false;
+  const sheep = main.slice(s0 + '<div class="ll-sheep">'.length, s1 + "</svg>".length).split(/(<[^>]*>)/).filter((t) => t.trim());
+  if (!sheep.every((t) => SHEEP_TAG.test(t))) return false;
+  main = main.slice(0, s0) + main.slice(s1 + SHEEP_CLOSE.length);
+  const own = new Map();
+  const tokens = main.split(/(<[^>]*>)/).filter((t) => t.trim());
+  for (let i = 0; i < tokens.length; i++) {
+    const line = tokens[i].match(LIVE_LINK_OWN);
+    if (line) {
+      // Its own line: the tag, plain text, its close.
+      if (tokens[i + 2] !== `</${line[1]}>` || tokens[i + 1].includes("<")) return false;
+      own.set(line[2], tokens[i + 1]);
+      i += 2;
+    } else if (!LIVE_LINK_TAG.test(tokens[i]) && tokens[i].trim() !== "▾") return false;
+  }
+  return own.get("working") === "Spacesheep is working on it" && own.has("note");
+}
 function isBlank(h) {
   const page = (h || "").replace(/\r\n/g, "\n").trim();
   if (!page) return true;
+  if (isLiveLinkPage(page)) return true;
   const base = baseHtml();
   // Before v1.2.22 the first version also carried <meta name="ss-workspace" content="design"> after the chat meta.
   const older = (t) => firstPage(t, base).replace(/(<meta name="ss-chat"[^>]*>)/, '$1\n<meta name="ss-workspace" content="design">');
@@ -806,6 +847,9 @@ if (cmd === "start") {
       const base = titled(baseHtml(), title || "Untitled");
       if (!setWork(base) || !write("draw/starter", "1\n")) process.exit(2);
       pushed = push("--html", emptyCanvas(base));
+      // A new build on a page made just before (a live link, a new blank space) opens as start --new does, so the
+      // person watches it fill in rather than finding a link in the chat.
+      openInBrowser(((got.out.match(/^ *url: (.*)$/m) || [])[1] || "").trim() || link);
     } else remove("draw/starter"); // a revision: section 7, not a new build
     statusSaid(await status, first);
     if (pushed !== null) console.log(`${pushed ? "pushed the empty canvas" : "the empty canvas wasn't pushed (draw/fold.log)"}\nwork/index.html held no design: the starter is in its place\n${NEXT}`);
