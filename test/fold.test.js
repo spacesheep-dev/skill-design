@@ -345,7 +345,8 @@ test("start says the next step, and push names the starter's placeholders after 
   // Only the first section and its about block change: its menu's name and lines, and its placeholders' markers, ids and
   // words. "second" keeps its names.
   const expected = edited.replace('aria-label="Menu for First"', 'aria-label="Menu for Night &amp; Watch"').replace('data-ss-say="Use First" title="Use First">', 'data-ss-say="Use Night &amp; Watch" title="Use Night &amp; Watch">')
-    .replace('data-ss-say="Another round of First" title="Another round of First">', 'data-ss-say="Another round of Night &amp; Watch" title="Another round of Night &amp; Watch">').replace('<!-- part:first --><div class="drawing" data-ss-id="first-drawing"><h2>First</h2>', '<!-- part:night-watch --><div class="drawing" data-ss-id="night-watch-drawing"><h2>Night &amp; Watch</h2>').replace("<!-- /part:first -->", "<!-- /part:night-watch -->")
+    .replace('data-ss-say="Another round of First" title="Another round of First">', 'data-ss-say="Another round of Night &amp; Watch" title="Another round of Night &amp; Watch">')
+    .replace('data-ss-say="Design review of First" title="Design review of First">', 'data-ss-say="Design review of Night &amp; Watch" title="Design review of Night &amp; Watch">').replace('<!-- part:first --><div class="drawing" data-ss-id="first-drawing"><h2>First</h2>', '<!-- part:night-watch --><div class="drawing" data-ss-id="night-watch-drawing"><h2>Night &amp; Watch</h2>').replace("<!-- /part:first -->", "<!-- /part:night-watch -->")
     // and its about block, which follows its slug and name
     .replace('data-about-of="first" data-ss-id="first-about"', 'data-about-of="night-watch" data-ss-id="night-watch-about"')
     .replace('<!-- part:first-about --><p data-ss-id="first-about-drawing">What First is', '<!-- part:night-watch-about --><p data-ss-id="night-watch-about-drawing">What Night &amp; Watch is')

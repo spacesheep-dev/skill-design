@@ -726,12 +726,14 @@ function retire() {
   log(`a revision: the last build (${moved.join(", ")}) put aside in ${to}`);
   return `the last build's frame and parts are put aside in ${to}: edit work/index.html, and a save sends it as it is`;
 }
-// A direction card's ⋯ menu, for a name as it is written in the section's data-ss-label: Use this ("Use <name>")
-// and Another round ("Another round of <name>"), each said in the chat as the person.
+// A direction card's ⋯ menu, for a name as it is written in the section's data-ss-label: Use this ("Use <name>"),
+// Another round ("Another round of <name>") and Design review ("Design review of <name>": a review of that frame
+// against the design laws, references/laws.md), each said in the chat as the person.
 function cardMenu(n) {
   return `<div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for ${n}">⋯</button>` +
   `<div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use ${n}" title="Use ${n}"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button>` +
-  `<button type="button" class="round" role="menuitem" data-ss-say="Another round of ${n}" title="Another round of ${n}">Another round</button></div></div>`;
+  `<button type="button" class="round" role="menuitem" data-ss-say="Another round of ${n}" title="Another round of ${n}">Another round</button>` +
+  `<button type="button" class="review" role="menuitem" data-ss-say="Design review of ${n}" title="Design review of ${n}">Design review</button></div></div>`;
 }
 // The starter's placeholders keep its names (part:first, part:second, part:third) until fold.js renames each
 // with the slug of the section holding it, and its heading with that section's name; each section's menu (or an
@@ -991,6 +993,9 @@ function kitted(page) {
   const check = /\/\* check: start \*\/[\s\S]*?\/\* check: end \*\//, nowCheck = base.match(check)[0];
   if (check.test(out)) out = out.replace(check, () => nowCheck);
   else if (!out.includes("ss-fault/")) atEnd(`<script>\n${nowCheck}\n</script>\n`);
+  // Each direction's ⋯ menu, the starter's for its name: an older one gains the items since (Design review).
+  out = out.replace(/(<section\b[^>]*data-ss-label="([^"]*)"[^>]*>)([\s\S]*?)(?=<\/section>)/g, (m, open, label, body) =>
+    open + body.replace(/<div class="card-menu[^"]*" data-ss-canvas="label">[\s\S]*?<\/div><\/div>/, (b) => (b.includes('class="review"') ? b : cardMenu(label))));
   return out;
 }
 if (cmd === "kit") {
