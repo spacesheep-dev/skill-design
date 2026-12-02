@@ -1,6 +1,6 @@
 # The design laws
 
-Read this only for a review against the design laws: when the person asks for any review of a design ("a design review", "check it against design principles", "review the UX"), or says yes to the offer after the first version (SKILL.md, section 6). A normal build never reads it: each kind's file carries the laws it keeps, and check.js runs its checks every time.
+Read this only for a review against the design laws: when the person asks for any review of a design ("a design review", "check it against design principles", "review the UX"), or says yes to the offer after the first version (SKILL.md, section 6). "Design review of <name>", what a frame's ⋯ menu says, asks for that direction alone: review it and its views, and pin only on them. A normal build never reads it: each kind's file carries the laws it keeps, and check.js runs its checks every time.
 
 ## The review
 

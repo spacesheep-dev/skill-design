@@ -345,7 +345,8 @@ test("start says the next step, and push names the starter's placeholders after 
   // Only the first section and its about block change: its menu's name and lines, and its placeholders' markers, ids and
   // words. "second" keeps its names.
   const expected = edited.replace('aria-label="Menu for First"', 'aria-label="Menu for Night &amp; Watch"').replace('data-ss-say="Use First" title="Use First">', 'data-ss-say="Use Night &amp; Watch" title="Use Night &amp; Watch">')
-    .replace('data-ss-say="Another round of First" title="Another round of First">', 'data-ss-say="Another round of Night &amp; Watch" title="Another round of Night &amp; Watch">').replace('<!-- part:first --><div class="drawing" data-ss-id="first-drawing"><h2>First</h2>', '<!-- part:night-watch --><div class="drawing" data-ss-id="night-watch-drawing"><h2>Night &amp; Watch</h2>').replace("<!-- /part:first -->", "<!-- /part:night-watch -->")
+    .replace('data-ss-say="Another round of First" title="Another round of First">', 'data-ss-say="Another round of Night &amp; Watch" title="Another round of Night &amp; Watch">')
+    .replace('data-ss-say="Design review of First" title="Design review of First">', 'data-ss-say="Design review of Night &amp; Watch" title="Design review of Night &amp; Watch">').replace('<!-- part:first --><div class="drawing" data-ss-id="first-drawing"><h2>First</h2>', '<!-- part:night-watch --><div class="drawing" data-ss-id="night-watch-drawing"><h2>Night &amp; Watch</h2>').replace("<!-- /part:first -->", "<!-- /part:night-watch -->")
     // and its about block, which follows its slug and name
     .replace('data-about-of="first" data-ss-id="first-about"', 'data-about-of="night-watch" data-ss-id="night-watch-about"')
     .replace('<!-- part:first-about --><p data-ss-id="first-about-drawing">What First is', '<!-- part:night-watch-about --><p data-ss-id="night-watch-about-drawing">What Night &amp; Watch is')
@@ -1834,6 +1835,32 @@ test("a save with pictures measures with the starter's check, and fails when the
   assert.ok(fs.readFileSync(file, "utf8").includes("about-h/"), "the page measures its about blocks now");
   assert.match(w.stdout, /about blocks not fitted: the page measured but couldn't be written or pushed/);
   assert.notEqual(w.status, 0, "a fit that didn't reach the page fails the save");
+});
+
+test("each direction's menu has Design review, which asks for a review of that frame, and kit gives it to an older menu", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  // An older page: its menus have Use this and Another round only.
+  const review = /<button type="button" class="review" role="menuitem" data-ss-say="Design review of ([^"]+)" title="Design review of \1">Design review<\/button>/g;
+  fs.writeFileSync(file, BASE.replace(review, ""));
+  assert.equal(fs.readFileSync(file, "utf8").match(review), null);
+  assert.equal(fold(["kit"]).status, 0);
+  const page = fs.readFileSync(file, "utf8");
+  assert.deepEqual([...page.matchAll(review)].map((m) => m[1]), ["First", "Second", "Third"], "each menu has it, for its own name, after Another round");
+  assert.match(page, /Another round<\/button><button type="button" class="review"/);
+  assert.equal(fold(["kit"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "kit again changes nothing");
+  // A menu written by hand: its closing tags on lines of their own, and an item of its own, which stays.
+  const own = '<button type="button" class="notes" role="menuitem" data-ss-say="Review notes on Second">Review notes</button>';
+  const hand = page.replace(review, "").replace('Another round</button></div></div>', 'Another round</button>\n  </div>\n</div>')
+    .replace('title="Another round of Second">Another round</button>', (m) => m + own);
+  assert.match(hand, /Another round<\/button>\n  <\/div>\n<\/div>/);
+  fs.writeFileSync(file, hand);
+  assert.equal(fold(["kit"]).status, 0);
+  const kept = fs.readFileSync(file, "utf8");
+  assert.deepEqual([...kept.matchAll(review)].map((m) => m[1]), ["First", "Second", "Third"], "every menu gains it, however its tags are laid out");
+  assert.ok(kept.includes(own + '<button type="button" class="review"'), "the menu's own item stays, before Design review");
 });
 
 test("a save of the same page as the newest version says which version holds it, never just saved", () => {

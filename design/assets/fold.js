@@ -726,12 +726,14 @@ function retire() {
   log(`a revision: the last build (${moved.join(", ")}) put aside in ${to}`);
   return `the last build's frame and parts are put aside in ${to}: edit work/index.html, and a save sends it as it is`;
 }
-// A direction card's ⋯ menu, for a name as it is written in the section's data-ss-label: Use this ("Use <name>")
-// and Another round ("Another round of <name>"), each said in the chat as the person.
+// A direction card's ⋯ menu, for a name as it is written in the section's data-ss-label: Use this ("Use <name>"),
+// Another round ("Another round of <name>") and Design review ("Design review of <name>": a review of that frame
+// against the design laws, references/laws.md), each said in the chat as the person.
 function cardMenu(n) {
   return `<div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for ${n}">⋯</button>` +
   `<div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use ${n}" title="Use ${n}"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button>` +
-  `<button type="button" class="round" role="menuitem" data-ss-say="Another round of ${n}" title="Another round of ${n}">Another round</button></div></div>`;
+  `<button type="button" class="round" role="menuitem" data-ss-say="Another round of ${n}" title="Another round of ${n}">Another round</button>` +
+  `<button type="button" class="review" role="menuitem" data-ss-say="Design review of ${n}" title="Design review of ${n}">Design review</button></div></div>`;
 }
 // The starter's placeholders keep its names (part:first, part:second, part:third) until fold.js renames each
 // with the slug of the section holding it, and its heading with that section's name; each section's menu (or an
@@ -991,7 +993,24 @@ function kitted(page) {
   const check = /\/\* check: start \*\/[\s\S]*?\/\* check: end \*\//, nowCheck = base.match(check)[0];
   if (check.test(out)) out = out.replace(check, () => nowCheck);
   else if (!out.includes("ss-fault/")) atEnd(`<script>\n${nowCheck}\n</script>\n`);
+  // Each direction's ⋯ menu gains Design review, last in its list, as the starter's has it; whatever else it holds
+  // stays as it is.
+  out = out.replace(/(<section\b[^>]*data-ss-label="([^"]*)"[^>]*>)([\s\S]*?)(?=<\/section>)/g, (m, open, label, body) => open + withReview(body, label));
   return out;
+}
+// A section's body with Design review added to its ⋯ menu (the first <div class="menu"> in its first card-menu),
+// before the menu's own closing tag: unchanged with no menu, or one that has the item already.
+function withReview(body, label) {
+  const card = /<div\b[^>]*class="card-menu\b[^"]*"[^>]*>/.exec(body);
+  if (!card) return body;
+  const closing = (from) => { const tags = /<(\/?)div\b[^>]*>/g; tags.lastIndex = from; for (let depth = 1, t; (t = tags.exec(body)); ) if (!(depth += t[1] ? -1 : 1)) return t.index; return -1; };
+  const cardEnd = closing(card.index + card[0].length);
+  if (cardEnd < 0 || /class="review"/.test(body.slice(card.index, cardEnd))) return body;
+  const menu = /<div\b[^>]*class="menu"[^>]*>/.exec(body.slice(card.index, cardEnd));
+  if (!menu) return body;
+  const end = closing(card.index + menu.index + menu[0].length);
+  if (end < 0) return body;
+  return body.slice(0, end) + `<button type="button" class="review" role="menuitem" data-ss-say="Design review of ${label}" title="Design review of ${label}">Design review</button>` + body.slice(end);
 }
 if (cmd === "kit") {
   const page = read("work/index.html");
