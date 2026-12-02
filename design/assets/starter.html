@@ -314,7 +314,7 @@
   /* stat row: even columns, two by two on a phone */
   .k-stats { --k-cols: 4; display: grid; grid-template-columns: repeat(var(--k-cols), minmax(0, 1fr)); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
   .k-stats:has(> :nth-child(3):last-child) { --k-cols: 3; } .k-stats:has(> :nth-child(2):last-child) { --k-cols: 2; }
-  @container (max-width: 40rem) { .k-stats { --k-cols: 2; } .k-stats:has(> :nth-child(3):last-child) > :last-child { grid-column: 1 / -1; } }
+  @container (max-width: 40rem) { .k-stats { --k-cols: 2; } .k-stats > :nth-child(3):last-child { grid-column: 1 / -1; } }
   /* density sets the size and the room: a tight direction's figures are small and close, a roomy one's large and open */
   :where(.k-stat) { display: grid; gap: var(--s1); padding-top: var(--s3); border-top: var(--rule) solid var(--line); }
   :where(.k-stat) :where(b, strong) { display: block; font: var(--display-weight) clamp(var(--step-2), calc(var(--step-3) + (var(--density) - 1) * 32px), var(--step-5))/1.05 var(--font-display); font-variant-numeric: tabular-nums; }
