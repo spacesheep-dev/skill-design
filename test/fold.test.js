@@ -1837,6 +1837,22 @@ test("a save with pictures measures with the starter's check, and fails when the
   assert.notEqual(w.status, 0, "a fit that didn't reach the page fails the save");
 });
 
+test("each direction's menu has Design review, which asks for a review of that frame, and kit gives it to an older menu", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  // An older page: its menus have Use this and Another round only.
+  const review = /<button type="button" class="review" role="menuitem" data-ss-say="Design review of ([^"]+)" title="Design review of \1">Design review<\/button>/g;
+  fs.writeFileSync(file, BASE.replace(review, ""));
+  assert.equal(fs.readFileSync(file, "utf8").match(review), null);
+  assert.equal(fold(["kit"]).status, 0);
+  const page = fs.readFileSync(file, "utf8");
+  assert.deepEqual([...page.matchAll(review)].map((m) => m[1]), ["First", "Second", "Third"], "each menu has it, for its own name, after Another round");
+  assert.match(page, /Another round<\/button><button type="button" class="review"/);
+  assert.equal(fold(["kit"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "kit again changes nothing");
+});
+
 test("a save of the same page as the newest version says which version holds it, never just saved", () => {
   const { folder, fold } = setup();
   assert.equal(fold(["start", "--new", "Poster"]).status, 0);
