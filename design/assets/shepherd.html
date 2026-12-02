@@ -84,7 +84,6 @@ html:not(:has([data-ss-canvas-area])) .direction:not(.on){display:none;}
 .about-spec dd{margin:0;}
 .about-swatch{display:inline-block;width:.8em;height:.8em;margin-right:.2em;border-radius:2px;vertical-align:-.05em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bar-ink) 30%,transparent);}
 .about-frames{margin:0;padding:0;list-style:none;font-size:.82em;color:var(--bar-muted);}
-.about-frames li::before{content:attr(data-n) " ";white-space:pre;color:var(--bar-ink);font:500 .9em/1.4 ui-monospace,Menlo,monospace;}
 html:not(:has([data-ss-canvas-area])) .about{display:none;}
 [data-ss-canvas-area][data-narrow] .about{display:none;}
 .frame-back,.frame-use,.frame-round{flex:none;}
@@ -303,11 +302,6 @@ const area = document.querySelector('[data-ss-canvas-area]');
 if (!area) return;
 const narrow = area.clientWidth > 0 && area.clientWidth < 600;
 if (area.hasAttribute('data-narrow') !== narrow) area.toggleAttribute('data-narrow', narrow);
-const frames = [...area.querySelectorAll('[data-ss-frame]')];
-for (const li of area.querySelectorAll('.about-frames li[data-frame]')) {
-const at = frames.findIndex((f) => f.dataset.ssId === li.dataset.frame), n = at < 0 ? '' : String(at + 1).padStart(2, '0');
-if (li.dataset.n !== n) li.dataset.n = n;
-}
 for (const a of area.querySelectorAll('.about[data-about-of]')) {
 const d = area.querySelector('section.direction[data-ss-id="direction-' + CSS.escape(a.dataset.aboutOf) + '"]');
 const dd = [...a.querySelectorAll('.about-spec dt')].find((t) => /^colou?r$/i.test(t.textContent.trim()))?.nextElementSibling;
