@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.51
+
+- A frame's caption in its about block no longer carries the frame's number. The canvas already shows that number twice (its number box and the frame's label row), so the caption list was a third copy. The about script stops writing `data-n`, and the caption's `::before` is gone, in base.html, starter.html and shepherd.html. Pages built before keep their own copy of the old rule until their next kit update.
+
 ## v1.2.50
 
 - A space made as a live link before Design starts (another skill's first step, or the MCP's `live_link`) is now a new build: `fold.js start <link>` treats its "Spacesheep is working on it" page as blank only while it is that page as made (its own lines in `<main data-ss-work>`, nothing else a person could see), so the starter and the empty canvas go up instead of a revision of the placeholder. Before, the build skipped the starter. A design written into the placeholder (its description and main kept) is still a revision.

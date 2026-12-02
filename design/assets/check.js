@@ -562,7 +562,7 @@ if (aboutPage && !FLOW) for (const d of dirs.filter((x) => !x.of)) {
   const missing = ["Type", "Colour", "Density", "Modes"].filter((k) => !terms.get(k.toLowerCase()));
   if (missing.length) fail(d.slug, file, `its about spec row lacks ${missing.join(", ")}: a <dl class="about-spec" data-ss-id="${d.slug}-about-spec"> with a <div><dt>…</dt><dd>…</dd></div> for each of Type, Colour, Density and Modes`);
   const frames = [d, ...every.filter((v) => v.of === d.slug)];
-  // Captions count only in the block's numbered list, where the canvas numbers them.
+  // Captions count only in the block's caption list (ol.about-frames), one <li> a frame.
   const list = (text.match(/<ol\b[^>]*class="[^"]*\babout-frames\b[^"]*"[^>]*>([\s\S]*?)<\/ol>/) || [])[1] || "";
   const caps = new Map([...list.matchAll(/<li\b([^>]*)>([\s\S]*?)<\/li>/g)].map((m) => [attrs(m[1])["data-frame"], shown(m[2])]).filter(([k]) => k));
   for (const f of frames) {
