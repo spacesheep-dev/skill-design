@@ -135,28 +135,30 @@ test("SKILL.md keeps the laws out of section 3 and points at the kind's file", (
 // A law review is pinned on the design: one comment a finding, on its block. Shepherd's
 // @comment line is parsed by this pattern (the app's fast-protocol.ts, COMMENT).
 const SHEPHERD_COMMENT = /^[\s>*_`]*@comment[ \t]+\[([^\]\s]{1,120})\][ \t]*(?:["\u201c\u201e\u00ab]([^"\u201d\u201c\u00bb]{1,400})["\u201d\u00bb][ \t]*[:,\u2013\u2014-]?[ \t]*)?(.*)$/;
-const MISS = /^(\d+)\. ([^:]+): ([^.]+(?:\.[^ ][^.]*)*)\. Here: (.+)\. Fix: (.+)\.$/;
-const PASS = /^✓ ([^:]+): (.+)\. Here: (.+)\.$/;
-const CHANGED = /^(\d+)\. ([^:]+): (.+)\. Before: (.+)\. After: (.+)\.$/;
+const MISS = /^\*\*([^:*]+):\*\* ([^.]+(?:\.[^ ][^.]*)*)\. Here: (.+)\. Fix: (.+)\.$/;
+const PASS = /^✅ \*\*([^:*]+):\*\* (.+)\. Here: (.+)\.$/;
+const CHANGED = /^\*\*([^:*]+):\*\* (.+)\. Before: (.+)\. After: (.+)\.$/;
 
 test("a law review leaves one pin a finding, in the shapes laws.md gives, each naming a law from its list", () => {
   const laws = read("references/laws.md");
   const review = laws.slice(laws.indexOf("## The review"), laws.indexOf("## The laws"));
-  assert.match(review, /- A miss: `<n>\. <Law>: <what it says, in a line>\. Here: <what it means for this part>\. Fix: <the fix>\.`/);
-  assert.match(review, /- A pass: `✓ <Law>: <what it says, in a line>\. Here: <how this part keeps it>\.`/);
-  assert.match(review, /`<n>\. <Law>: <what it says, in a line>\. Before: <what it was>\. After: <what it is now>\.`/);
+  assert.match(review, /- A miss: `\*\*<Law>:\*\* <what it says, in a line>\. Here: <what it means for this part>\. Fix: <the fix>\.`/);
+  assert.match(review, /- A pass: `✅ \*\*<Law>:\*\* <what it says, in a line>\. Here: <how this part keeps it>\.`/);
+  assert.match(review, /`\*\*<Law>:\*\* <what it says, in a line>\. Before: <what it was>\. After: <what it is now>\.`/);
   const examples = [...review.matchAll(/^   - A (?:miss|pass): `[^`]+` \("([^"]+)"\)$/gm)].map((m) => m[1]);
   assert.equal(examples.length, 2, "one example miss and one example pass");
   const [miss, pass] = examples;
   const m = miss.match(MISS), p = pass.match(PASS);
   assert.ok(m, `the example miss has the miss shape: ${miss}`);
   assert.ok(p, `the example pass has the pass shape: ${pass}`);
-  for (const law of [m[2], p[1]]) assert.ok(LAWS.includes(law), `${law} is a law in the list`);
+  for (const law of [m[1], p[1]]) assert.ok(LAWS.includes(law), `${law} is a law in the list`);
   for (const pin of examples) {
-    assert.doesNotMatch(pin, /[*`_#[\]]/, `plain words, no markdown (Shepherd's comments take none): ${pin}`);
+    assert.doesNotMatch(pin, /^\d+\. /, `no number to start it: the comment rail draws it as a list numbered 1: ${pin}`);
+    assert.doesNotMatch(pin.replace(/\*\*[^*]+\*\*/g, ""), /[*_#>~[\]]/, `only the markdown the comment rail draws: ${pin}`);
     assert.ok(pin.length <= 400, "a pin reads in a few lines");
   }
-  assert.ok("1. Hick's law: each choice shown slows the choice. Before: five plans. After: three plans.".match(CHANGED), "the fixed-pin shape parses");
+  assert.ok("**Hick's law:** each choice shown slows the choice. Before: five plans. After: three plans.".match(CHANGED), "the fixed-pin shape parses");
+  assert.match(review, /start no line that way, and number nothing/, "no numbered pins");
 });
 
 test("pins go on blocks by data-ss-id, through the CLI, Shepherd's @comment line or the MCP, and fit Shepherd's 12 a turn", () => {
@@ -166,8 +168,8 @@ test("pins go on blocks by data-ss-id, through the CLI, Shepherd's @comment line
   assert.match(review, /`create_comment` with `space`, `block`, `quote` and `body`/);
   const shepherd = review.match(/`(@comment \[<data-ss-id>\] "<words>" <the pin>)`/);
   assert.ok(shepherd, "the Shepherd line is given");
-  const parsed = shepherd[1].replace("<data-ss-id>", "tidewell-hero").replace("<words>", "Book a trial").replace("<the pin>", "1. Fitts's law: x. Here: y. Fix: z.").match(SHEPHERD_COMMENT);
-  assert.deepEqual(parsed && parsed.slice(1), ["tidewell-hero", "Book a trial", "1. Fitts's law: x. Here: y. Fix: z."], "Shepherd's parser reads its block, words and pin");
+  const parsed = shepherd[1].replace("<data-ss-id>", "tidewell-hero").replace("<words>", "Book a trial").replace("<the pin>", "**Fitts's law:** x. Here: y. Fix: z.").match(SHEPHERD_COMMENT);
+  assert.deepEqual(parsed && parsed.slice(1), ["tidewell-hero", "Book a trial", "**Fitts's law:** x. Here: y. Fix: z."], "Shepherd's parser reads its block, words and pin");
   const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
   const [, misses, passes] = review.match(/up to (\w+) misses, then up to (\w+) passes/);
   const cap = Number(review.match(/one line a pin, at most (\d+)/)[1]);
