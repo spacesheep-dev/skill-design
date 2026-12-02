@@ -101,7 +101,7 @@
   /* about: start */
   /* Each direction's about block (data-about-of="<slug>"): what it is for and how to try it, its spec row, and a
      numbered caption for each of its frames. It sits on the canvas 120 px above its direction, as wide as it, its
-     words at the foot of its 560 px, just over the direction's label, so a row's blocks end on one line and short
+     words at the foot of its 560 px (or the height a save fitted it to, in its style), just over the direction's label, so a row's blocks end on one line and short
      words leave no empty band between them and the design; outside the design: no
      picture, PDF, HTML export or build prompt has it, and without the canvas it doesn't show. Its type stays 13 px
      on screen at any zoom, from 20 to 36 px. Under 600 px of canvas width (a phone at Fit) the blocks would run into
@@ -1005,6 +1005,22 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
   // shows the next face in the stack, as a phone without it does). Measured, since fonts.check says yes to any name.
   const has = (f) => { const c = document.createElement('canvas').getContext('2d'), t = 'mmmmmmmmmmlli 0O@ WQgy';
     return ['monospace', 'serif', 'sans-serif'].some((g) => { c.font = `72px ${g}`; const a = c.measureText(t).width; c.font = `72px "${f}", ${g}`; return c.measureText(t).width !== a; }); };
+  // about-h: how tall each about block's words are at the type the canvas gives them when it fits the page (36 px,
+  // its most), on a copy at the block's width, so fold.js can fit the block to them: ss-note/about-h/<slug>.png?h=<px>.
+  for (const a of document.querySelectorAll('aside.about[data-about-of]')) {
+    const w = parseFloat(a.style.width), slug = a.dataset.aboutOf;
+    if (!(w > 0) || !/^[a-z0-9-]+$/.test(slug)) continue;
+    const c = a.cloneNode(true);
+    for (const e of [c, ...c.querySelectorAll('[data-ss-id], [id]')]) { e.removeAttribute('data-ss-id'); e.removeAttribute('id'); }
+    Object.assign(c.style, { position: 'absolute', left: '-99999px', top: '0', width: `${w}px`, height: 'auto', display: 'flex', opacity: '1', visibility: 'hidden' });
+    c.style.setProperty('--ss-cz', '.2');
+    c.style.setProperty('--about-fit', '1');
+    document.body.append(c);
+    if (c.lastElementChild) c.lastElementChild.style.marginBottom = '0';
+    const h = Math.ceil(c.getBoundingClientRect().height);
+    c.remove();
+    if (h > 0) new Image().src = `ss-note/about-h/${slug}.png?h=${h}`;
+  }
   const told = new Set();
   for (const sec of document.querySelectorAll('section.direction')) {
     const cs = getComputedStyle(sec);

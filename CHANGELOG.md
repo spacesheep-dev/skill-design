@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.54
+
+- An about block no longer holds 560 px whatever its words need, and rows of frames no longer stand far apart. A save with pictures now measures each block's words at the type the canvas gives them at Fit (36 px), and fits the block to them: its height (a `height` in its style) is those words plus the room left over the frame at that zoom, within 120 to 560 px, and it stands that height plus 120 px above its direction. Then each row of frames moves up to 320 px under everything above it (the gap rounds use), never down and never so close a block meets the row above; the first row stays put, and anything else on the canvas moves with its row. Round lines end at a block's real top. The page is placed again and pushed after the pictures; the next save keeps it. check.js takes a fitted block's own height as its place. A page from before this release gets the new measuring through `fold.js kit`. On a page laid out like PROJ-28's, the canvas goes from 13,224 to 9,156 px tall.
+
 ## v1.2.53
 
 - A design review's pins read better in the page's comments. A pass starts with ✅ instead of ✓, which was easy to miss. No pin starts with a number any more: the comments show a line like `2. ...` as a list numbered 1, so every pin read `1.`; the reply still numbers the misses, in the order pinned, for "fix 2 and 4". The law's name is in bold, and a pin shows values rather than describing them: colours, sizes and counts in `code`, and a miss whose fix changes values can end with a small Now / Fix table (not in a Shepherd turn, where a pin is one line). With a shell, a pin and its quoted words are written to `pin.md` and `quote.md` in the review folder through quoted heredocs and posted with `"$(cat ...)"`, so backticks, `$`, quotes and line breaks reach the page as written; typed inside double quotes, the shell ran what was in backticks and dropped inner quotes, which broke the exact match of a quote. (`pin=$(cat <<'PIN' ...)` was not used: macOS's bash 3.2 can't parse it when the pin holds an apostrophe, as in Fitts's law.)

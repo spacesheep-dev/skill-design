@@ -1020,6 +1020,11 @@ const FRAME_SIZES = { desktop: [1280, 800], tablet: [820, 1180], phone: [390, 84
 // spec row and its frames' captions, on the canvas above it and outside the design. It stands ABOUT_LIFT above its
 // direction (its own 560 px, then 120 px for the direction's label row and its ⋯ chip), at the same x and as wide as its frame.
 const ABOUT_LIFT = 680;
+// A block a save has fitted to its words carries its own height (style height, set from the save's pictures): it
+// then stands that height plus 120 px above its direction. One without stands ABOUT_LIFT above it.
+const ABOUT_H = ABOUT_LIFT - 120;
+const aboutH = (tag) => { const m = (attrOf(tag, "style") || "").match(/(?:^|;)\s*height:\s*([\d.]+)px/); return m ? +m[1] : ABOUT_H; };
+const liftOf = (tag) => aboutH(tag) + 120;
 const ABOUT = /<aside\b[^>]*\sdata-about-of="[^"]*"[^>]*>(?:(?!<aside\b)[\s\S])*?<\/aside>/g;
 const aboutBlock = (slug, name, x, y, w) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y - ABOUT_LIFT}" style="width:${w}px">
   <!-- part:${slug}-about --><p data-ss-id="${slug}-about-drawing">What ${name} is for and how to try it, once it is drawn.</p><!-- /part:${slug}-about -->
@@ -1060,7 +1065,7 @@ function placeAbout(page) {
     if (!d) return /data-ss-id="(first|second|third)-about-drawing"/.test(block) ? "" : block;
     if ([d.x, d.y, d.w].some((v) => v === null)) return block;
     let tag = open;
-    for (const [k, v] of [["data-ss-x", d.x], ["data-ss-y", d.y - ABOUT_LIFT]])
+    for (const [k, v] of [["data-ss-x", d.x], ["data-ss-y", d.y - liftOf(open)]])
       tag = attrOf(tag, k) === null ? tag.replace(/>$/, ` ${k}="${v}">`) : tag.replace(new RegExp(`\\s${k}="[^"]*"`), ` ${k}="${v}"`);
     tag = !/\sstyle="[^"]*"/.test(tag) ? tag.replace(/>$/, ` style="width:${d.w}px">`)
       : tag.replace(/\sstyle="[^"]*"/, (m) => /width:\s*[\d.]+px/.test(m) ? m.replace(/width:\s*[\d.]+px/, `width:${d.w}px`) : m.replace(/;?\s*"$/, `;width:${d.w}px"`));
@@ -1161,15 +1166,15 @@ function withLines(page) {
     .filter((pv) => pv.every((d) => [d.x, d.y, d.w, d.h].every((n) => n !== null)));
   if (!pairs.length) return found ? put("") : page;
   // A version with an about block above it is joined at the block's top, so the line never crosses its words.
-  const blocks = aboutsOf(page), abouts = new Set(blocks.map((a) => a.of));
+  const blocks = aboutsOf(page), abouts = new Map(blocks.map((a) => [a.of, liftOf(a.block.match(/^<aside\b[^>]*>/)[0])]));
   // What a line must not cross: every frame on the canvas and every about block, but its own two ends'.
   const boxes = all.filter((d) => [d.x, d.y, d.w, d.h].every((v) => v !== null)).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, of: d.slug }))
     .concat(blocks.map((a) => {
       const tag = a.block.match(/^<aside\b[^>]*>/)[0], w = ((attrOf(tag, "style") || "").match(/width:\s*([\d.]+)px/) || [])[1];
-      return { x: num(attrOf(tag, "data-ss-x")), y: num(attrOf(tag, "data-ss-y")), w: w ? +w : null, h: ABOUT_LIFT - 120, of: a.of };
+      return { x: num(attrOf(tag, "data-ss-x")), y: num(attrOf(tag, "data-ss-y")), w: w ? +w : null, h: aboutH(tag), of: a.of };
     }).filter((b) => [b.x, b.y, b.w].every((v) => v !== null)));
   const lines = pairs.map(([p, v]) => {
-    const ax = p.x + p.w / 2, ay = p.y + p.h, bx = v.x + v.w / 2, by = v.y - (abouts.has(v.slug) ? ABOUT_LIFT : 0);
+    const ax = p.x + p.w / 2, ay = p.y + p.h, bx = v.x + v.w / 2, by = v.y - (abouts.get(v.slug) || 0);
     const mid = by - ROW_GAP * 0.7 > ay + 24 ? by - ROW_GAP * 0.7 : (ay + by) / 2;
     return { ax, ay, bx, by, mid, via: detour(boxes.filter((b) => b.of !== p.slug && b.of !== v.slug), ax, ay, bx, by, mid) };
   });
@@ -1189,6 +1194,64 @@ function withLines(page) {
   if (found) return put(html);
   const { at, lead } = afterLast(page, all);
   return page.slice(0, at) + lead + html + page.slice(at);
+}
+// Each about block fitted to its words, from the save's pictures: words is a Map of slug to the height its words
+// take at the type the canvas gives them when it fits the page (36 px, the most, under 36% zoom). The block takes
+// that height, plus the room its words leave over the frame at that zoom (40 px on screen, so 40 / zoom), within
+// 120 to ABOUT_H; the zoom is the one the canvas opens at, fitting the page's width in a 1280 px window (or the
+// whole page, when that is at least half size). Then each row of frames moves up by what its tallest block gave
+// back (down, by what it grew), and everything under it with it, so every gap above a block stays as it was and
+// nothing comes to overlap; the blocks and the lines are placed again. Blocks with no words measured stay as they are.
+const FIT_W = 1280, FIT_H = 800, ABOUT_TIGHT = true;
+function fitAbouts(page, words, tight) {
+  const flat = blanked(page), dirs = directionsOf(page).filter((d) => [d.x, d.y, d.w, d.h].every((v) => v !== null));
+  if (!dirs.length || !words.size) return page;
+  const blocks = aboutsOf(page), tags = new Map(blocks.map((a) => [a.of, a.block.match(/^<aside\b[^>]*>/)[0]]));
+  const xs = dirs.flatMap((d) => [d.x, d.x + d.w]), ys = dirs.flatMap((d) => [d.y - (tags.has(d.slug) ? liftOf(tags.get(d.slug)) : 0), d.y + d.h]);
+  const W = Math.max(...xs) - Math.min(...xs), H = Math.max(...ys) - Math.min(...ys);
+  let z = Math.min(1, (FIT_W - 48) / W, (FIT_H - 48) / H);
+  if (z < 0.5) z = Math.min(1, (FIT_W - 48) / W);
+  const room = Math.max(0, 40 / z - 120), height = new Map();
+  for (const [slug, px] of words) if (tags.has(slug) && px > 0) height.set(slug, Math.min(ABOUT_H, Math.max(120, Math.ceil((px + room + 16) / 8) * 8)));
+  // Each row (frames at one y), from the top: it keeps its place (the first row) or comes up by what its tallest
+  // block gives back, and with tight, up to ROW_GAP under everything above its block; it never comes so close that
+  // its block would meet what is above it.
+  const rows = [...new Set(dirs.map((d) => d.y))].sort((a, b) => a - b), save = new Map();
+  let total = 0, bottom = -Infinity;
+  for (const y of rows) {
+    const row = dirs.filter((d) => d.y === y), own = row.filter((d) => tags.has(d.slug) && !d.view);
+    const was = own.length ? Math.max(...own.map((d) => liftOf(tags.get(d.slug)))) : 0;
+    const lift = own.length ? Math.max(...own.map((d) => (height.get(d.slug) ?? aboutH(tags.get(d.slug))) + 120)) : 0;
+    let at = y - total - (bottom === -Infinity ? 0 : was - lift);
+    if (bottom !== -Infinity) {
+      if (tight && at - lift > bottom + ROW_GAP) at = bottom + ROW_GAP + lift;
+      if (lift && at - lift < bottom + LINE_CLEAR * 2) at = bottom + LINE_CLEAR * 2 + lift;
+    }
+    total = y - at;
+    save.set(y, total);
+    bottom = Math.max(bottom, ...row.map((d) => at + d.h));
+  }
+  const shift = (y) => { let s = 0; for (const r of rows) if (r <= y) s = save.get(r); return s; };
+  // Every place on the canvas but the blocks and the lines (placed again below) moves with its row.
+  const area = /<div\b[^>]*\sdata-ss-canvas-area(?=[\s=>])[^>]*>/i.exec(flat);
+  const from = area ? area.index + area[0].length : 0;
+  let out = page;
+  const edits = [];
+  for (const m of flat.slice(from).matchAll(/<([a-z][a-z0-9-]*)\b[^>]*\sdata-ss-y="(-?[\d.]+)"[^>]*>/gi)) {
+    if (/\sdata-about-of=|\sdata-round-lines(?=[\s=>])/.test(m[0])) continue;
+    const y = +m[2], s = shift(y);
+    if (s) edits.push([from + m.index, m[0], m[0].replace(/\sdata-ss-y="[^"]*"/, ` data-ss-y="${+(y - s).toFixed(1)}"`)]);
+  }
+  for (const [at, was, now] of edits.reverse()) out = out.slice(0, at) + now + out.slice(at + was.length);
+  // Each measured block takes its height.
+  out = eachAbout(out, (block, of) => {
+    if (!height.has(of)) return block;
+    const open = block.match(/^<aside\b[^>]*>/)[0], h = `height:${height.get(of)}px`, st = attrOf(open, "style");
+    const tag = st === null ? open.replace(/>$/, ` style="${h}">`)
+      : open.replace(/\sstyle="[^"]*"/, () => ` style="${/(?:^|;)\s*height:\s*[\d.]+px/.test(st) ? st.replace(/((?:^|;)\s*)height:\s*[\d.]+px/, `$1${h}`) : `${st.replace(/;?\s*$/, "")};${h}`}"`);
+    return tag + block.slice(open.length);
+  });
+  return withLines(placeAbout(out));
 }
 // Where something goes after the last direction: the start of the next line when nothing else is on the rest of
 // its line, else right after its </section> on a line of its own (lead), so a page that closes the canvas area
@@ -1768,7 +1831,7 @@ if (cmd === "save") {
     const widths = (d) => sizes.get(d) || [1440, 390];
     // A prototype's flow is pictured in each state the Prototype bar offers: each screen once more for every value
     // of each switch or choice but the one it opens on (<slug>-<token>-<value>-390.png), the page told which by its address.
-    const faults = new Map(), notes = new Set();
+    const faults = new Map(), notes = new Set(), aboutWords = new Map();
     // A page whose check script predates states (it reads no ss-state) would picture each as it opens: none is taken.
     const states = [], STATES = 48;
     let statesLeft = [];
@@ -1806,6 +1869,8 @@ if (cmd === "save") {
           for (const x of a.resource_failures || []) {
             const m = String(x.url || "").match(/\/ss-fault\/([a-z0-9-]+)\/(narrow|wide|cut|broken|overlap|redraw)\/([^/?]+)\.png\?t=([^&]*)/);
             if (m && m[1] === d) faults.set(`${w} ${m.slice(1, 4).join(" ")}`, `fault at ${w} px: ${d}: ${decodeURIComponent(m[3])} "${decodeURIComponent(m[4])}": ${KIND[m[2]]}`);
+            const ah = String(x.url || "").match(/\/ss-note\/about-h\/([a-z0-9-]+)\.png\?h=(\d+)/);
+            if (ah) aboutWords.set(ah[1], Math.max(aboutWords.get(ah[1]) || 0, +ah[2]));
             const u = String(x.url || "").match(/\/ss-note\/redraw-unmeasured\.png\?t=([^&]*)/);
             if (u) notes.add(`redraw not measured: ${decodeURIComponent(u[1])}; the pictures still count`);
             const n = String(x.url || "").match(/\/ss-note\/font-missing\.png\?t=([^&]*)&d=([^&]*)/);
@@ -1824,6 +1889,12 @@ if (cmd === "save") {
     const jobs = [...slugs.flatMap((d) => widths(d).map((w) => () => shot(d, w))), ...states.map((x) => () => shot(x.d, widths(x.d)[0], x))], shots = [];
     for (let i = 0; i < jobs.length; i += 8) shots.push(...await Promise.all(jobs.slice(i, i + 8).map((j) => j())));
     for (const l of faults.values()) say(l);
+    // The about blocks, fitted to the words the pictures measured: the page as it now stands is placed again and
+    // pushed, and the next save keeps it (this one is saved already).
+    if (aboutWords.size) {
+      const now = read("work/index.html") || "", fitted = fitAbouts(now, aboutWords, ABOUT_TIGHT);
+      if (fitted !== now) say(rework(fitted) && push("--html", fitted) ? "about blocks fitted to their words and the rows placed again: pushed; the next save keeps it" : "about blocks not fitted: the page couldn't be written or pushed (draw/fold.log)");
+    }
     if (statesLeft.length && faults.size) say(`${statesLeft.length} state${statesLeft.length > 1 ? "s" : ""} not pictured, past the ${STATES} a save takes: look at them on the page itself`);
     for (const l of notes) say(l); // not a fault: the save passes or fails on the rest
     // The last line says what to do, in its first words: a picture missing means save again; a layout fault

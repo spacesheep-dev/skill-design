@@ -544,8 +544,10 @@ if (aboutPage && !FLOW) for (const d of dirs.filter((x) => !x.of)) {
   if (!tag) { fail(d.slug, "work/index.html", `no about block: add <aside class="about no-print" data-about-of="${d.slug}" data-ss-id="${d.slug}-about"> at the start of the canvas area, then ${fix.replace("write its about block, ", "")}`); continue; }
   const t = attrs(tag[0].slice(6, -1)), where = `work/index.html:${lineAt(page, tag.index)}`;
   const x = +a["data-ss-x"], y = +a["data-ss-y"], w = (SIZES[a["data-ss-frame"]] || (/^(\d+)x\d+$/i.exec(a["data-ss-frame"] || "") || [, NaN]).slice(1).map(Number))[0];
-  if (isFinite(x) && isFinite(y) && (+t["data-ss-x"] !== x || +t["data-ss-y"] !== y - ABOUT_LIFT))
-    fail(d.slug, where, `its about block stands apart from it: give it data-ss-x="${x}" data-ss-y="${y - ABOUT_LIFT}", ${ABOUT_LIFT} px above its direction`);
+  // A block a save fitted to its words carries its height, and stands that plus 120 px above its direction.
+  const own = (/(?:^|;)\s*height:\s*([\d.]+)px/.exec(t.style || "") || [])[1], lift = own ? +own + 120 : ABOUT_LIFT;
+  if (isFinite(x) && isFinite(y) && (+t["data-ss-x"] !== x || +t["data-ss-y"] !== y - lift))
+    fail(d.slug, where, `its about block stands apart from it: give it data-ss-x="${x}" data-ss-y="${y - lift}", ${lift} px above its direction`);
   if (isFinite(w) && !new RegExp(`(^|;)\\s*width:\\s*${w}px`).test(t.style || "")) fail(d.slug, where, `its about block is not as wide as its frame: give it style="width:${w}px"`);
   const dir = `draw/${d.slug}-about`, files = htmlIn(dir);
   const units = files.length ? files.map((f) => ({ file: path.join(dir, f), text: read(path.join(dir, f)) || "" }))

@@ -78,7 +78,7 @@ A skeleton is the page's arrangement: one column, a lead item over a list, a gri
 
 ## About blocks
 
-Each direction has an about block on the canvas above it, `<aside class="about no-print" data-about-of="<slug>">`, for the person choosing. It is commentable and outside the design: no picture, PDF, export or build prompt carries it. The starter has one per direction at the start of the canvas area, with an empty `<!-- part:<slug>-about -->`; fold.js keeps each 680 px above its direction and as wide as its frame, and `fold.js round` gives each version one. One design keeps its section's block; push drops the starter's others.
+Each direction has an about block on the canvas above it, `<aside class="about no-print" data-about-of="<slug>">`, for the person choosing. It is commentable and outside the design: no picture, PDF, export or build prompt carries it. The starter has one per direction at the start of the canvas area, with an empty `<!-- part:<slug>-about -->`; fold.js keeps each above its direction and as wide as its frame: 680 px above at first, then, once a save's pictures have measured its words, its own height (a `height` in its style) plus 120 px, with the rows of frames pulled up to 320 px under what is above them, and `fold.js round` gives each version one. One design keeps its section's block; push drops the starter's others.
 
 Its words go in last, once the direction can be tried: its helper writes them (references/helper.md), else you do, as `draw/<slug>-about/01.html`. In your own words, never quoting the person:
 
