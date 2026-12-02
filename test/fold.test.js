@@ -1244,6 +1244,12 @@ test("a round's line goes round the frames and about blocks between a parent and
   keepsOff(close.runs, [[1600, 850, 1280, 800], [0, 850, 1280, 800], [3200, 850, 1280, 800]]);
   assert.deepEqual(close.end, [2240, 800]);
   assert.ok(close.runs.some(([[x1, y1], [x2, y2]]) => y1 === y2 && y1 > 800 && y1 < 850), "it turns between Task and the frame under it");
+  // 36 px under the parent, and 36 px over the version: each turn keeps LINE_CLEAR off the frame it passes.
+  const tight = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, 836) + sec("public", 1600, 836) + sec("empty", 3200, 836) +
+    sec("panel", 1600, 1672, ' data-version-of="task" data-round="2"') + `</div>\n`;
+  const snug = roundRuns(withLines(tight));
+  keepsOff(snug.runs, [[1600 - 24, 836 - 24, 1280 + 48, 800 + 48], [0 - 24, 836 - 24, 1280 + 48, 800 + 48], [3200 - 24, 836 - 24, 1280 + 48, 800 + 48]]);
+  assert.deepEqual(snug.end, [2240, 800]);
 });
 
 test("the starter carries the lines' rules as round adds them to an older page, shown only on the canvas", () => {

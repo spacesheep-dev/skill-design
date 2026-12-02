@@ -1113,12 +1113,12 @@ function crosses(boxes, xa, ya, xb, yb) {
 // frame or an about block in rows between them: the corners, from the version's end to the parent's, of a route
 // that leaves the parent 96 px under its bottom, runs down the nearest clear gap between columns and comes across
 // at mid. A frame closer under the parent (or over the version) than that moves the turn into the space between
-// them. Null when the plain route is clear, or when no way round is (the plain route stays then).
+// them, LINE_CLEAR off the frame where that space is narrow. Null when the plain route is clear, or when no way round is (the plain route stays then).
 function detour(boxes, ax, ay, bx, by, mid) {
   if (!crosses(boxes, bx, mid, bx, by) && !crosses(boxes, ax, mid, bx, mid) && !crosses(boxes, ax, ay, ax, mid)) return null;
   const uniq = (v) => [...new Set(v)];
-  const turns = uniq([ay + 96, ...boxes.filter((b) => b.y > ay && b.y < mid).map((b) => (ay + b.y) / 2).sort((p, q) => q - p)]);
-  const mids = uniq([mid, ...boxes.filter((b) => b.y + b.h > ay && b.y + b.h < by).map((b) => (b.y + b.h + by) / 2).sort((p, q) => q - p)]);
+  const turns = uniq([ay + 96, ...boxes.filter((b) => b.y > ay && b.y < mid).map((b) => Math.min((ay + b.y) / 2, b.y - LINE_CLEAR)).filter((t) => t > ay).sort((p, q) => q - p)]);
+  const mids = uniq([mid, ...boxes.filter((b) => b.y + b.h > ay && b.y + b.h < by).map((b) => Math.max((b.y + b.h + by) / 2, b.y + b.h + LINE_CLEAR)).filter((m) => m < by).sort((p, q) => q - p)]);
   for (const turn of turns) for (const m of mids) {
     if (turn > m - 32) continue;
     // The columns' edges over the drop, and a gap's middle as each place to try, the outside of the outer ones too.
