@@ -704,7 +704,8 @@ function fold() {
 // top-left of the first block of the part it wrote last, saying that part's status line. A helper's parts are its
 // direction's and those named after it (night-watch-about, night-watch-phone: the longest direction slug they start
 // with, so a direction called night keeps out of night-watch's). One that wrote nothing for 2 minutes
-// leaves. Each is named before its status line's colon (Night Watch: prices).
+// leaves. Each is named before its status line's colon and says the rest (Night Watch: prices: Night Watch, prices),
+// which the canvas shows as one pill, the name first.
 const DOOR_IDLE = 120 * 1000, DOOR_EVERY = 15 * 1000;
 function cursorsOf(drawn, dirs = [], now = Date.now()) {
   const slugs = drawn.map((d) => d.slug), helpers = new Map();
@@ -716,9 +717,10 @@ function cursorsOf(drawn, dirs = [], now = Date.now()) {
   const out = [];
   for (const [own, d] of helpers) {
     if (now - d.at > DOOR_IDLE) continue;
-    const name = (d.status.includes(": ") ? d.status.split(": ")[0] : own.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())).slice(0, 24);
+    const named = d.status.indexOf(": "), words = named > 0 ? d.status.slice(named + 2).trim() : d.status;
+    const name = (named > 0 ? d.status.slice(0, named) : own.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())).slice(0, 24);
     const c = { id: own.slice(0, 24).replace(/-+$/, ""), name, cur: { a: d.block || `direction-${own}`, x: 0, y: 0 } };
-    if (d.status) c.say = { text: d.status, id: "status", done: false };
+    if (words) c.say = { text: words, id: "status", done: false };
     out.push(c);
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));

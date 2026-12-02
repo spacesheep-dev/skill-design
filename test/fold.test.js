@@ -332,9 +332,9 @@ test("the writer shows each helper drawing as a cursor on its newest block, sayi
     assert.equal(b[0].url, `/api/space/${SPACE}/agents`);
     assert.equal(b[0].auth, "Bearer ss_test");
     assert.deepEqual(b[0].body.agents, [
-      { id: "lift", name: "Lift", cur: { a: "lift-about-intro", x: 0, y: 0 }, say: { text: "Lift: what it is", id: "status", done: false } },
-      { id: "lift-and-ramp", name: "Both", cur: { a: "lift-and-ramp-way", x: 0, y: 0 }, say: { text: "Both: the way round", id: "status", done: false } },
-      { id: "stairs", name: "Stairs", cur: { a: "stairs-route", x: 0, y: 0 }, say: { text: "Stairs: the route", id: "status", done: false } },
+      { id: "lift", name: "Lift", cur: { a: "lift-about-intro", x: 0, y: 0 }, say: { text: "what it is", id: "status", done: false } },
+      { id: "lift-and-ramp", name: "Both", cur: { a: "lift-and-ramp-way", x: 0, y: 0 }, say: { text: "the way round", id: "status", done: false } },
+      { id: "stairs", name: "Stairs", cur: { a: "stairs-route", x: 0, y: 0 }, say: { text: "the route", id: "status", done: false } },
     ]);
     assert.deepEqual(b[b.length - 1].body.agents, [{ id: "lift", name: "Lift", gone: true }, { id: "lift-and-ramp", name: "Both", gone: true }, { id: "stairs", name: "Stairs", gone: true }]);
   } finally { d.close(); }
