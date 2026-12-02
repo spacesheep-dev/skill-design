@@ -974,8 +974,10 @@ test("kit brings a page made before device views up to the starter's switcher an
   let i = 0;
   const old = BASE.replace(span, () => was[i++]).replace(/\n *<div class="switcher-views"[^>]*><\/div>/, "")
     .replace(/@container \(max-width: 40rem\)/g, "@media (max-width: 40rem)").replace("5cqi", "5vw")
-    .replace(/\n *<div class="export no-print">.*/, "").replace("<!-- design: end -->\n", "");
+    .replace(/\n *<div class="export no-print">.*/, "").replace("<!-- design: end -->\n", "")
+    .replace(".k-stats > :nth-child(3):last-child {", ".k-stats:has(> :nth-child(3):last-child) > :last-child {");
   assert.equal(i, 2);
+  assert.match(old, /\.k-stats:has\(> :nth-child\(3\):last-child\) > :last-child/, "the page as it was has the stat row's :has rule, which restyled every block on a canvas drag");
   assert.doesNotMatch(old, /class="export|<!-- design: end -->/, "the page as it was has no Export and no end mark");
   assert.notEqual(old, BASE);
   const page = path.join(folder, "work", "index.html");

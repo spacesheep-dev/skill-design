@@ -948,7 +948,7 @@ function areaed(page) {
 // styles' in a <style>, the script's in a <script>), the script's in a <script> of its own when the page has
 // none (one design, whose script was dropped), the device buttons' row (before the switcher's line, else at
 // the end of the switcher, else in a nav of its own, shown only when it has buttons), and container queries
-// for the kit's phone rules in the starter's own <style>, and the starter's layout check (/* check: start */ …
+// for the kit's phone rules in the starter's own <style> (and its stat row's rule without :has), and the starter's layout check (/* check: start */ …
 // /* check: end */) for the page's marked one, or in a <script> of its own on a page with none, and Export last in the
 // bar's row (a bar with no row gets none) with the page's end mark. It changes work/index.html and the writer's frame,
 // if there is one, and pushes nothing: the view's own Edits come next.
@@ -987,7 +987,9 @@ function kitted(page) {
   const first = [...out.matchAll(span)].find((m) => kind(out, m.index) === "style"), at = first ? first.index : -1;
   const open = out.lastIndexOf("<style", at), close = out.indexOf("</style>", at);
   if (at >= 0 && open >= 0 && close > at) out = out.slice(0, open) + out.slice(open, close).replace(/@media \(max-width: 40rem\)/g, "@container (max-width: 40rem)")
-    .replace(/clamp\(var\(--step-3\), 5vw, var\(--step-5\)\)/g, "clamp(var(--step-3), 5cqi, var(--step-5))") + out.slice(close);
+    .replace(/clamp\(var\(--step-3\), 5vw, var\(--step-5\)\)/g, "clamp(var(--step-3), 5cqi, var(--step-5))")
+    // The stat row's last of three, without :has: the same element, and the canvas no longer restyles every block on a drag.
+    .replace(/\.k-stats:has\(> :nth-child\(3\):last-child\) > :last-child \{/g, ".k-stats > :nth-child(3):last-child {") + out.slice(close);
   // The layout check the save's pictures run (?ss-check): the starter's in place of the page's own marked one,
   // or in a <script> of its own at the page's end when the page has none, so its pictures are measured.
   const check = /\/\* check: start \*\/[\s\S]*?\/\* check: end \*\//, nowCheck = base.match(check)[0];
