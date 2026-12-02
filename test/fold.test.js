@@ -118,7 +118,7 @@ if (process.env.FAKE_SLOW_GET) fs.appendFileSync(path.join(dir, "times.log"), JS
 if (a[0] === "spaces" && a[1] === "get" && process.env.FAKE_GET_REFUSED) { console.error("not_found: Nothing by that name or id here."); process.exit(1); }
 if (a[0] === "read" && process.env.FAKE_SLOW_READ) { setTimeout(() => { fs.mkdirSync("work", { recursive: true }); fs.writeFileSync("work/index.html", fs.readFileSync(process.env.FAKE_PAGE)); process.exit(0); }, 1000); return; }
 if (a[0] === "spaces" && a[1] === "get") {
-  const done = () => { if (process.env.FAKE_SLOW_GET) fs.appendFileSync(path.join(dir, "times.log"), JSON.stringify([a[0], "end", Date.now()]) + "\\n"); console.log("title: " + (process.env.FAKE_NO_TITLE ? "" : "Untitled") + "\\n  id: ${SPACE}"); process.exit(0); };
+  const done = () => { if (process.env.FAKE_SLOW_GET) fs.appendFileSync(path.join(dir, "times.log"), JSON.stringify([a[0], "end", Date.now()]) + "\\n"); console.log("title: " + (process.env.FAKE_NO_TITLE ? "" : "Untitled") + "\\n  id: ${SPACE}\\n  owner: @james\\n  url: https://stage.test/@james/summer-street-party"); process.exit(0); };
   if (process.env.FAKE_SLOW_GET) setTimeout(done, 1500); else done();
   return;
 }
@@ -182,8 +182,8 @@ test("start --new opens the new space's link in the browser, on this test's stan
   assert.equal(openedLog(root, true).trim(), "https://stage.test/s");
 });
 
-// A live link's page, as the MCP's live_link makes it before the first version (cut down: its sheep, clouds and
-// script are left out). Another skill can make the space this way before Design starts.
+// A live link's page, as the MCP's live_link makes it before the first version (cut down: its styles, most of its
+// sheep and clouds, and its script are left out). Another skill can make the space this way before Design starts.
 const LIVE_LINK = `<!doctype html>
 <html lang="en">
 <head>
@@ -195,9 +195,16 @@ const LIVE_LINK = `<!doctype html>
 </head>
 <body>
 <main data-ss-work>
-<h1 data-ss-id="working">Spacesheep is working on it</h1>
-<p class="ll-what" data-ss-id="what">Summer street party poster</p>
-<p class="ll-note" data-ss-id="note">The finished page will appear right here, at this same link.</p>
+<div class="ll-sky" aria-hidden="true"><i class="ll-cloud ll-c1"></i><div class="ll-sheep"><svg viewBox="0 0 16 13"><path class="ss-wool" d="M1 1h14v11H1z"/></svg></div></div>
+<div class="ll-body">
+<h1 data-ss-id="working" data-ss-react="off">Spacesheep is working on it</h1>
+<p class="ll-what" data-ss-id="what" data-ss-react="off">🎉 Summer street party poster</p>
+<p class="ll-desc" data-ss-id="desc" data-ss-react="off">A poster for the summer street party.</p>
+<p class="ll-note" data-ss-id="note" data-ss-react="off">The finished page will appear right here, at this same link.</p>
+<p class="ll-step" role="status" aria-live="polite" hidden><span class="ll-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ll-step-text"></span></p>
+<details class="ll-log" hidden><summary class="ll-pill"><span class="ll-log-sum"></span><span class="ll-chev" aria-hidden="true">▾</span></summary><ol class="ll-steps" aria-label="Done so far"></ol></details>
+<p class="ll-meta ll-pill" hidden></p>
+</div>
 </main>
 <script>(function(){var main=document.querySelector("[data-ss-work]");if(!main)return;})()</script>
 </body>
@@ -208,16 +215,36 @@ test("start on a live link's page builds from the starter and opens the page in 
   const show = { SPACESHEEP_NO_OPEN: "", CI: "", SSH_CONNECTION: "", SSH_TTY: "", DISPLAY: ":0" };
   const live = setup();
   fs.writeFileSync(path.join(live.root, "page.html"), LIVE_LINK);
-  const r = live.fold(["start", "https://stage.test/s"], { ...show, FAKE_PAGE: path.join(live.root, "page.html") });
+  // Started by the space's id: the page that opens is the url spaces get answers, not the id given.
+  const r = live.fold(["start", SPACE], { ...show, FAKE_PAGE: path.join(live.root, "page.html") });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /work\/index\.html held no design: the starter is in its place/);
   assert.equal(live.sent().filter((x) => x.html).length, 1, "the empty canvas goes up over the live link's page");
-  assert.equal(openedLog(live.root, true).trim(), "https://stage.test/s");
+  assert.equal(openedLog(live.root, true).trim(), "https://stage.test/@james/summer-street-party");
   const design = setup();
   fs.writeFileSync(path.join(design.root, "page.html"), '<!DOCTYPE html><title>Poster</title><meta name="description" content="Spacesheep is working on it: a line the person wrote"><section class="direction" data-ss-section data-ss-id="direction-bunting"><h1 data-ss-id="bunting-title">Summer Street Party</h1></section>');
   assert.equal(design.fold(["start", "https://stage.test/s"], { ...show, FAKE_PAGE: path.join(design.root, "page.html") }).status, 0);
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
   assert.equal(openedLog(design.root, false), "", "a design is a revision: nothing opens");
+});
+
+test("a design written into a live link's page (its description and main kept) is a revision: no starter, nothing opened", { skip: process.platform === "win32" }, () => {
+  const show = { SPACESHEEP_NO_OPEN: "", CI: "", SSH_CONNECTION: "", SSH_TTY: "", DISPLAY: ":0" };
+  const written = LIVE_LINK.replace('<h1 data-ss-id="working" data-ss-react="off">Spacesheep is working on it</h1>', '<section class="direction"><h1>Summer Street Party</h1></section>');
+  const kept = LIVE_LINK.replace("</main>", '</main>\n<section class="direction"><h1>Summer Street Party</h1></section>');
+  const media = LIVE_LINK.replace('<p class="ll-meta ll-pill" hidden></p>', '<img src="poster.png" alt="">');
+  for (const page of [written, kept, media]) {
+    assert.notEqual(page, LIVE_LINK);
+    const s = setup();
+    fs.writeFileSync(path.join(s.root, "page.html"), page);
+    const r = s.fold(["start", "https://stage.test/s"], { ...show, FAKE_PAGE: path.join(s.root, "page.html") });
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stdout, /the starter is in its place/);
+    assert.equal(s.sent().filter((x) => x.html).length, 0, "nothing pushed over the design");
+    assert.equal(fs.readFileSync(path.join(s.folder, "work/index.html"), "utf8").trim(), page.trim(), "the design stays in work/index.html");
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+    assert.equal(openedLog(s.root, false), "");
+  }
 });
 
 test("a refused save ends 'save refused' with the reason and the instruction to stop, not the refusal's advice", () => {

@@ -607,12 +607,29 @@ const platformBlank = (title) => `<!doctype html>
 // skill's first version from start --new. Nothing else, however empty it looks: if the platform changes its new
 // page by a character, start reads it as a design and the starter is laid by hand, and nothing is lost.
 const knownPage = (make) => new RegExp(`^${make("\u0000").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split("\u0000").join("[^<]*")}$`);
+// A live link's page (another skill, or the MCP's live_link, made the space first): "Spacesheep is working on it"
+// until the first version. It is blank only while it is that page as made: its own lines in <main data-ss-work> and
+// nothing else the person could see. A design written into it (its main kept, a section in place of its heading) is
+// a design, and start revises it.
+const LIVE_LINK_OWN = /<(h1|p)\b[^>]*\bdata-ss-id="(working|what|desc|note)"[^>]*>([^<]*)<\/\1>/g;
+function isLiveLinkPage(page) {
+  if (!/<meta name="description" content="Spacesheep is working on it\b/.test(page)) return false;
+  const body = (page.match(/<body\b[^>]*>([\s\S]*)<\/body>/i) || [])[1];
+  const main = body && body.match(/<main data-ss-work>([\s\S]*)<\/main>/);
+  if (!main) return false;
+  // Outside main the page has only its script.
+  if (body.replace(main[0], "").replace(/<script\b[\s\S]*?<\/script>/gi, "").trim()) return false;
+  const own = new Map([...main[1].matchAll(LIVE_LINK_OWN)].map((m) => [m[2], m[3]]));
+  if (own.get("working") !== "Spacesheep is working on it" || !own.has("note")) return false;
+  // What is left is the sky, the sheep and the empty status lines: no ids, no media, no links, no text.
+  const rest = main[1].replace(LIVE_LINK_OWN, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "");
+  if (/\bdata-ss-(id|section)\b|<(section|article|img|picture|video|canvas|iframe|object|embed|form|input|button|a|table)\b/i.test(rest)) return false;
+  return !rest.replace(/<[^>]*>/g, "").replace(/▾/g, "").trim();
+}
 function isBlank(h) {
   const page = (h || "").replace(/\r\n/g, "\n").trim();
   if (!page) return true;
-  // A live link's page (another skill, or the MCP's live_link, made the space first): "Spacesheep is working on
-  // it" until the first version. It holds nothing of the person's, so the build starts from the starter.
-  if (/<main data-ss-work[\s>]/.test(page) && /<meta name="description" content="Spacesheep is working on it\b/.test(page)) return true;
+  if (isLiveLinkPage(page)) return true;
   const base = baseHtml();
   // Before v1.2.22 the first version also carried <meta name="ss-workspace" content="design"> after the chat meta.
   const older = (t) => firstPage(t, base).replace(/(<meta name="ss-chat"[^>]*>)/, '$1\n<meta name="ss-workspace" content="design">');
