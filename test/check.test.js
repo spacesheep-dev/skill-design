@@ -677,6 +677,12 @@ test("each direction's about block has an intro of 2 or 3 sentences, a spec row 
     'third  its about block stands apart from it: give it data-ss-x="3200" data-ss-y="-680", 680 px above its direction',
     "third  its about intro is 1 sentence and 7 words: 2 or 3 sentences, at most 60 words, what it is for and how to try it",
   ]);
+  // A block a save fitted to its words carries its height, and stands that plus 120 px above its direction.
+  const fitted = ABOUT_FILLED.replace('data-about-of="third" data-ss-id="third-about" data-ss-x="3200" data-ss-y="-680" style="width:1280px"', 'data-about-of="third" data-ss-id="third-about" data-ss-x="3200" data-ss-y="-440" style="width:1280px;height:320px"');
+  assert.notEqual(fitted, ABOUT_FILLED);
+  assert.deepEqual(aboutLines(fitted), [], "a fitted block at its own height over its direction passes");
+  assert.deepEqual(aboutLines(fitted.replace('data-ss-y="-440" style="width:1280px;height:320px"', 'data-ss-y="-680" style="width:1280px;height:320px"')).map((l) => l.replace(/  work\/index\.html:\d+  /, "  ")),
+    ['third  its about block stands apart from it: give it data-ss-x="3200" data-ss-y="-440", 440 px above its direction']);
   const noBlock = ABOUT_FILLED.replace(/<aside class="about no-print" data-about-of="second"[\s\S]*?<\/aside>\n\n/, "");
   assert.match(aboutLines(noBlock).join("\n"), /^second  work\/index\.html  no about block: add <aside class="about no-print" data-about-of="second" data-ss-id="second-about">/m);
   const quoted = aboutLines(ABOUT_FILLED.replace("for owners who check once a month", "so owners never miss a mooring fee"), "ask: Make sure owners never miss a mooring fee again\n<!-- end brief -->\n");

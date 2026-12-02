@@ -20,6 +20,8 @@ const CLI = `#!/usr/bin/env node
 const fs = require("fs"), path = require("path");
 const a = process.argv.slice(2), dir = process.env.FAKE_DIR;
 fs.appendFileSync(path.join(dir, "calls.log"), JSON.stringify(a) + "\\n");
+// FAKE_REFUSE_LATE_PUSH: the page push after a save's pictures is refused (the pictures have been taken by then).
+if (a[0] === "call" && a[1] === "push_live" && process.env.FAKE_REFUSE_LATE_PUSH && fs.readFileSync(path.join(dir, "calls.log"), "utf8").includes('"screenshot"')) { console.error("forbidden: This account may not do this here."); process.exit(1); }
 if (a[0] === "call" && process.env.FAKE_TOO_BIG && (a[1] === "list_files" || a[1] === "get_file")) {
   const q = JSON.parse(fs.readFileSync(0, "utf8"));
   fs.appendFileSync(path.join(dir, "stdin.log"), JSON.stringify(q) + "\\n");
@@ -1225,7 +1227,7 @@ const keepsOff = (runs, boxes) => {
         `the run ${[x1, y1, x2, y2]} keeps off the box at ${[x, y]}`);
 };
 test("a round's line goes round the frames and about blocks between a parent and its version, through the gap between columns", () => {
-  const { withLines } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast"]);
+  const { withLines } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast"]);
   const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
   const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px"><p>About</p></aside>\n`;
   // Task's version sits two rows below it, and Public stands between them in Task's column, as on a real page.
@@ -1719,9 +1721,17 @@ test("a flow's state pictures: at most 48, the rest named in the save's last lin
   assert.equal(w.status, 0, w.stdout);
   assert.match(w.stdout, /pictures done: 51 pictures, no layout faults; 24 states not pictured, past the 48 a save takes \(.+\): look at them on the page itself/);
   assert.equal(shots().filter((c) => c.join(" ").includes("ss-state")).length, 48);
-  // The same page with a check from before states, ss-state named elsewhere on it: the screens alone, and a line
+  // A check from before states, between its marks: the save brings the starter's, so the states are pictured.
+  {
+    const before = shots().length;
+    fs.writeFileSync(path.join(folder, "work", "index.html"), page("<script>/* check: start */ old(); /* check: end */</script><p>ss-state</p>", screen("a", 0) + screen("b", 470) + screen("c", 940)));
+    w = save();
+    assert.match(w.stdout, /layout check: the starter's, in place of the page's older one/);
+    assert.equal(shots().length - before, 51);
+  }
+  // A check from before states with no marks, ss-state named elsewhere on it: the screens alone, and a line
   // saying what brings them.
-  for (const old of ["<script>/* check: start */ old(); /* check: end */</script><p>ss-state</p>", "<script>u.get('ss-state')</script>"]) {
+  for (const old of ["<script>u.get('ss-state')</script>"]) {
     const before = shots().length;
     fs.writeFileSync(path.join(folder, "work", "index.html"), page(old, screen("a", 0) + screen("b", 470) + screen("c", 940)));
     w = save();
@@ -1750,6 +1760,80 @@ test("a word broken mid-word is a layout fault, and a face the pictures lack is 
   assert.notEqual(w.status, 0);
   assert.match(w.stdout, /fault at \d+ px: bunting: p\.bunting-note "Canggu": a word split across two lines with no hyphen of its own/);
   assert.match(w.stdout, /layout check failed/);
+});
+
+test("the about blocks fit the words the pictures measure, and rows come up to 320 px under what is above, never down", () => {
+  const { fitAbouts } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "eachAbout", "placeAbout", "isFlow", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast", "FIT_Z", "fitAbouts"]);
+  const sec = (slug, x, y, more = "", frame = "desktop") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="${frame}" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
+  const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px">\n  <!-- part:${slug}-about --><p>About ${slug}</p><!-- /part:${slug}-about -->\n</aside>\n`;
+  // Two rows 2,700 px apart as a design laid them, a phone view 96 px under the second, and a round under it.
+  const page = `<div data-ss-canvas-area>\n${about("home", 0, -680)}${about("board", 1600, -680)}${about("task", 0, 2020)}${about("panel", 0, 4844)}` +
+    sec("home", 0, 0) + sec("board", 1600, 0) + sec("task", 0, 2700) + sec("panel", 0, 5524, ' data-version-of="task" data-round="2"') +
+    sec("task-phone", 0, 3596, ' data-view-of="task"', "phone") + `<p data-ss-canvas-item data-ss-x="0" data-ss-y="3000">A note</p>\n</div>\n`;
+  const words = new Map([["home", 300], ["board", 200], ["task", 150], ["panel", 100]]);
+  const out = fitAbouts(page, words, true), at = (re) => out.match(re).slice(1).map(Number);
+  // Sized for 20% zoom, where the words end 40 / 0.2 px over the frame: 80 px into the block, past the 120 under it.
+  const room = 40 / 0.2 - 120;
+  const h = (w) => Math.min(560, Math.max(120, Math.ceil((w + room + 16) / 8) * 8));
+  assert.deepEqual(at(/data-about-of="home" data-ss-id="home-about" data-ss-x="(\d+)" data-ss-y="(-?\d+)" style="width:1280px;height:(\d+)px"/), [0, -(h(300) + 120), h(300)], "the first row stays; its block fits its words, standing its height plus 120 over it");
+  assert.match(out, /data-ss-id="direction-home" data-ss-frame="desktop" data-ss-x="0" data-ss-y="0"/);
+  const lift = h(150) + 120, task = 800 + 320 + lift;
+  assert.match(out, new RegExp(`data-ss-id="direction-task" data-ss-frame="desktop" data-ss-x="0" data-ss-y="${task}"`), "the second row comes up to 320 px under the first, to its block's top");
+  assert.match(out, new RegExp(`data-ss-id="direction-task-phone" data-ss-frame="phone" data-ss-x="0" data-ss-y="${task + 896}"`), "the view keeps its 96 px under its direction: rows never move down to 320");
+  assert.match(out, new RegExp(`data-ss-x="0" data-ss-y="${3000 - (2700 - task)}">A note`), "anything else on the canvas moves with its row");
+  const panel = Number(out.match(/data-ss-id="direction-panel"[^>]*data-ss-y="(\d+)"/)[1]);
+  assert.equal(panel, task + 896 + 844 + 320 + h(100) + 120, "the round comes up under the view, its block's top 320 px below it");
+  assert.match(out, new RegExp(`data-about-of="panel"[^>]*data-ss-y="${panel - h(100) - 120}"`));
+  const lines = out.match(/data-round-lines[^>]*data-ss-y="(\d+)"[^>]*><svg width="([\d.]+)" height="([\d.]+)"/);
+  assert.equal(+lines[1] + +lines[3], panel - h(100) - 120, "the line ends at the round's block's real top");
+  assert.equal(fitAbouts(out, words, true), out, "fitted again with the same words, the same page");
+  const loose = fitAbouts(page, words, false);
+  assert.match(loose, new RegExp(`data-ss-id="direction-task" data-ss-frame="desktop" data-ss-x="0" data-ss-y="${2700 - (560 - h(150))}"`), "without tight, a row comes up only by its block's slack");
+  assert.equal(fitAbouts(page, new Map(), true), page, "nothing measured, nothing moves");
+  // A row with no block, far under the one above, comes up only to leave its label row the room a block's row has.
+  const views = `<div data-ss-canvas-area>\n${about("home", 0, -680)}` + sec("home", 0, 0) + sec("home-phone", 0, 3000, ' data-view-of="home"', "phone") + `</div>\n`;
+  assert.match(fitAbouts(views, new Map([["home", 300]]), true), new RegExp(`data-ss-id="direction-home-phone" data-ss-frame="phone" data-ss-x="0" data-ss-y="${800 + 320 + 240}"`));
+  // Frames side by side at slightly different heights are one row: they move together, and neither drops.
+  const stagger = `<div data-ss-canvas-area>\n${about("home", 0, -680)}${about("board", 1600, -679)}${about("task", 0, 2020)}` + sec("home", 0, 0) + sec("board", 1600, 1) + sec("task", 0, 2700) + `</div>\n`;
+  const st = fitAbouts(stagger, words, true);
+  assert.match(st, /data-ss-id="direction-board" data-ss-frame="desktop" data-ss-x="1600" data-ss-y="1"/, "the second frame of the first row stays where it was");
+  assert.match(st, new RegExp(`data-ss-id="direction-task" data-ss-frame="desktop" data-ss-x="0" data-ss-y="${801 + 320 + h(150) + 120}"`), "the next row comes up under the lower of the two");
+  // A note in the gap above a row: the row comes up only by its block's slack, so its block never meets the note.
+  const noted = `<div data-ss-canvas-area>\n${about("home", 0, -680)}${about("task", 0, 2020)}` + sec("home", 0, 0) + sec("task", 0, 2700) + `<p data-ss-canvas-item data-ss-x="0" data-ss-y="1400">A note</p>\n</div>\n`;
+  const nt = fitAbouts(noted, words, true), top = Number(nt.match(/data-about-of="task"[^>]*data-ss-y="(\d+)"/)[1]);
+  assert.match(nt, /data-ss-y="1400">A note/, "the note stays");
+  assert.equal(top, 2020, "the row's block keeps its top, under the note");
+  assert.match(nt, new RegExp(`data-ss-id="direction-task" data-ss-frame="desktop" data-ss-x="0" data-ss-y="${2020 + h(150) + 120}"`));
+});
+
+test("a save's pictures fit the about blocks to the words they measured, then push the page placed again", () => {
+  const { folder, fold, sent } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html"), before = fs.readFileSync(file, "utf8");
+  const words = ["first", "second", "third"].map((d, i) => ({ url: `https://stage.test/s/ss-note/about-h/${d}.png?h=${200 + i * 10}` }));
+  assert.equal(fold(["save", "Three directions", "Checking", "pictures"], { FAKE_SHOT: "1", FAKE_FAILURES: JSON.stringify(words) }).status, 0);
+  const w = fold(["wait"]);
+  assert.equal(w.status, 0, w.stdout);
+  assert.match(w.stdout, /about blocks fitted to their words and the rows placed again: pushed; the next save keeps it/);
+  const page = fs.readFileSync(file, "utf8");
+  assert.notEqual(page, before);
+  for (const d of ["first", "second", "third"]) assert.match(page, new RegExp(`data-about-of="${d}"[^>]*style="width:1280px;height:\\d+px"`), `${d}'s block has its height`);
+  assert.equal(sent().at(-1).html, page, "the fitted page is pushed");
+});
+
+test("a save with pictures measures with the starter's check, and fails when the fitted page can't be pushed", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  // An older page's check script, between its marks, is the starter's by the time the pictures are taken.
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/\/\* check: start \*\/[\s\S]*?\/\* check: end \*\//, "/* check: start */ /* an older check, ss-fault/ */ /* check: end */"));
+  const words = ["first", "second", "third"].map((d) => ({ url: `https://stage.test/s/ss-note/about-h/${d}.png?h=200` }));
+  assert.equal(fold(["save", "Three directions", "Checking", "pictures"], { FAKE_SHOT: "1", FAKE_FAILURES: JSON.stringify(words), FAKE_REFUSE_LATE_PUSH: "1" }).status, 0);
+  const w = fold(["wait"]);
+  assert.match(w.stdout, /layout check: the starter's, in place of the page's older one/);
+  assert.ok(fs.readFileSync(file, "utf8").includes("about-h/"), "the page measures its about blocks now");
+  assert.match(w.stdout, /about blocks not fitted: the page measured but couldn't be written or pushed/);
+  assert.notEqual(w.status, 0, "a fit that didn't reach the page fails the save");
 });
 
 test("a save of the same page as the newest version says which version holds it, never just saved", () => {
