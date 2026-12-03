@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.57
+
+- Each direction's helper shows on the Design canvas as a named cursor on the block it is drawing, with its status beside the name (the canvas's pill reads `Name · status`). While the writer runs, `fold.js` posts every direction's newest block and its status line to the space's agents door (`/api/space/<id>/agents`) with the CLI's own key, on each change and every 15 s; it takes a cursor down after 2 minutes with no change, and all of them when the writer stops. The name is the status line's words before its colon (else the direction's slug), and a newest part with no status line clears that cursor's line. `SPACESHEEP_APP_ORIGIN` sends the cursors to another app, and `SPACESHEEP_BETA=1` sends the beta cookie so a beta build takes them. A 401, 403 or 404, or five failures in a row, turns cursors off for that run, and the log names only the door's HTTP status. With no key, nothing is sent.
+
 ## v1.2.56
 
 - Dragging or zooming a big Design canvas no longer restyles every block on each move. The stat row's rule for a last third item, `.k-stats:has(> :nth-child(3):last-child) > :last-child`, is now `.k-stats > :nth-child(3):last-child`, which picks the same item without `:has`; under a container query the `:has` form made the browser re-check every block's style on each pan and zoom. On a large Design page in headless Chromium, style time per paint on a drag went from 157 to 14 ms and zoom from 83 to 50 ms, with no visible change. base.html and starter.html have the new rule; `fold.js kit` rewrites the old one in an older page's starter style.
