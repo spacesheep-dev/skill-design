@@ -100,6 +100,7 @@
 // closes leaves it running at most 5 minutes), or after 30 minutes; `write` starts it again.
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 const { execFileSync, execFile, execSync, spawn, spawnSync } = require("child_process");
 
 const argv = process.argv.slice(2);
@@ -675,23 +676,77 @@ const shownChars = (h) => h.replace(/<(style|script|template)\b[\s\S]*?<\/\1>/gi
 function fold() {
   const frame = read("draw/frame.html");
   if (!frame) return null;
-  const statuses = [];
+  const statuses = [], drawn = [];
   let waiting = false;
   const html = frame.replace(/<!-- part:([a-z0-9-]+) -->([\s\S]*?)<!-- \/part:\1 -->/g, (m, slug, inner) => {
     const dir = `draw/${slug}`;
     const names = files(dir);
     let status = "";
     if (names.length) {
-      const fresh = names.some((f) => Date.now() - fs.lstatSync(`${dir}/${f}`).mtimeMs < 300);
+      const times = names.map((f) => fs.lstatSync(`${dir}/${f}`).mtimeMs);
+      const fresh = times.some((t) => Date.now() - t < 300);
       const parts = names.map((f) => read(`${dir}/${f}`) || "");
       if (!fresh) good[slug] = parts.join("\n"); else waiting = true;
       status = ((parts[parts.length - 1].match(/^\s*<!-- status: (.*?) -->/) || [])[1] || "").trim();
+      // For the agent cursors: the part written last, its first block and its status line.
+      const last = times.indexOf(Math.max(...times));
+      drawn.push({ slug, at: times[last], block: (parts[last].match(/data-ss-id="([A-Za-z0-9_-]{1,80})"/) || [])[1] || "",
+        status: ((parts[last].match(/^\s*<!-- status: (.*?) -->/) || [])[1] || "").trim() });
     }
     if (status) statuses.push(status);
     const g = good[slug];
     return `<!-- part:${slug} -->${g === undefined ? inner : shownChars(g) >= 40 ? g : g + inner}<!-- /part:${slug} -->`;
   });
-  return { html, status: statuses.join(" · ").slice(0, 200), waiting };
+  const dirs = [...frame.matchAll(/data-ss-id="direction-([a-z0-9-]+)"/g)].map((m) => m[1]);
+  return { html, status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
+}
+// Agent cursors, sent to the space's agent door (POST /api/space/<id>/agents): one per helper drawing now, at the
+// top-left of the first block of the part it wrote last, saying that part's status line. A helper's parts are its
+// direction's and those named after it (night-watch-about, night-watch-phone: the longest direction slug they start
+// with, so a direction called night keeps out of night-watch's). One that wrote nothing for 2 minutes
+// leaves. Each is named before its status line's colon and says the rest (Night Watch: prices: Night Watch, prices),
+// which the canvas shows as one pill, the name first.
+const DOOR_IDLE = 120 * 1000, DOOR_EVERY = 15 * 1000;
+function cursorsOf(drawn, dirs = [], now = Date.now()) {
+  const slugs = drawn.map((d) => d.slug), helpers = new Map();
+  for (const d of drawn) {
+    const of = (list) => list.filter((s) => d.slug === s || d.slug.startsWith(`${s}-`));
+    const own = of(dirs).sort((a, b) => b.length - a.length)[0] || of(slugs).sort((a, b) => a.length - b.length)[0];
+    if (!helpers.has(own) || helpers.get(own).at < d.at) helpers.set(own, d);
+  }
+  const out = [];
+  for (const [own, d] of helpers) {
+    if (now - d.at > DOOR_IDLE) continue;
+    const named = d.status.indexOf(": "), words = named > 0 ? d.status.slice(named + 2).trim() : d.status;
+    const name = (named > 0 ? d.status.slice(0, named) : own.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase())).slice(0, 24);
+    const c = { id: own.slice(0, 24).replace(/-+$/, ""), name, cur: { a: d.block || `direction-${own}`, x: 0, y: 0 } };
+    c.say = words ? { text: words, id: "status", done: false } : null; // null clears the line the canvas shows
+    out.push(c);
+  }
+  return out.sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+// The CLI's own key and app (env first, then its login file), as `spacesheep` itself finds them; none: no cursors.
+// SPACESHEEP_BETA=1 sends the beta cookie (ss_beta=1), so the app's beta build takes the cursors.
+function doorKey() {
+  const dir = process.env.SPACESHEEP_CONFIG_DIR || path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "spacesheep");
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(path.join(dir, "config.json"), "utf8")); } catch {}
+  const key = String(process.env.SPACESHEEP_KEY || cfg.key || "").replace(/^\s*(["'`]?)(.*?)\1\s*$/, "$2");
+  const app = (process.env.SPACESHEEP_APP_ORIGIN || cfg.appOrigin || "https://spacesheep.dev").replace(/\/$/, "");
+  return key ? { key, app, beta: process.env.SPACESHEEP_BETA === "1" } : null;
+}
+// One batch, in a child node (this loop never yields to fetch), with the key in its environment, never its arguments.
+// It says only the HTTP status (0 for a transport error): nothing the server or the network says reaches the log.
+const DOOR_SEND = `let b="";process.stdin.on("data",(c)=>b+=c).on("end",async()=>{const{url,body}=JSON.parse(b);
+try{const r=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+process.env.SS_DOOR_KEY,"Content-Type":"application/json",...(process.env.SS_DOOR_BETA?{Cookie:"ss_beta=1"}:{})},body,signal:AbortSignal.timeout(4000)});
+console.log(String(r.status))}catch(e){console.log("0 transport error")}});`;
+function doorSend(door, space, agents) {
+  const t = Math.min(allowed(6000), 6000);
+  if (!t) return { status: 0, said: lost };
+  const r = spawnSync(process.execPath, ["-e", DOOR_SEND], { input: JSON.stringify({ url: `${door.app}/api/space/${space}/agents`, body: JSON.stringify({ agents }) }),
+    env: { ...process.env, SS_DOOR_KEY: door.key, SS_DOOR_BETA: door.beta ? "1" : "" }, encoding: "utf8", timeout: t, killSignal: "SIGKILL" });
+  const said = (r.stdout || "").trim() || `no answer (${r.error ? why(r.error) : r.signal || `exit ${r.status}`})`;
+  return { status: Number(said.split(" ")[0]) || 0, said };
 }
 // Fold once here, when no writer is running (after stop, or after its idle limit), so no edit is left out.
 // Never over an edit made in work/index.html since fold.js last wrote it: that is refused, and nothing is saved.
@@ -2029,6 +2084,21 @@ process.on("exit", () => ack("writer", "ended"));
 // pushes in a row stop it too, so nobody draws on into a page that isn't reaching the space. A push no tab
 // confirmed isn't refused: a person who switches to another tab mustn't stop the build.
 let input = "", shown = "", said = "", changed = Date.now(), refusals = 0, how = "";
+// The cursors last sent (by id), when, and whether the door is still worth calling (a refusal for the key or the
+// space ends them for this run; anything else is said in draw/fold.log and tried again on the next change or beat).
+const door = doorKey(), doorSpace = (read("draw/space") || "").trim();
+let sentCursors = new Map(), sentKey = "", sentAt = 0, doorOn = !!door && /^[0-9a-f-]{36}$/i.test(doorSpace), doorFails = 0;
+if (!doorOn) log(`no agent cursors: ${door ? "no space in draw/space" : "no spacesheep key here (SPACESHEEP_KEY or the CLI's login)"}`);
+function cursors(list) {
+  const key = JSON.stringify(list), now = Date.now();
+  const gone = [...sentCursors.keys()].filter((id) => !list.some((c) => c.id === id)).map((id) => ({ id, name: sentCursors.get(id).name, gone: true }));
+  if (!doorOn || (key === sentKey && now - sentAt < DOOR_EVERY) || (!list.length && !gone.length)) return;
+  const r = doorSend(door, doorSpace, [...list, ...gone]);
+  sentAt = now;
+  if (r.status >= 200 && r.status < 300) { sentKey = key; sentCursors = new Map(list.map((c) => [c.id, c])); doorFails = 0; return; }
+  log(`agent cursors not sent: ${r.said}`);
+  if ([401, 403, 404].includes(r.status) || ++doorFails >= 5) { doorOn = false; log("agent cursors off for this run"); }
+}
 const until = DEADLINE - 60 * 1000, IDLE = 5 * 60 * 1000; // 30 minutes after `write`
 const stopped = () => here("draw/stop");
 const tried = (ok) => { refusals = ok ? 0 : refusals + 1; return ok; };
@@ -2048,8 +2118,10 @@ for (;;) {
     setWork(page.html);
     if (tried(push("--html", page.html))) shown = page.html;
   }
+  if (page && may()) cursors(cursorsOf(page.drawn, page.dirs));
   sleep(1000);
 }
+if (sentCursors.size) { sentKey = ""; cursors([]); } // every cursor leaves with the writer
 log(`the writer stopped: ${how}`);
 ack("writer", how); // the last act: no call to the CLI follows
 process.exit(0);
