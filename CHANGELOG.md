@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.60
+
+- A round's line no longer cuts across frames, their label rows or about blocks' words when a version sits beside its parent's row or above it. Before, `fold.js` drew every line as if the version sat below: up to a turn, across, and up into the parent, so a version moved up beside its parent got a line through the row's frames and words. Now such a line, and any line whose plain route and detour are both blocked, takes the shortest way with the fewest turns along the gaps between frames, about blocks and group names, 24 px clear of each, from the parent's bottom or side to the version's top or side; a line with no clear way is left out. The plain route and its detour also keep off other frames' label rows now. Lines end square, so no dot shows at a line's start; an older page gets the square ends at its next push or save. references/directions.md (Groups, Rounds) says a version can be moved anywhere and its line follows.
+
 ## v1.2.59
 
 - Two canvas groups whose frames sit among each other's no longer push frames off the canvas. Before, `fold.js` moved one frame right at a time, which left part of that frame's own group behind, so its box stretched across the other group and the moves never ended (frames reached x ≈ 365,000 before the 200-move cap). Now, when a move would split a group, the later group in reading order moves down as one, under the earlier box, with room for its name to show at Fit. If 200 moves still don't settle it, the page keeps its own positions. A group's name now sits on the canvas's own background, with a little padding, above the rounds' lines and every box's line, so no line runs through it; `fold.js` writes the boxes after the rounds' lines. An older page gets the new order and the new group style at its next push or save. references/directions.md (Groups) names the 200-move fallback.
