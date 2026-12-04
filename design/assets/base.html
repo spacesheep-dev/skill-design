@@ -93,8 +93,9 @@
      [data-round-lines], that fold.js round draws behind the frames. Only the canvas shows it. */
   [data-round-lines] { z-index: -1; pointer-events: none; outline: none; }
   [data-round-lines] svg { display: block; overflow: visible; }
-  /* each line is drawn from its version up, and starts 24 px (on screen) above it, clear of the version's label */
-  [data-round-lines] path { fill: none; stroke: light-dark(#9a9aa6, #6b6b78); stroke-width: calc(1.5px / var(--ss-cz, 1)); stroke-linecap: round;
+  /* each line is drawn from its version, and starts 24 px (on screen) off it, clear of the version's label; its ends
+     square, as a round end would draw the dash of no length at its start as a dot */
+  [data-round-lines] path { fill: none; stroke: light-dark(#9a9aa6, #6b6b78); stroke-width: calc(1.5px / var(--ss-cz, 1)); stroke-linecap: butt;
     stroke-dasharray: 0 min(calc(24px / var(--ss-cz, 1)), 200px) 100000; }
   html:not(:has([data-ss-canvas-area])) [data-round-lines] { display: none; }
   /* rounds: end */
