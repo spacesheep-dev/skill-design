@@ -681,7 +681,7 @@ test("Keep these names a change only where it was made: one direction's edit isn
 
 // The Prototype bar's script with one choice (Viewer) and a named switch (Activity), on a canvas of two directions
 // or with First open.
-function barStates(canvas, swatches) {
+function barStates(canvas, swatches, width) {
   const vm = require("vm");
   const src = BASE.slice(BASE.indexOf("/* controls: the inputs"), BASE.indexOf("/* kit: the filters' fold button"));
   const el = (tag) => { const e = { tag, children: [], attrs: {}, on: {}, dataset: {}, isConnected: false, textContent: "" };
@@ -700,19 +700,23 @@ function barStates(canvas, swatches) {
   const keep = { dataset: { ssSay: "" }, title: "" };
   keep.closest = (q) => (q === "[data-tweaks-keep]" ? keep : null);
   const document = {
-    querySelector: (q) => (q === "section.direction.on" ? first : q === "[data-tweaks-keep]" ? keep : q === ".switcher[data-canvas-view]" ? (canvas ? {} : null) : q === "section.direction" ? first : null),
+    querySelector: (q) => (q === ".tweaks" ? panel : q === "section.direction.on" ? first : q === "[data-tweaks-keep]" ? keep : q === ".switcher[data-canvas-view]" ? (canvas ? {} : null) : q === "section.direction" ? first : null),
     querySelectorAll: (q) => (q === ".tweaks input[data-var]" ? controls : q === "section.direction" ? [first, second] : []),
     addEventListener() {}, createElement: el, documentElement: attrs({}),
   };
-  const win = { document, getComputedStyle: () => ({ getPropertyValue: () => "0" }), MutationObserver: class { observe() {} }, Event: class { constructor(t) { this.type = t; } } };
+  // the panel, when a test gives the window's width: closed, as the markup has it; (min-width: 41.51rem) is 664 px
+  const panel = width ? { open: false, addEventListener() {} } : null;
+  let changed = () => {};
+  const win = { document, getComputedStyle: () => ({ getPropertyValue: () => "0" }), MutationObserver: class { constructor(f) { changed = f; } observe() {} }, Event: class { constructor(t) { this.type = t; } },
+    matchMedia: (q) => ({ matches: q === "(min-width: 41.51rem)" && width >= 664.16 }) };
   win.window = win; win.parent = {};
   vm.runInNewContext(src, win);
   // the tap on Keep these brings its line up to date first, as on the page
-  return { controls, first, second, keep, tap: () => win.ssKeep({ target: keep }) };
+  return { controls, first, second, keep, panel, changed: () => changed(), tap: () => win.ssKeep({ target: keep }) };
 }
 
 test("the Prototype panel draws a choice as labelled segments and a switch as a toggle, and a tap sets every direction on the canvas, or the open one", async () => {
-  assert.match(BASE, /<details class="tweaks" open>\n    <summary>Prototype<\/summary>/, "the bar is open from the start, titled Prototype");
+  assert.match(BASE, /<details class="tweaks">\n    <summary>Prototype<\/summary>/, "the bar is titled Prototype, and its script opens it where there is room");
   assert.ok(BASE.indexOf('<details class="tweaks"') > BASE.indexOf('<div class="export no-print">'), "it sits under the tabs' row, after Export");
   const bar = barStates(true), [viewer, activity] = bar.controls;
   assert.deepEqual(viewer.seg.children.map((b) => b.textContent), ["Someone else", "The owner"]);
@@ -732,6 +736,18 @@ test("the Prototype panel draws a choice as labelled segments and a switch as a 
   assert.deepEqual([open.first.vals["--activity"], open.second.vals["--activity"]], ["1", undefined], "with First open, only First");
   await open.tap();
   assert.equal(open.keep.dataset.ssSay, "Keep these for First: Activity Hidden");
+});
+
+test("the Prototype panel starts open at the side on a wide window and folded to its line on a phone, and a person's fold stays", () => {
+  assert.equal(barStates(true, undefined, 1440).panel.open, true, "at 1440 it is open");
+  assert.equal(barStates(true, undefined, 390).panel.open, false, "at 390 it is one line at the top, not 300 px of rows over the design");
+  assert.equal(barStates(true, undefined, 664).panel.open, false, "at 41.5rem the bar is still a phone's");
+  const wide = barStates(false, undefined, 1440);
+  wide.panel.open = false; wide.changed();
+  assert.equal(wide.panel.open, false, "folded by the person, it stays folded as the page changes");
+  const phone = barStates(false, undefined, 390);
+  phone.panel.open = true; phone.changed();
+  assert.equal(phone.panel.open, true, "opened on a phone, it stays open");
 });
 
 test("a choice of colours shows each option's colour as a ringed swatch before its name, which stays its label", () => {

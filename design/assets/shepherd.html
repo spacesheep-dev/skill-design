@@ -155,7 +155,7 @@ section.direction :is(.use-this,.card-menu),html:has(.frame-back:not([hidden])) 
     <button type="button" class="frame-use" data-ss-say="" hidden><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button>
     <button type="button" class="frame-round" data-ss-say="" hidden>Another round</button>
   </div>
-  <details class="tweaks" open>
+  <details class="tweaks">
     <summary>Prototype</summary>
     <div class="tweaks-body">
       <button type="button" data-tweaks-keep data-ss-say="">Keep these</button>
@@ -403,7 +403,8 @@ const g = e.target.closest('.seg'), all = g ? [...g.children] : [], k = all.inde
 if (e.key === 'Escape' && e.target.tagName !== 'SUMMARY') { e.preventDefault(); e.stopPropagation(); e.currentTarget.querySelector('summary').focus(); }
 else if (d && k >= 0) { e.preventDefault(); const n = all[(k + d + all.length) % all.length]; n.focus(); n.click(); }
 });
-const again = () => { wire(); ssMirror(); ssControls().forEach((i) => i.ssRead && i.ssRead()); keep(); sum(); };
+const start = () => { const t = document.querySelector('.tweaks'); if (t && !t.ssStarted) { t.ssStarted = true; t.open = matchMedia('(min-width: 41.51rem)').matches; } };
+const again = () => { wire(); ssMirror(); ssControls().forEach((i) => i.ssRead && i.ssRead()); keep(); sum(); start(); };
 new MutationObserver(again).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'data-canvas-view'] });
 again();
 })();
