@@ -92,6 +92,7 @@ html:not(:has([data-ss-canvas-area])) .about{display:none;}
 @container (max-width:40rem){.switcher-row{flex-wrap:wrap;}.switcher-tabs{order:1;flex-basis:100%;}}
 .switcher-tabs button[data-chosen]::after{content:" \2713";}
 .direction[data-chosen]{outline:calc(2px / var(--ss-cz,1)) solid var(--bar-ink);outline-offset:0;}
+.ss-canvas-section{background:inherit;z-index:1;}
 .use-this{height:24px;padding:0 8px;border:1px solid;border-radius:5px;background:transparent;color:var(--bar-ink);font:500 11px/1.2 ui-monospace,monospace;white-space:nowrap;cursor:pointer;}
 .use-this:enabled:hover{background:color-mix(in srgb,var(--bar-ink) 8%,transparent);}
 @media (pointer:coarse){.use-this::after{content:"";position:absolute;inset:-18px 0 -4px;}}
