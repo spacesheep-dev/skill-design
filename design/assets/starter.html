@@ -1152,8 +1152,10 @@ document.addEventListener('click', (e) => {
    has loaded, it measures each direction at this width for what a picture can't be trusted to show:
      narrow  words in a column so thin they run under 4 characters a line
      wide    words or a control running past the direction's edge
-     cut     words drawn outside a box that hides or scrolls its overflow, past its sides or its top or bottom
-             (up and down, a glyph may overhang its line by a third of the font size: tight display type)
+     cut     words drawn outside a box that hides its overflow (hidden, clip), past its sides or its top or bottom
+             (up and down, a glyph may overhang its line by a third of the font size: tight display type); not a
+             cut the box shows on purpose: an ellipsis (text-overflow) on the words' own lines, or a line clamp;
+             nor words a box scrolls to (auto, scroll on that axis)
      broken  a word split across two lines with no hyphen of its own (Cangg/u)
      overlap words with a picture or other words drawn over them (a photo run into the next section, its caption
              on a heading): found where boxes meet, then confirmed by what the browser draws on top there
@@ -1289,6 +1291,32 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
       scrollTo(0, 0);
       const past = (q) => (q.right - box.right) / k > 2 || (box.left - q.left) / k > 2;
       const inside = (q) => q.right > box.left + 1 && q.left < box.right - 1;
+      // Words past the box that clips them (style o, box c) are cut off where it hides them (hidden, clip): where it
+      // scrolls (auto, scroll) they are a scroll away. Not a cut where the browser draws a sign of it: an ellipsis at a
+      // side in shows (marks), or a line clamp's marker on the last line the box keeps (clamped).
+      const cuts = (o, c, spans, over, marks, clamped) => {
+        const hides = (v) => /^(hidden|clip)$/.test(v), far = (d) => d / k > 2, tall = (d) => d / k > Math.max(2, over);
+        const side = hides(o.overflowX) && spans.some((q) => (!marks.right && far(q.right - c.right)) || (!marks.left && far(c.left - q.left)));
+        const end = hides(o.overflowY) && spans.some((q) => (!clamped && tall(q.bottom - c.bottom)) || tall(c.top - q.top));
+        return side || end;
+      };
+      // The sides a box draws an ellipsis at: a block container's own lines (own: no block between the words and it),
+      // text-overflow's one value at the lines' end, or its two at their left and right.
+      const marked = (o, own) => {
+        const [a, b] = (o.textOverflow || 'clip').split(' '), on = (v) => !!v && v !== 'clip';
+        if (!own || !/^(block|inline-block|flow-root|list-item|table-cell|table-caption)$/.test(o.display)) return {};
+        return b ? { left: on(a), right: on(b) } : { [o.direction === 'rtl' ? 'left' : 'right']: on(a) };
+      };
+      // A line clamp draws its marker when it, not a height, ends the box: with the page's heights off for a moment the
+      // box still ends before its words, and the box as set is as tall as that, so the marker's line shows.
+      const clamps = (x, o, c, spans, over) => {
+        if (![o.webkitLineClamp, o.lineClamp].some((v) => v && v !== 'none') || !spans.some((q) => (q.bottom - c.bottom) / k > Math.max(2, over))) return false;
+        const was = x.getAttribute('style');
+        x.style.setProperty('height', 'auto', 'important'); x.style.setProperty('min-height', '0', 'important'); x.style.setProperty('max-height', 'none', 'important');
+        const free = x.getBoundingClientRect();
+        if (was === null) x.removeAttribute('style'); else x.setAttribute('style', was);
+        return spans.some((q) => (q.bottom - free.bottom) / k > Math.max(2, over)) && (free.bottom - c.bottom) / k <= Math.max(2, over);
+      };
       for (const el of sec.querySelectorAll('*')) {
         if (el.closest(skip) || !shown(el)) continue;
         const words = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()), control = el.matches('a, button, input, select, textarea, label');
@@ -1300,10 +1328,10 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
         for (let x = el; x && x !== sec; x = x.parentElement) {
           const o = getComputedStyle(x);
           if (o.overflowX === 'visible' && o.overflowY === 'visible') continue;
+          let own = true;
+          for (let y = el; y !== x; y = y.parentElement) if (!/^(inline|contents)$/.test(getComputedStyle(y).display)) own = false;
           const c = x.getBoundingClientRect();
-          const side = o.overflowX !== 'visible' && spans.some((q) => (q.right - c.right) / k > 2 || (c.left - q.left) / k > 2);
-          const end = o.overflowY !== 'visible' && spans.some((q) => (q.bottom - c.bottom) / k > Math.max(2, over) || (c.top - q.top) / k > Math.max(2, over));
-          if (side || end) fault('cut', el, el.textContent, when);
+          if (cuts(o, c, spans, over, marked(o, own), clamps(x, o, c, spans, over))) fault('cut', el, el.textContent, when);
           break;
         }
         if (reach.some(inside) && reach.some(past)) fault('wide', el, el.textContent, when);
