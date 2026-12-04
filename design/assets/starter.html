@@ -98,6 +98,20 @@
     stroke-dasharray: 0 min(calc(24px / var(--ss-cz, 1)), 200px) 100000; }
   html:not(:has([data-ss-canvas-area])) [data-round-lines] { display: none; }
   /* rounds: end */
+  /* groups: start */
+  /* a group is a named dotted box behind a set of frames: data-ss-group="<name>" on each one's section. fold.js draws
+     every group's box in one block, [data-ss-groups], behind the frames, 32 px round them and their about blocks. Its
+     line is 1 px on screen at any zoom, and its name, over its top-left corner, 13 px on screen down to 10% zoom.
+     A dotted line shows half its pixels, so its colour keeps a margin over 3:1: 4.6:1 light, 5.3:1 dark. Its top
+     comes down to 32 px over what its frames show now (groups: fit, in the about script).
+     Only the canvas shows it. */
+  [data-ss-groups] { z-index: -1; pointer-events: none; outline: none; }
+  [data-ss-groups] > span { position: absolute; box-sizing: border-box; border: calc(1px / var(--ss-cz, 1)) dotted light-dark(#6b6b78, #8a8a96); border-radius: calc(8px / var(--ss-cz, 1)); }
+  [data-ss-groups] > span > span { position: absolute; left: 0; bottom: 100%; max-width: 100%; margin-bottom: calc(6px / var(--ss-cz, 1));
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: light-dark(#55555f, #a6a6b0);
+    font: 600 min(calc(13px / var(--ss-cz, 1)), 130px)/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html:not(:has([data-ss-canvas-area])) [data-ss-groups] { display: none; }
+  /* groups: end */
   /* about: start */
   /* Each direction's about block (data-about-of="<slug>"): what it is for and how to try it, its spec row, and a
      numbered caption for each of its frames. It sits on the canvas 120 px above its direction, as wide as it, its
@@ -146,6 +160,9 @@
   .switcher-tabs button[data-chosen]::after { content: " \2713"; }
   /* the chosen edge is the frame's own edge, 2 px at any canvas zoom, so it stays under the label row 3 px above */
   .direction[data-chosen] { outline: calc(2px / var(--ss-cz, 1)) solid var(--bar-ink); outline-offset: 0; }
+  /* the canvas's number box beside each frame takes the canvas's own ground, opaque, over the group boxes and the
+     rounds' lines, so a line crossing it passes under the number, not through it */
+  .ss-canvas-section { background: inherit; z-index: 1; }
   /* Each direction's card has a ⋯ menu, Use this · Another round · Design review: Spacesheep's canvas draws it at the right end of
      the card's label row (data-ss-canvas="label"), at screen size and outside the design. Until the canvas lifts it
      there it shows nowhere; nor with one direction, nor while a direction is open, when the bar's pair is the one.
@@ -725,7 +742,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   function file(html, d) {
     const x = new DOMParser().parseFromString(html, 'text/html'), w = x.createTreeWalker(x.body, NodeFilter.SHOW_COMMENT);
     for (let n; (n = w.nextNode()); ) if (n.data.trim() === 'design: end') { while (n.nextSibling) n.nextSibling.remove(); break; }
-    x.querySelectorAll('[data-ss-chrome], nav.switcher, .card-menu, .use-this, [data-round-lines], .about, meta[name^="ss-"]').forEach((e) => e.remove());
+    x.querySelectorAll('[data-ss-chrome], nav.switcher, .card-menu, .use-this, [data-round-lines], [data-ss-groups], .about, meta[name^="ss-"]').forEach((e) => e.remove());
     x.querySelectorAll('section.direction').forEach((e) => { if (e.dataset.ssId !== d.dataset.ssId) e.remove(); });
     const s = x.querySelector('section.direction');
     if (!s) throw new Error('it isn’t in the saved page yet');
@@ -940,6 +957,25 @@ document.addEventListener('click', (e) => {
       for (let f = 1; over() && f > 0.6; ) { f = Math.round((f - 0.05) * 100) / 100; fits[id] = f; sheet.replaceSync(rules()); }
     }
     /* about: fit end */
+    /* groups: fit */
+    // Each group's box starts 32 px over the topmost thing its frames show at this zoom: an about block's words, else
+    // the canvas's label row (27 px on screen over the frame). fold.js puts its top where the most room either takes
+    // is; this only brings it down, in a sheet of the script's own, never on the page.
+    const gs = window.ssGroupSheet || (window.ssGroupSheet = new CSSStyleSheet());
+    if (!document.adoptedStyleSheets.includes(gs)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, gs];
+    gs.replaceSync('');
+    const gb = area.querySelector('[data-ss-groups]'), gk = gb && gb.offsetHeight ? gb.getBoundingClientRect().height / gb.offsetHeight : 0;
+    if (gk) gs.replaceSync([...gb.children].map((b, i) => {
+      const tops = [...area.querySelectorAll('section.direction[data-ss-group]')].filter((d) => d.dataset.ssGroup === b.dataset.group).flatMap((d) => {
+        const a = area.querySelector('.about[data-about-of="' + CSS.escape((d.dataset.ssId || '').replace(/^direction-/, '')) + '"]');
+        const w = a && a.offsetHeight && +getComputedStyle(a).opacity > 0 && a.firstElementChild;
+        return [d.getBoundingClientRect().top - 27].concat(w ? [w.getBoundingClientRect().top] : []);
+      });
+      const top = parseFloat(b.style.top), h = parseFloat(b.style.height);
+      const want = tops.length ? Math.max(top, (Math.min(...tops) - gb.getBoundingClientRect().top) / gk - 32) : top;
+      return want > top + 0.5 ? `[data-ss-groups] > span:nth-child(${i + 1}) { top: ${+want.toFixed(1)}px !important; height: ${+(top + h - want).toFixed(1)}px !important; }` : '';
+    }).join('\n'));
+    /* groups: fit end */
   };
   if (!window.ssAboutHeard) {
     window.ssAboutHeard = true;

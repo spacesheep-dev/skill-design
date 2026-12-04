@@ -2,7 +2,7 @@
 // Makes design/assets/shepherd.html from design/assets/base.html: the page a Shepherd turn copies whole, since
 // it has no shell for fold.js and writes a blank page as one document (references/shepherd.md). It keeps
 // base.html's metas, bar, tokens, sections, about blocks and Tweaks, with a slim switcher (tabs, Back, Use this ·
-// Another round, the card menus) and nothing else: no Export, device row, rounds, kit parts or layout check.
+// Another round, the card menus) and nothing else: no Export, device row, rounds, groups, kit parts or layout check.
 // Its switcher spans keep their marks, so `fold.js kit` later brings such a page up to the full starter.
 //   node tools/shepherd.js           writes it
 //   node tools/shepherd.js --check   exits 1 when the file isn't what base.html makes
@@ -225,9 +225,9 @@ function statements(css) {
   return out.filter(Boolean);
 }
 const tight = (s) => s.replace(/\s+/g, " ").replace(/\s*([{};])\s*/g, "$1").replace(/([:,]) (?=[^"]*(?:"[^"]*"[^"]*)*$)/g, "$1").trim();
-// What the slim bar leaves out: Export, the device row, rounds and views. A rule that only counts directions
+// What the slim bar leaves out: Export, the device row, rounds, groups (fold.js draws their boxes) and views. A rule that only counts directions
 // (:not([data-view-of])) stays: it keeps the card menu off the drawing and hidden for a single direction.
-const DROP = /export|switcher-views|(?<!:not\()\[data-view-of|data-older|rounds|\.round\b|data-round|data-version-of/;
+const DROP = /export|switcher-views|(?<!:not\()\[data-view-of|data-older|rounds|\.round\b|data-round|data-version-of|data-ss-groups/;
 function slimCss(css) {
   return statements(css).map((s) => {
     if (!s.startsWith("@")) return DROP.test(s.slice(0, s.indexOf("{"))) ? "" : tight(s);
@@ -264,7 +264,7 @@ function make(base) {
   const script = base.slice(base.lastIndexOf("<script>") + 8, base.lastIndexOf("</script>"));
   const controls = script.slice(script.indexOf("/* controls:"), script.indexOf("/* kit:"));
   // The about blocks' type fitting stays out, for the page's size: fold.js kit brings it.
-  const about = script.slice(script.indexOf("/* about: each"), script.indexOf("/* about: done */")).replace(/\s*\/\* about: fit \*\/[\s\S]*?\/\* about: fit end \*\//, "");
+  const about = script.slice(script.indexOf("/* about: each"), script.indexOf("/* about: done */")).replace(/\s*\/\* about: fit \*\/[\s\S]*?\/\* about: fit end \*\//, "").replace(/\s*\/\* groups: fit \*\/[\s\S]*?\/\* groups: fit end \*\//, "");
   const js = `/* switcher: start */\n${SWITCHER_JS.split("\n").map((l) => l.trim()).join("\n")}\n/* switcher: end */\n${bare(about)}\n${bare(controls)}`;
   for (const [what, ok] of [["metas", /ss-canvas/.test(head)], ["nav", /switcher-row/.test(nav)], ["tokens", /direction-first/.test(tokens)], ["sections", sections.length === 3], ["about blocks", abouts.length === 3], ["about script", /window\.ssAbout =/.test(about)], ["controls", /function ssControls/.test(controls)]])
     if (!ok) throw new Error(`base.html: its ${what} weren't found`);

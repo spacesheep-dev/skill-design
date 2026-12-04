@@ -314,7 +314,7 @@ test("a long about text taller than its block is fitted inside it; a short one i
     return { dataset: { ssId: id }, offsetHeight: 560, firstElementChild: first, lastElementChild: last, getBoundingClientRect: () => ({ top: 0, bottom: 560, height: 560 }) };
   };
   const blocks = [block("long-about", 800), block("short-about", 300), block("endless-about", 2000)];
-  const area = { clientWidth: 1280, hasAttribute: () => false, toggleAttribute() {},
+  const area = { clientWidth: 1280, hasAttribute: () => false, toggleAttribute() {}, querySelector: () => null,
     querySelectorAll: (s) => (s === ".about[data-ss-id]" ? blocks : []) };
   document.querySelector = (s) => (s === "[data-ss-canvas-area]" ? area : null);
   const win = { document, CSSStyleSheet: Sheet, CSS: { escape: (s) => s }, MutationObserver: class { observe() {} },
@@ -347,7 +347,7 @@ test("at 15% and 10% zoom the words stay 40 px on screen over the frame and fit;
     assert.equal(Math.round((680 - foot) * cz), 40, `at ${cz * 100}% the words end 40 px on screen over the frame`);
     const first = { getBoundingClientRect: () => ({ top: foot - words * fit() }) }, last = { getBoundingClientRect: () => ({ bottom: foot }) };
     const a = { dataset: { ssId: "x-about" }, offsetHeight: 560, firstElementChild: first, lastElementChild: last, getBoundingClientRect: () => ({ top: 0, bottom: 560, height: 560 }) };
-    const area = { clientWidth: 1280, hasAttribute: () => false, toggleAttribute() {}, querySelectorAll: (s) => (s === ".about[data-ss-id]" ? [a] : []) };
+    const area = { clientWidth: 1280, hasAttribute: () => false, toggleAttribute() {}, querySelector: () => null, querySelectorAll: (s) => (s === ".about[data-ss-id]" ? [a] : []) };
     document.querySelector = (s) => (s === "[data-ss-canvas-area]" ? area : null);
     const win = { document, CSSStyleSheet: Sheet, CSS: { escape: (s) => s }, MutationObserver: class { observe() {} },
       addEventListener() {}, requestAnimationFrame() {}, cancelAnimationFrame() {}, getComputedStyle: () => ({ getPropertyValue: () => "" }) };
@@ -355,6 +355,43 @@ test("at 15% and 10% zoom the words stay 40 px on screen over the frame and fit;
     vm.runInNewContext(js, win);
     assert.equal(fit(), want, `${words} px of words at ${cz * 100}% take ${want} of their type`);
     assert.ok(first.getBoundingClientRect().top >= 0, `at ${cz * 100}% they start inside the block`);
+  }
+});
+
+// A group's box comes down to 32 px over what its frames show at this zoom: the about block's words, else the
+// label row 27 px on screen over the frame. It never goes up past where fold.js put it, and shepherd.html leaves it out.
+test("a group's box starts 32 px over its about words or label row, at any zoom", () => {
+  const js = BASE.match(/\/\* about: each about block[\s\S]*?\/\* about: done \*\//)[0];
+  assert.doesNotMatch(PAGE, /groups: fit|ssGroupSheet/, "shepherd.html leaves the measure out");
+  // Canvas px, the block at 0,0: "Screens" box top 0 over a frame at 616 whose words start at wordsTop (canvas px);
+  // "Phone" box top 1700 over a frame at 1852 with no about block.
+  for (const [cz, wordsTop] of [[1, 140], [0.39, 10]]) {
+    class Sheet { constructor() { this.text = ""; } replaceSync(t) { this.text = t; } }
+    const document = { adoptedStyleSheets: [] };
+    const rect = (y, h = 0) => ({ getBoundingClientRect: () => ({ top: y * cz, bottom: (y + h) * cz, height: h * cz }) });
+    const box = (name, top, h) => ({ dataset: { group: name }, style: { top: `${top}px`, height: `${h}px` } });
+    const gb = { offsetHeight: 3000, children: [box("Screens", 0, 1448), box("Phone", 1700, 1028)], ...rect(0, 3000) };
+    const words = rect(wordsTop), about = { offsetHeight: 464, firstElementChild: words, dataset: { aboutOf: "home" } };
+    const sec = (slug, group, y) => ({ dataset: { ssId: `direction-${slug}`, ssGroup: group }, ...rect(y) });
+    const secs = [sec("home", "Screens", 616), sec("home-phone", "Phone", 1852)];
+    const area = { clientWidth: 1280, hasAttribute: () => false, toggleAttribute() {},
+      querySelector: (s) => (s === "[data-ss-groups]" ? gb : s === '.about[data-about-of="home"]' ? about : null),
+      querySelectorAll: (s) => (s === "section.direction[data-ss-group]" ? secs : []) };
+    document.querySelector = (s) => (s === "[data-ss-canvas-area]" ? area : null);
+    const win = { document, CSSStyleSheet: Sheet, CSS: { escape: (s) => s }, MutationObserver: class { observe() {} },
+      addEventListener() {}, requestAnimationFrame() {}, cancelAnimationFrame() {}, getComputedStyle: () => ({ getPropertyValue: () => "", opacity: "1" }) };
+    win.window = win;
+    vm.runInNewContext(js, win);
+    const text = document.adoptedStyleSheets.map((s) => s.text).join("\n");
+    const at = (n) => { const m = text.match(new RegExp(`nth-child\\(${n}\\) \\{ top: ([\\d.]+)px !important; height: ([\\d.]+)px`)); return m ? [+m[1], +m[2]] : null; };
+    const screens = at(1), phone = at(2), labelTop = 1852 - 27 / cz - 32;
+    if (cz === 1) {
+      assert.deepEqual(screens, [108, 1448 - 108], "at 100% the box starts 32 px over the words, its foot where it was");
+      assert.deepEqual(phone, [+labelTop.toFixed(1), +(2728 - labelTop).toFixed(1)], "a box over frames with no about starts 32 px over the label row");
+    } else {
+      assert.equal(screens, null, "at Fit the words fill the block: the box stays where fold.js put it");
+      assert.deepEqual(phone, [+labelTop.toFixed(1), +(2728 - labelTop).toFixed(1)], "the label row is 27 px on screen, taller in canvas px at Fit");
+    }
   }
 });
 
