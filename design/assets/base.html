@@ -243,37 +243,76 @@
   .export-said pre { max-height: 40vh; overflow: auto; margin: 8px 0 0; font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; user-select: all; }
   /* switcher: end */
 
-  /* controls: the Prototype bar, a black strip under the tabs, open from the start (its title folds it). Each state
-     worth comparing (who looks, empty or full, a menu open, dark) is a labelled switch of segments that really changes
-     the design, as in Open Design's prototypes: a switch or choice draws its segments from its input, which hides; a
-     colour or slider stays an input. A Sample note in it names what is made up. It is the frame's, not the design's:
-     black and white and 12 px, in light or dark. On the canvas a change goes to every direction, with one open to it. */
-  .tweaks { margin: 8px -12px 0; padding: 6px 12px; background: #111; color: #bdbdc4; font: 500 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  /* controls: the Prototype panel, an inspector at the page's right under the bar, open from the start (its head folds
+     it to a 44 px rail). Each state worth comparing (who looks, empty or full, a menu open, dark) is a row that really
+     changes the design, as in Open Design's prototypes: a choice draws its segments from its input, which hides (a
+     choice of colours, a palette of named swatches), a switch a toggle; a colour or slider stays an input, full width.
+     A Sample note at its foot names what is made up. It is the frame's, not the design's: it follows the bar, light or
+     dark. States group by space, not rules; a selected ring and the off track hold 3:1. On a phone (the bar under
+     40rem) it is one line at the top, its values in a line, that opens to its rows, pushing the design down, every
+     target 44 px. On the canvas a change goes to every direction, with one open to it. */
+  .tweaks { --tw-track: light-dark(#ececf1, #2a2a31); --tw-track-hv: light-dark(#dedee6, #36363f); --tw-on: light-dark(#fff, #45454f);
+    --tw-ring: light-dark(#6b6b75, #a6a6b0); --tw-off: light-dark(#84848e, #8a8a94);
+    position: absolute; top: 100%; right: 0; width: 280px; height: calc(100dvh - 100%); overflow: auto; border-left: 1px solid var(--bar-line);
+    background: var(--bar-bg); color: var(--bar-ink); font-size: 14px; }
+  .tweaks:not([open]) { width: 44px; }
   .tweaks:not(:has(input[data-var], .sample-note)) { display: none; }
+  /* the design keeps clear of it: the panel's width, or the rail's, comes off the right of what follows the bar
+     (the window over 40rem and the bar's 24 px of padding, where the bar's own container query puts it at the side) */
+  @media (min-width: 41.51rem) {
+    body:has(> .switcher:not([hidden]) .tweaks[open] :is(input[data-var], .sample-note)) > :not(.switcher) { margin-right: 280px; }
+    body:has(> .switcher:not([hidden]) .tweaks:not([open]) :is(input[data-var], .sample-note)) > :not(.switcher) { margin-right: 44px; } }
   .tweaks summary { list-style: none; }
   .tweaks summary::-webkit-details-marker { display: none; }
-  .switcher.switcher .tweaks.tweaks > summary { display: inline; padding: 0; border: 0; background: none; box-shadow: none; color: #fff;
-    font: inherit; font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
-  .tweaks-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 6px; }
-  .tweaks label { display: inline-flex; align-items: center; gap: 8px; }
-  .tweaks input { margin: 0; accent-color: #fff; }
-  .tweaks label[data-seg] :is(input, output) { display: none; }
-  .tweaks .seg { display: inline-flex; padding: 2px; border-radius: 7px; background: #26262e; }
-  .switcher.switcher .tweaks :is(.seg > button, [data-tweaks-keep]) { min-height: 22px; padding: 2px 9px; border: 0; border-radius: 5px;
-    background: none; box-shadow: none; color: inherit; font: inherit; &:hover { background: #33333d; color: #fff; } &:focus-visible { outline-color: #fff; } }
-  .switcher.switcher .tweaks .seg > button[aria-checked="true"] { background: #fff; color: #111; }
-  /* a choice of colours (data-swatches): each option's colour beside its name, ringed so white or near-black shows */
-  .tweaks .seg i { display: inline-block; padding: 6px 10px; margin-right: 7px; border-radius: 3px; box-shadow: 0 0 0 1px #8a8a94; }
-  .switcher.switcher .tweaks.tweaks [data-tweaks-keep] { order: 8; box-shadow: inset 0 0 0 1px #6b6b75; color: #fff; &:disabled { opacity: .45; } }
-  /* Keep these is for values to settle (a colour, a slider): a bar of states only (switches and choices) has none */
+  .switcher.switcher .tweaks.tweaks > summary { display: flex; justify-content: flex-start; gap: 8px; min-height: 44px; padding: 0 14px; border: 0;
+    border-bottom: 1px solid var(--bar-line); border-radius: 0; background: none; box-shadow: none; transform: none; color: inherit;
+    font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase;
+    &::after { content: ""; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); }
+    &:focus-visible { outline-offset: -2px; } }
+  .switcher.switcher .tweaks.tweaks:not([open]) > summary { flex-direction: column; height: 100%; padding: 16px 0; border: 0; writing-mode: vertical-rl;
+    &::after { order: -1; margin: 0 0 4px; transform: rotate(135deg); } }
+  .tweaks-sum { display: none; }
+  .tweaks-body { display: grid; gap: 16px; padding: 16px 14px; }
+  .tweaks label { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; font-weight: 600; }
+  .tweaks label:has(> input[type="color"]) { grid-template-columns: 1fr auto auto; }
+  .tweaks label > :is(input[type="range"], .seg) { grid-column: 1 / -1; width: 100%; }
+  .tweaks output { color: var(--bar-muted); font-weight: 500; }
+  .tweaks input { margin: 0; accent-color: var(--bar-ink); }
+  .tweaks label[data-seg] > input, .tweaks label[data-seg]:not(:has(.seg i)) > output { display: none; }
+  .tweaks .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 2px; border-radius: 7px; background: var(--tw-track); }
+  .tweaks .seg:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .switcher.switcher .tweaks .seg > button { min-height: 30px; padding: 2px 6px; border: 0; border-radius: 5px; background: none; box-shadow: none;
+    color: inherit; font: inherit; font-weight: 500; white-space: normal; &:hover { background: var(--tw-track-hv); } }
+  .switcher.switcher .tweaks .seg > button[aria-checked="true"] { background: var(--tw-on); box-shadow: 0 1px 2px rgba(17,17,20,.22), 0 0 0 1px var(--tw-ring); }
+  /* a choice of colours (data-swatches): a palette, each colour a tile over its name, ringed at 3:1 so white or near-black shows */
+  .tweaks.tweaks .seg:has(i) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; background: none; }
+  .switcher.switcher .tweaks .seg:has(i) > button:is(*, [aria-checked]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 0; background: none; box-shadow: none; font-size: 12px; }
+  .tweaks .seg i { display: block; height: 32px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--tw-off); }
+  .tweaks .seg > :hover i { box-shadow: inset 0 0 0 1px var(--tw-off), 0 0 0 2px var(--bar-bg), 0 0 0 4px var(--tw-track-hv); }
+  .tweaks .seg > [aria-checked="true"] i { box-shadow: inset 0 0 0 1px var(--tw-off), 0 0 0 2px var(--bar-bg), 0 0 0 4px var(--bar-ink); }
+  /* a switch: a toggle at the row's right, its name its label */
+  .switcher.switcher .tweaks .tw-toggle { position: relative; width: 36px; min-height: 0; height: 20px; padding: 0; border: 0; border-radius: 10px;
+    background: var(--tw-off); box-shadow: none;
+    &::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+    &[aria-checked="true"] { background: var(--k-brand); &::after { transform: translateX(16px); } } }
+  .switcher.switcher .tweaks.tweaks [data-tweaks-keep] { order: 8; min-height: 36px; &:disabled { opacity: .45; } }
+  /* Keep these is for values to settle (a colour, a slider): a panel of states only (switches and choices) has none */
   .switcher.switcher .tweaks.tweaks:not(:has(input[data-var]:not([data-kind="switch"], [data-kind="choice"]))) [data-tweaks-keep] { display: none; }
-  .sample-note { order: 9; margin: 0 0 0 auto; }
+  .sample-note { order: 9; margin: 0; color: var(--bar-muted); font-size: 13px; }
   :is(.sample-note b, .k-sample) { margin-right: 6px; padding: 1px 5px; border: 1px solid; border-radius: 4px;
     font-size: 10px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
-  .sample-note b { border-color: #4a4a55; color: #fff; }
+  .sample-note b { color: var(--bar-ink); }
   /* a Sample tag in the design, beside a made-up number or list: quiet, in the design's own muted ink */
   .k-sample { display: inline-block; vertical-align: .15em; margin-left: 6px; color: var(--brand-muted, currentColor); white-space: nowrap; }
-  @media (pointer: coarse) { .switcher.switcher .tweaks .seg > button { min-height: 32px; } }
+  @container (max-width: 40rem) {
+    .tweaks, .tweaks:not([open]) { position: static; width: auto; height: auto; margin: 8px -12px 0; border: 0; border-top: 1px solid var(--bar-line); }
+    .switcher.switcher .tweaks.tweaks:not([open]) > summary { flex-direction: row; height: auto; padding: 0 14px; writing-mode: horizontal-tb; }
+    .switcher.switcher .tweaks.tweaks > summary::after { order: 0; margin: 0 4px 0 auto; transform: rotate(-135deg); }
+    .switcher.switcher .tweaks.tweaks:not([open]) > summary::after { margin-left: 0; transform: rotate(45deg); }
+    .tweaks:not([open]) .tweaks-sum { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--bar-muted); font-size: 13px; font-weight: 500;
+      letter-spacing: 0; text-transform: none; white-space: nowrap; text-overflow: ellipsis; }
+    .switcher.switcher .tweaks :is(.seg > button, [data-tweaks-keep]) { min-height: 44px; }
+    .switcher.switcher .tweaks .tw-toggle::before { content: ""; position: absolute; inset: -12px -4px; } }
 
   /* shared: what every direction uses */
   :root { --space: 8px; --radius: 6px; --step-0: 16px; --step-1: 20px; --step-2: 25px; --step-3: 31px; --step-4: 39px; --step-5: 49px;
@@ -469,7 +508,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
          switch   <input type="range" data-var="--dark" min="0" max="1" step="1" data-kind="switch">  (data-options="Light|Dark" names its two)
          colour   <input type="color" data-var="--brand-accent">
          slider   <input type="range" data-var="--density" min="0.8" max="1.25" step="0.05">  (data-unit="px" for px)
-       A choice has 2 to 4 options of at most 14 characters; the bar draws a switch or choice as segments. A choice
+       A choice has 2 to 4 options of at most 14 characters; the panel draws a choice as segments, a switch as a toggle. A choice
        of colours also gives each its colour, in order, so the bar shows it beside its name: data-swatches="#f8f7f4|#ffffff". Each also shows
        on each direction as data-viewer="1", data-dark="1": style its values with [data-ss-id="direction-<slug>"][data-viewer="1"] …
        Made-up numbers: <p class="sample-note"><b>Sample</b> what is made up</p> after the inputs, and a
@@ -1024,7 +1063,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   draw();
 })();
 /* switcher: end */
-/* controls: the inputs in .tweaks are the Prototype bar's states, a switch or choice drawn as segments, whose
+/* controls: the inputs in .tweaks are the Prototype panel's states, a choice drawn as segments and a switch as a toggle, whose
    changes go on the direction open, or on every direction on the canvas, and stay in this tab until Keep these sends them to the chat. Each switch and choice also shows on every direction as an attribute named
    for its token, --hero: 2 as data-hero="2", so its variants are plain CSS. That runs on load and whenever a
    direction's style changes: a Tweaks change, a saved value after a reload, a live push. */
@@ -1060,17 +1099,19 @@ function ssMirror() {
       i.ssWired = true;
       const out = i.closest('label')?.querySelector('output') || document.createElement('output');
       if (!out.isConnected) i.before(out);
-      // a switch or choice: one segment per value, a radio each, in place of its slider
-      const seg = ssStep(i) && document.createElement('span');
-      if (seg) {
+      // a choice: one segment per value, a radio each, in place of its slider; a switch: one toggle
+      const sw = i.dataset.kind === 'switch', seg = ssStep(i) && document.createElement(sw ? 'button' : 'span');
+      if (sw) { seg.type = 'button'; seg.className = 'tw-toggle'; seg.setAttribute('role', 'switch'); seg.setAttribute('aria-label', name(i));
+        seg.addEventListener('click', () => { i.ssTouched = at(); i.value = +i.value ? 0 : 1; i.dispatchEvent(new Event('input')); }); }
+      else if (seg) {
         seg.className = 'seg'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', name(i));
         opts(i).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = o;
           const s = document.createElement('i'); s.style.backgroundColor = i.dataset.swatches?.split('|')[k] || ''; if (s.style.backgroundColor) b.prepend(s); // a colour the browser takes, or none
           b.addEventListener('click', () => { i.ssTouched = at(); i.value = k; i.dispatchEvent(new Event('input')); }); seg.append(b); });
-        i.after(seg); i.closest('label')?.setAttribute('data-seg', '');
       }
+      if (seg) { i.after(seg); i.closest('label')?.setAttribute('data-seg', ''); }
       const show = () => { const t = said(i); if (out.textContent !== t) out.textContent = t; if (ssStep(i)) i.setAttribute('aria-valuetext', t);
-        if (seg) [...seg.children].forEach((b, k) => { const on = String(k === +i.value); if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on); }); }; // unchanged: no mutation to answer
+        if (seg) (sw ? [seg] : [...seg.children]).forEach((b, k) => { const on = String(sw ? +i.value === 1 : k === +i.value); if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on); }); }; // unchanged: no mutation to answer
       i.ssRead = () => { const v = getComputedStyle(targets()[0]).getPropertyValue(i.dataset.var).trim(); if (v) i.value = i.type === 'color' ? v : parseFloat(v); show(); };
       i.addEventListener('input', (e) => { if (e.isTrusted) i.ssTouched = at(); for (const t of targets()) t.style.setProperty(i.dataset.var, i.type === 'color' ? i.value : i.value + (i.dataset.unit || '')); show(); });
       i.ssRead();
@@ -1094,7 +1135,16 @@ function ssMirror() {
     try { await navigator.clipboard.writeText(l); b.textContent = 'Copied: paste it in the chat'; } catch { prompt('Copy this into the chat', l); }
   };
   if (!window.ssKeepHeard) { window.ssKeepHeard = true; document.addEventListener('click', (e) => window.ssKeep(e), true); }
-  const again = () => { wire(); ssMirror(); ssControls().forEach((i) => i.ssRead && i.ssRead()); keep(); };
+  // folded on a phone, the panel's head says what is set, in a line
+  const sum = () => { const h = document.querySelector('.tweaks > summary'); if (!h) return; const t = h.querySelector('.tweaks-sum') || h.appendChild(Object.assign(document.createElement('span'), { className: 'tweaks-sum' }));
+    const l = ssControls().map((i) => (ssStep(i) && i.dataset.options ? said(i) : name(i) + ' ' + said(i))).join(' · '); if (t.textContent !== l) t.textContent = l; };
+  // keys: arrows move through a choice's segments and pick, as radios do; Escape goes back to the panel's head
+  document.querySelector('.tweaks')?.addEventListener('keydown', (e) => {
+    const g = e.target.closest('.seg'), all = g ? [...g.children] : [], k = all.indexOf(e.target), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (e.key === 'Escape' && e.target.tagName !== 'SUMMARY') { e.preventDefault(); e.stopPropagation(); e.currentTarget.querySelector('summary').focus(); }
+    else if (d && k >= 0) { e.preventDefault(); const n = all[(k + d + all.length) % all.length]; n.focus(); n.click(); }
+  });
+  const again = () => { wire(); ssMirror(); ssControls().forEach((i) => i.ssRead && i.ssRead()); keep(); sum(); };
   new MutationObserver(again).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'data-canvas-view'] });
   again();
 })();
@@ -1193,6 +1243,7 @@ document.addEventListener('click', (e) => {
 if (/[?&]ss-check\b/.test(location.search)) {
   const area = document.querySelector('[data-ss-canvas-area]');
   if (area) area.removeAttribute('data-ss-canvas-area');
+  document.querySelector('.switcher')?.setAttribute('hidden', ''); // and the Prototype panel's room with it
   document.head.append(Object.assign(document.createElement('style'), { textContent: 'section.direction { display: block !important; } .switcher { display: none !important; }' }));
   /* ss-state=--full:1 (the save's picture of a prototype in a state): that value on every direction, as the
      Prototype bar sets it, then each ssDraw function runs again */

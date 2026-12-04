@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<!--
+  The starter page: copy it to index.html.
+  1. Set the title, the directions' tokens and each section's opening tag, one Edit each: each direction's
+     slug (direction-slug, its blocks slug-part), data-ss-label (its name), data-line and tokens.
+  2. Push it: that is the frame. Then assets/fold.js draws each direction in parts, between its
+     part:slug markers, in place of its .drawing block. Leave the markers: fold.js names them after the slug.
+  One design, not directions: keep one section, and drop the switcher's tabs; keep its script (it shows the
+  design, and its views' buttons) and the nav, which holds Export (and Tweaks, with controls).
+  Keep the end mark, the comment that says design: end, last in the body: what Spacesheep adds comes after it.
+  Keep the metas, the switcher (the frame: Back, the tabs and Tweaks), the canvas area (the
+  <div data-ss-canvas-area> that holds every direction, view and round, under the bar) and the ids. The person's answers, when you asked: references/questions.md.
+  A direction's phone or tablet view is a section of its own after the last direction, with data-view-of:
+  references/kinds/phone-view.md.
+  Each direction's about block (its intro, spec row and frames' captions) is an aside at the start of the canvas
+  area, above its direction: its words are its part:slug-about, written last (references/directions.md, About blocks).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design title</title>
+<meta name="ss-chat" content="open">
+<meta name="ss-canvas-focus" content="all">
+<style>
+  /* switcher: start */
+  /* the bar follows light or dark, as Spacesheep's canvas ground does; each direction keeps its own look */
+  :root { color-scheme: light dark; } .direction { color-scheme: light; }
+  :root { --bar-bg: #fff; --bar-ink: #111; --bar-line: #ccc; --bar-muted: #555; }
+  @media (prefers-color-scheme: dark) { :root { --bar-bg: #1d1d22; --bar-ink: #f1f1f4; --bar-line: #45454f; --bar-muted: #a6a6b0; } }
+  /* keys: every button on the bar is Spacesheep's button atom (assets/components/button.ts in the app, with the
+     --ss-btn-* values of its theme), at its small size, 28 px (a touch screen reaches it from 44). A space can't load the app's styles, so
+     the values are copied here, light and dark: change them with the app's. A key is a face, a 1px edge and a lip along
+     its foot. Hover darkens the edge, a press sinks it a pixel, and a selected one (the open tab, an open
+     Export, a device view, the chosen Use this) stays pressed in. Use this and Keep these are the primary, the one thing
+     to press; every other is secondary. Rules set a key's --k-* slots, never its paint, so a state never has to outrank
+     a kind. A hidden key is left to the browser's own [hidden] rule. */
+  :root { --k-focus: light-dark(#5a5ae6, #b39dff); }
+  .switcher { --k-face: light-dark(#fff, #2c313d); --k-face-hv: light-dark(#fff, #323845); --k-edge: light-dark(#d0cdc8, #454d5d);
+    --k-edge-hv: light-dark(#b8b4ad, #636d82); --k-base: light-dark(#bfbbb4, #3d4453); --k-lip: light-dark(#e5e3de, #1e222a);
+    --k-lip-hv: light-dark(#dedbd5, #232731); --k-hi: light-dark(transparent, rgba(255,255,255,.06)); --k-ink: light-dark(#1a1a1f, #f2f4f8);
+    --k-drop: light-dark(rgba(26,26,31,.06), rgba(0,0,0,.32)); --k-brand: light-dark(#5a5ae6, #8b7cff); }
+  .switcher :is(.frame-use, [data-tweaks-keep]) { --k-face: light-dark(#ebebfc, #332d5c); --k-face-hv: light-dark(#e2e2fa, #3c3569);
+    --k-edge: var(--k-brand); --k-edge-hv: light-dark(#4a4ad6, #a796ff); --k-base: light-dark(#4a4ad6, #7a6af0);
+    --k-lip: light-dark(#cdcdf4, #231e45); --k-lip-hv: light-dark(#c4c4f0, #2a2452); --k-hi: light-dark(rgba(255,255,255,.6), rgba(255,255,255,.07)); }
+  /* on the canvas no tab is selected (data-canvas-view): every direction shows, so none is the open one */
+  .switcher :is([aria-pressed=true], [aria-expanded=true], [open]>summary, .frame-use[data-chosen]),
+  .switcher:not([data-canvas-view]) .switcher-tabs [aria-selected=true] { --k-face: light-dark(#f1f0fd, #2b2352); --k-face-hv: light-dark(#f1f0fd, #2b2352);
+    --k-edge: var(--k-brand); --k-edge-hv: var(--k-brand); --k-base: var(--k-brand); --k-ink: light-dark(#3f3fbd, #e2dbff); --k-sh: inset 0 1px 2px var(--k-drop); }
+  .switcher.switcher :where(button, summary):not([hidden], .menu button) { box-sizing: border-box; display: inline-flex; align-items: center;
+    justify-content: center; gap: 6px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--k-edge); border-bottom-color: var(--k-base);
+    border-radius: 6px; background: var(--k-face); color: var(--k-ink); font: 600 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-shadow: var(--k-sh, inset 0 -2px 0 var(--k-lip), inset 0 1px 0 var(--k-hi), 0 1px 1px var(--k-drop)); white-space: nowrap; cursor: pointer; transition: .1s;
+    &:hover:not(:disabled) { --k-face: var(--k-face-hv); --k-edge: var(--k-edge-hv); --k-base: var(--k-edge-hv); --k-lip: var(--k-lip-hv); }
+    &:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 2px var(--k-drop); }
+    &:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+    &:disabled { cursor: default; }
+    /* small keys, a finger's reach: on a touch screen each answers 8px above and below its face */
+    @media (pointer: coarse) { position: relative; &::before { content: ""; position: absolute; inset: -8px -3px; } } }
+  .switcher { position: sticky; top: 0; z-index: 10; background: var(--bar-bg); border-bottom: 1px solid var(--bar-line);
+    padding: 8px 12px 6px; font: 15px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--bar-ink); }
+  .switcher-row { display: flex; align-items: center; gap: 8px; }
+  .switcher-tabs { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .switcher-tabs button { flex: 0 0 auto; }
+  /* over 3 frames, one pager takes the tabs' place, whatever the count: ‹ name · n of N ▾ ›. The arrows step through the
+     frames; the name opens a menu of every frame, under its group's name (data-ss-group), with a filter over 8. The tabs
+     stay in the page, hidden, for the bar's script and the number keys. */
+  .switcher[data-pager] .switcher-tabs { display: none; }
+  .pager { position: relative; flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; }
+  .switcher.switcher .pager-now { min-width: 0; max-width: 340px; justify-content: flex-start; }
+  .pager-name { overflow: hidden; text-overflow: ellipsis; }
+  .pager-of, .pager-caret { flex: none; color: var(--bar-muted); font-weight: 500; } .pager-of:empty { display: none; }
+  .switcher.switcher :is(.pager-prev, .pager-next) { width: 28px; padding: 0; font-size: 17px; }
+  .pager-menu { position: absolute; z-index: 2; top: calc(100% + 6px); left: 0; display: grid; width: min(300px, calc(100vw - 24px));
+    max-height: min(60vh, 480px); overflow: auto; padding: 4px; background: var(--bar-bg); color: var(--bar-ink);
+    border: 1px solid var(--bar-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.16); font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .pager-menu[hidden], .pager-menu > [hidden] { display: none; }
+  .pager-menu:popover-open { position: fixed; inset: auto; margin: 0; } /* the top layer, over all a frame draws; place() sets top and left */
+  .pager-filter { margin: 2px 2px 6px; padding: 6px 8px; border: 1px solid var(--bar-line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+  .pager-group { margin: 8px 10px 2px; color: var(--bar-muted); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+  .pager-item { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent;
+    color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .pager-item > span:first-child { min-width: 1.6em; color: var(--bar-muted); font-variant-numeric: tabular-nums; }
+  .pager-item[data-chosen]::after { content: "\2713" / "Chosen"; margin-left: auto; }
+  .pager-item[aria-checked="true"] { background: light-dark(#f1f0fd, #2b2352); color: light-dark(#3f3fbd, #e2dbff); font-weight: 600; }
+  .pager-item:hover { background: color-mix(in srgb, var(--bar-ink) 8%, transparent); }
+  .pager-item:focus-visible, .pager-filter:focus-visible { outline: 2px solid var(--k-focus); outline-offset: -2px; }
+  @media (pointer: coarse) { .pager-item { min-height: 44px; } }
+  .switcher-line { margin: 6px 2px 0; font-size: 13px; color: var(--bar-muted); min-height: 1.3em; }
+  .switcher-answers { margin: 2px 2px 0; font-size: 13px; color: var(--bar-muted); }
+  .switcher-answers:empty { display: none; }
+  /* the canvas: Spacesheep's pan and zoom is one block of the page, <div data-ss-canvas-area>, holding every direction.
+     While it runs (its stage is in the area), the page is one screen: the bar, then the area filling the rest, inside
+     the viewer's own padding (64 px under its header), so the page never scrolls under the bar. Off it, the area is
+     an ordinary block. */
+  html:has([data-ss-canvas-area] > [data-ss-canvas-stage]) { box-sizing: border-box; height: 100%; }
+  html:has([data-ss-canvas-area] > [data-ss-canvas-stage]) body { display: flex; flex-direction: column; height: 100%; margin: 0; }
+  html:has([data-ss-canvas-area] > [data-ss-canvas-stage]) .switcher { flex: none; }
+  [data-ss-canvas-area]:has(> [data-ss-canvas-stage]) { flex: 1 1 auto; height: auto; min-height: 320px; }
+  html:not(:has([data-ss-canvas-area])) .direction:not(.on) { display: none; }
+  /* device views: a direction's phone or tablet view, <section class="direction" data-view-of="<slug>"
+     data-ss-frame="phone">, is a frame of its own on the canvas, never a tab. Without the canvas, the device
+     buttons under the tabs show one at a time, at its frame's width, and a phone opens on its phone view.
+     Each direction and frame is a container, and the kit's phone rules are container queries: a frame lays
+     out at its own width, wherever it is drawn and however wide the window is. */
+  .direction, [data-ss-frame] { container-type: inline-size; }
+  .switcher-views { display: flex; gap: 6px; margin-top: 6px; }
+  .switcher-views:empty, html:has([data-ss-canvas-area]) .switcher-views { display: none; }
+  /* a one-design page's nav that holds only the device row (fold.js kit adds it) shows only when it has buttons */
+  .switcher:has(> .switcher-views:only-child:empty),
+  html:has([data-ss-canvas-area]) .switcher:has(> .switcher-views:only-child) { display: none; }
+  html:not(:has([data-ss-canvas-area])) .direction[data-view-of] { margin-inline: auto; }
+  html:not(:has([data-ss-canvas-area])) .direction[data-view-of][data-ss-frame="phone"] { max-width: 390px; }
+  html:not(:has([data-ss-canvas-area])) .direction[data-view-of][data-ss-frame="tablet"] { max-width: 820px; }
+  /* rounds: start */
+  /* a round's versions sit in a row below, each joined to the direction it came from by a line: one block,
+     [data-round-lines], that fold.js round draws behind the frames. Only the canvas shows it. */
+  [data-round-lines] { z-index: -1; pointer-events: none; outline: none; }
+  [data-round-lines] svg { display: block; overflow: visible; }
+  /* each line is drawn from its version, and starts 24 px (on screen) off it, clear of the version's label; its ends
+     square, as a round end would draw the dash of no length at its start as a dot */
+  [data-round-lines] path { fill: none; stroke: light-dark(#9a9aa6, #6b6b78); stroke-width: calc(1.5px / var(--ss-cz, 1)); stroke-linecap: butt;
+    stroke-dasharray: 0 min(calc(24px / var(--ss-cz, 1)), 200px) 100000; }
+  html:not(:has([data-ss-canvas-area])) [data-round-lines] { display: none; }
+  /* rounds: end */
+  /* groups: start */
+  /* a group is a named dotted box behind a set of frames: data-ss-group="<name>" on each one's section. fold.js draws
+     every group's box in one block, [data-ss-groups], behind the frames, 32 px round them and their about blocks. Its
+     line is 1 px on screen at any zoom, and its name, over its top-left corner, 13 px on screen down to 10% zoom.
+     A dotted line shows half its pixels, so its colour keeps a margin over 3:1: 4.6:1 light, 5.3:1 dark. Its top
+     comes down to 32 px over what its frames show now (groups: fit, in the about script). The name stands on the
+     canvas's own ground, opaque, over every box's line and the rounds' lines (fold.js puts the boxes after them), so a
+     line crossing it passes under the words, never through them. Only the canvas shows it. */
+  [data-ss-groups] { z-index: -1; pointer-events: none; outline: none; }
+  [data-ss-groups] > span { position: absolute; box-sizing: border-box; border: calc(1px / var(--ss-cz, 1)) dotted light-dark(#6b6b78, #8a8a96); border-radius: calc(8px / var(--ss-cz, 1)); }
+  [data-ss-groups] > span > span { position: absolute; z-index: 1; left: calc(-4px / var(--ss-cz, 1)); bottom: 100%; box-sizing: border-box;
+    max-width: calc(100% + 8px / var(--ss-cz, 1)); margin-bottom: calc(2px / var(--ss-cz, 1)); padding: calc(2px / var(--ss-cz, 1)) calc(4px / var(--ss-cz, 1));
+    border-radius: calc(4px / var(--ss-cz, 1)); background: light-dark(#f1f1f4, #151519); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: light-dark(#55555f, #a6a6b0);
+    font: 600 min(calc(13px / var(--ss-cz, 1)), 130px)/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html:not(:has([data-ss-canvas-area])) [data-ss-groups] { display: none; }
+  /* groups: end */
+  /* about: start */
+  /* Each direction's about block (data-about-of="<slug>"): what it is for and how to try it, its spec row, and a
+     numbered caption for each of its frames. It sits on the canvas 120 px above its direction, as wide as it, its
+     words at the foot of its 560 px (or the height a save fitted it to, in its style), just over the direction's label, so a row's blocks end on one line and short
+     words leave no empty band between them and the design; outside the design: no
+     picture, PDF, HTML export or build prompt has it, and without the canvas it doesn't show. Its type stays 13 px
+     on screen at any zoom, from 20 to 36 px. Under 600 px of canvas width (a phone at Fit) the blocks would run into
+     the cards below them: the area is data-narrow there (the about script measures it), they hide, and the bar
+     shows the intro of the direction open full page. Words taller than its 560 px, that would run out of its top,
+     take a smaller type instead (--about-fit, set by the about script). */
+  .about { box-sizing: border-box; height: 560px; display: flex; flex-direction: column; justify-content: flex-end; gap: .55em;
+    color: var(--bar-ink); font: 400 calc(clamp(20px, calc(13px / var(--ss-cz, 1)), 36px) * var(--about-fit, 1))/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [data-ss-canvas-item].about { outline: none; }
+  /* The 120 px under the block hold the direction's label row, about 27 px on screen at any zoom, so the words end
+     40 px on screen over the frame at any zoom: zoomed in they come down into those 120 px, zoomed out (under 33%)
+     they go up into the block. Under 10% there is no room left in it for them (and they'd be 3 px tall): it hides. */
+  .about > :last-child { margin-bottom: calc(40px / var(--ss-cz, 1) - 120px); }
+  .about { opacity: clamp(0, calc((var(--ss-cz, 1) - .09) * 100), 1); }
+  .about p { margin: 0; max-width: 62ch; }
+  .about-spec { display: flex; flex-wrap: wrap; gap: .2em 1.4em; margin: 0; font-size: .82em; }
+  .about-spec div { display: flex; gap: .45em; align-items: baseline; }
+  .about-spec dt { color: var(--bar-muted); font: 500 .8em/1.4 ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; }
+  .about-spec dd { margin: 0; }
+  .about-swatch { display: inline-block; width: .8em; height: .8em; margin-right: .2em; border-radius: 2px; vertical-align: -.05em;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bar-ink) 30%, transparent); }
+  .about-frames { margin: 0; padding: 0; list-style: none; font-size: .82em; color: var(--bar-muted); }
+  html:not(:has([data-ss-canvas-area])) .about { display: none; }
+  [data-ss-canvas-area][data-narrow] .about { display: none; }
+  /* about: end */
+  /* the frame's own controls: Back while a direction is open full page (Esc does the same); the canvas area draws its own zoom */
+  .frame-back, .frame-use, .frame-round { flex: none; }
+  /* Use this and Another round, at the bar's right end while a direction is open: the primary key, then a secondary
+     one beside it, each saying its line ("Use <name>", "Another round of <name>") in the chat. The direction the person
+     chose (data-chosen) has its card's edge and its tab marked, and Use this says Chosen, pressed in. */
+  .frame-use { margin-left: auto; }
+  /* on a phone the tabs take a row of their own under Back and the pill, never a squeezed column */
+  .switcher { container-type: inline-size; }
+  @container (max-width: 40rem) { .switcher-row { flex-wrap: wrap; } .switcher-tabs { order: 1; flex-basis: 100%; }
+    /* the pager stays in the row; with a frame open full page (Back, Use this) it takes a row of its own */
+    .switcher:has(.frame-back:not([hidden])) .pager { order: 1; flex-basis: 100%; } .switcher.switcher .pager-now { flex: 1 1 auto; max-width: none; } }
+  /* on a phone, once a page has rounds, the tabs are the newest round and the direction it came from: the rest
+     (data-older) stay on the canvas, where their number keys open them, and one open full page keeps its tab.
+     Without the canvas every tab shows, as the tabs are then the only way to a direction. */
+  @container (max-width: 40rem) {
+    html:has([data-ss-canvas-area]) .switcher-tabs button[data-older] { display: none; }
+    .switcher:has(.frame-back:not([hidden])) .switcher-tabs button[data-older][aria-selected="true"] { display: inline-flex; }
+  }
+  .switcher-tabs button[data-chosen]::after { content: " \2713"; }
+  /* the chosen edge is the frame's own edge, 2 px at any canvas zoom, so it stays under the label row 3 px above */
+  .direction[data-chosen] { outline: calc(2px / var(--ss-cz, 1)) solid var(--bar-ink); outline-offset: 0; }
+  /* the canvas's number box beside each frame takes the canvas's own ground, opaque, over the group boxes and the
+     rounds' lines, so a line crossing it passes under the number, not through it */
+  .ss-canvas-section { background: inherit; z-index: 1; }
+  /* Each direction's card has a ⋯ menu, Use this · Another round · Design review: Spacesheep's canvas draws it at the right end of
+     the card's label row (data-ss-canvas="label"), at screen size and outside the design. Until the canvas lifts it
+     there it shows nowhere; nor with one direction, nor while a direction is open, when the bar's pair is the one.
+     ⋯ is a small outline chip in the type of the canvas's own labels (01 · Name) and the edge of its number boxes,
+     the chosen card has a bare ✓ beside it (named Chosen, its tooltip too: the tab and the card's line say the word), and the menu drops under it; on a touch screen ⋯ takes a tap 44 px tall,
+     reaching up and down to the card's edge without growing. (.use-this alone is an older page's pill.) */
+  .use-this { height: 24px; padding: 0 8px; border: 1px solid; border-radius: 5px; background: transparent; color: var(--bar-ink);
+    font: 500 11px/1.2 ui-monospace, monospace; white-space: nowrap; cursor: pointer; }
+  .use-this:enabled:hover { background: color-mix(in srgb, var(--bar-ink) 8%, transparent); }
+  @media (pointer: coarse) { .use-this::after { content: ""; position: absolute; inset: -18px 0 -4px; } }
+  .use-this:focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+  :is(.frame-use, .use-this) .chosen, :is(.frame-use, .use-this)[data-chosen] .use { display: none; }
+  :is(.frame-use, .use-this)[data-chosen] .chosen { display: inline; }
+  :is(.frame-use, .use-this)[data-chosen] { cursor: default; }
+  .card-menu { display: inline-flex; align-items: center; gap: 6px; color: var(--bar-ink); font: 500 11px/1.2 ui-monospace, monospace; white-space: nowrap; }
+  .card-menu:has(.use-this[data-chosen])::before { content: "✓" / "Chosen"; }
+  .menu-open { position: relative; width: 24px; height: 24px; padding: 0; border: 1px solid; border-radius: 5px; background: transparent; color: inherit;
+    font: 13px/1 ui-monospace, monospace; cursor: pointer; }
+  .card-menu .menu { position: absolute; z-index: 1; top: calc(100% + 4px); right: 0; display: grid; min-width: 160px; padding: 4px;
+    background: var(--bar-bg); border: 1px solid var(--bar-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.16); }
+  .card-menu .menu[hidden] { display: none; }
+  .card-menu .menu > button { position: relative; height: 32px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent;
+    color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+  .card-menu .menu > button::after { content: none; }
+  .card-menu .menu > button:disabled { cursor: default; }
+  :is(.menu-open:hover, .menu-open[aria-expanded="true"], .card-menu .menu > button:enabled:hover) { background: color-mix(in srgb, var(--bar-ink) 8%, transparent); }
+  :is(.menu-open, .card-menu .menu > button):focus-visible { outline: 2px solid var(--k-focus); outline-offset: 2px; }
+  @media (pointer: coarse) { .menu-open::after { content: ""; position: absolute; inset: -18px -10px -4px; } .card-menu .menu > button { height: 44px; } }
+  section.direction :is(.use-this, .card-menu), html:has(.frame-back:not([hidden])) :is(.use-this, .card-menu),
+  html:not(:has(section.direction:not([data-view-of]) ~ section.direction:not([data-view-of]))) :is(.use-this, .card-menu) { display: none; }
+  /* Export, last in the bar's row: an outline pill (on a phone its icon alone, 44 px), whose menu drops under it as the
+     card menu's does. Open, it is tinted, not filled: a filled pill is the open direction. What it says back (Copied,
+     or why a PDF or file wasn't made) is a small card in the same place. */
+  .export { position: relative; flex: none; margin-left: auto; font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .switcher-row > .frame-use:not([hidden]) ~ .export { margin-left: 0; }
+  .export-open svg { flex: none; width: 16px; height: 16px; }
+  @container (max-width: 40rem) { .switcher.switcher .export > .export-open { width: 28px; padding: 0; } .export-word { display: none; } }
+  .export .menu, .export-said { position: absolute; z-index: 1; top: calc(100% + 6px); right: 0; background: var(--bar-bg); color: var(--bar-ink);
+    border: 1px solid var(--bar-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.16); }
+  .export .menu { display: grid; min-width: 240px; padding: 4px; }
+  .export .menu[hidden], .export .menu > [hidden], .export-said:empty { display: none; }
+  .export .menu > button { min-height: 36px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit;
+    text-align: left; white-space: nowrap; cursor: pointer; }
+  .export .menu > button:hover { background: color-mix(in srgb, var(--bar-ink) 8%, transparent); }
+  .export .menu > button:focus-visible { outline: 2px solid var(--k-focus); outline-offset: -2px; }
+  .export .menu > hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--bar-line); }
+  @media (pointer: coarse) { .export .menu > button { min-height: 44px; } }
+  .export-said { width: max-content; max-width: min(320px, calc(100vw - 24px)); margin: 0; padding: 8px 12px; font-size: 13px; }
+  .export-said pre { max-height: 40vh; overflow: auto; margin: 8px 0 0; font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; user-select: all; }
+  /* switcher: end */
+
+  /* controls: the Prototype bar, a black strip under the tabs, open from the start (its title folds it). Each state
+     worth comparing (who looks, empty or full, a menu open, dark) is a labelled switch of segments that really changes
+     the design, as in Open Design's prototypes: a switch or choice draws its segments from its input, which hides; a
+     colour or slider stays an input. A Sample note in it names what is made up. It is the frame's, not the design's:
+     black and white and 12 px, in light or dark. On the canvas a change goes to every direction, with one open to it. */
+  .tweaks { margin: 8px -12px 0; padding: 6px 12px; background: #111; color: #bdbdc4; font: 500 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .tweaks:not(:has(input[data-var], .sample-note)) { display: none; }
+  .tweaks summary { list-style: none; }
+  .tweaks summary::-webkit-details-marker { display: none; }
+  .switcher.switcher .tweaks.tweaks > summary { display: inline; padding: 0; border: 0; background: none; box-shadow: none; color: #fff;
+    font: inherit; font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+  .tweaks-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 6px; }
+  .tweaks label { display: inline-flex; align-items: center; gap: 8px; }
+  .tweaks input { margin: 0; accent-color: #fff; }
+  .tweaks label[data-seg] :is(input, output) { display: none; }
+  .tweaks .seg { display: inline-flex; padding: 2px; border-radius: 7px; background: #26262e; }
+  .switcher.switcher .tweaks :is(.seg > button, [data-tweaks-keep]) { min-height: 22px; padding: 2px 9px; border: 0; border-radius: 5px;
+    background: none; box-shadow: none; color: inherit; font: inherit; &:hover { background: #33333d; color: #fff; } &:focus-visible { outline-color: #fff; } }
+  .switcher.switcher .tweaks .seg > button[aria-checked="true"] { background: #fff; color: #111; }
+  /* a choice of colours (data-swatches): each option's colour beside its name, ringed so white or near-black shows */
+  .tweaks .seg i { display: inline-block; padding: 6px 10px; margin-right: 7px; border-radius: 3px; box-shadow: 0 0 0 1px #8a8a94; }
+  .switcher.switcher .tweaks.tweaks [data-tweaks-keep] { order: 8; box-shadow: inset 0 0 0 1px #6b6b75; color: #fff; &:disabled { opacity: .45; } }
+  /* Keep these is for values to settle (a colour, a slider): a bar of states only (switches and choices) has none */
+  .switcher.switcher .tweaks.tweaks:not(:has(input[data-var]:not([data-kind="switch"], [data-kind="choice"]))) [data-tweaks-keep] { display: none; }
+  .sample-note { order: 9; margin: 0 0 0 auto; }
+  :is(.sample-note b, .k-sample) { margin-right: 6px; padding: 1px 5px; border: 1px solid; border-radius: 4px;
+    font-size: 10px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+  .sample-note b { border-color: #4a4a55; color: #fff; }
+  /* a Sample tag in the design, beside a made-up number or list: quiet, in the design's own muted ink */
+  .k-sample { display: inline-block; vertical-align: .15em; margin-left: 6px; color: var(--brand-muted, currentColor); white-space: nowrap; }
+  @media (pointer: coarse) { .switcher.switcher .tweaks .seg > button { min-height: 32px; } }
+
+  /* shared: what every direction uses */
+  :root { --space: 8px; --radius: 6px; --step-0: 16px; --step-1: 20px; --step-2: 25px; --step-3: 31px; --step-4: 39px; --step-5: 49px;
+    --ease: cubic-bezier(.2,.7,.2,1); --dur: 240ms; }
+  *, *::before, *::after { box-sizing: border-box; }
+  .direction [hidden] { display: none !important; } /* a part a script hides stays hidden, whatever display it has */
+  body { margin: 0; overflow-wrap: break-word; }
+  img, svg { max-width: 100%; height: auto; }
+  h1, h2, h3 { text-wrap: balance; } p { text-wrap: pretty; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .direction { background: var(--brand-ground); color: var(--brand-ink); font: var(--step-0)/1.6 var(--font-body); min-height: 70vh; }
+
+  /* phone guard: rows wrap and stack, so nothing scrolls sideways or runs past an edge at 390 px */
+  :where(.direction *) { min-width: 0; }
+  :where(.direction) :where(pre, code, kbd, samp) { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* the kit: finished parts a direction composes and restyles through its tokens.
+     Colour comes in pairs, a surface and the text on it: ground/ink, ground/muted, surface/on-surface,
+     surface/muted, accent/on-accent, and accent as text on ground. Shape and rhythm: --radius, --density,
+     --rule, --shadow, --label-case, --label-track, --display-weight, --measure. Looks sit in :where(),
+     so a direction's own CSS wins; the guards (wrapping, no stray cell, fields that fit) hold. */
+  :where(.direction) {
+    --brand-surface: color-mix(in srgb, var(--brand-ink) 6%, var(--brand-ground));
+    --brand-on-surface: var(--brand-ink);
+    --brand-muted: color-mix(in srgb, var(--brand-ink) 74%, var(--brand-ground));
+    --brand-on-accent: var(--brand-ground);
+    --density: 1; --rule: 1px; --shadow: none; --label-case: none; --label-track: 0; --display-weight: 650; --measure: 62ch;
+    --s1: calc(4px * var(--density)); --s2: calc(8px * var(--density)); --s3: calc(16px * var(--density));
+    --s4: calc(24px * var(--density)); --s5: calc(40px * var(--density)); --s6: calc(64px * var(--density));
+    --step--1: 13px; --line: color-mix(in srgb, currentColor 16%, transparent);
+  }
+  :where(.direction) :where(h1, h2, h3, h4) { font-family: var(--font-display); font-weight: var(--display-weight); line-height: 1.15; }
+  :where(.direction) :where(a) { color: var(--brand-accent); }
+  .k-label { text-transform: var(--label-case); letter-spacing: var(--label-track); font-size: var(--step--1); font-weight: 600; color: var(--brand-muted); }
+
+  /* top bar: logo, nav and a way back; wraps instead of crowding */
+  .k-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+  :where(.k-bar) { padding: var(--s3) var(--s4); border-bottom: var(--rule) solid var(--line); }
+  .k-bar :where(nav, ul) { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0; padding: 0; list-style: none; }
+  :where(.k-bar) :where(a) { color: inherit; text-decoration: none; }
+  :where(.k-bar) :where([aria-current]) { color: var(--brand-accent); font-weight: 600; }
+  .k-bar :where(.k-back) { margin-left: auto; }
+
+  /* hero: a headline that wraps evenly, a line held to a readable width, and its actions */
+  :where(.k-hero) { padding: var(--s6) var(--s4) var(--s5); }
+  :where(.k-hero) :where(h1, h2) { margin: 0 0 var(--s3); font-size: clamp(var(--step-3), 5cqi, var(--step-5)); line-height: 1.05; }
+  .k-hero :where(h1, h2) { max-width: 22ch; text-wrap: balance; }
+  .k-hero :where(p) { max-width: var(--measure); }
+  :where(.k-hero) :where(p) { margin: 0 0 var(--s4); font-size: var(--step-1); }
+  .k-actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+
+  /* cards: every card the same width; a short last row sits centred, and only a card that would be
+     alone on it takes the whole row (the column count is picked so that is rare) */
+  .k-cards { --k-cols: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+  .k-cards > * { flex: 0 1 calc((100% - (var(--k-cols) - 1) * var(--s3)) / var(--k-cols)); }
+  .k-cards > :last-child:nth-child(3n+1):not(:nth-child(4), :nth-child(7), :nth-child(10), :nth-child(13)) { flex-grow: 1; }
+  .k-cards:has(> :nth-child(2):last-child) { --k-cols: 2; }
+  .k-cards:has(> :nth-child(4):last-child, > :nth-child(7):last-child, > :nth-child(8):last-child,
+    > :nth-child(10):last-child, > :nth-child(11):last-child, > :nth-child(12):last-child) { --k-cols: 4; }
+  .k-cards:has(> :nth-child(13):last-child) { --k-cols: 5; }
+  @container (max-width: 40rem) { .k-cards { --k-cols: 1; } }
+  :where(.k-card) { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s3); background: var(--brand-surface); color: var(--brand-on-surface);
+    border: var(--rule) solid color-mix(in srgb, var(--brand-on-surface) 14%, transparent); border-radius: var(--radius); box-shadow: var(--shadow); }
+  :where(.k-card) :where(h3, h4) { margin: 0; font-size: var(--step-1); }
+  :where(.k-card) :where(p) { margin: 0; }
+  :where(.k-card .k-meta, .k-meta) { color: var(--brand-muted); font-size: var(--step--1); }
+  :where(.k-card) :where(.k-actions) { margin-top: auto; padding-top: var(--s2); }
+  :where(a.k-card) { text-decoration: none; transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+  :where(a.k-card:hover) { border-color: var(--brand-accent); }
+
+  /* table: a real table on a wide screen, labelled rows on a phone (each cell needs data-label) */
+  .k-table { width: 100%; border-collapse: collapse; }
+  :where(.k-table) :where(th, td) { padding: var(--s2) var(--s2); text-align: left; border-bottom: var(--rule) solid var(--line); vertical-align: top; }
+  :where(.k-table) :where(th) { font-size: var(--step--1); font-weight: 600; color: var(--brand-muted); text-transform: var(--label-case); letter-spacing: var(--label-track); }
+  .k-table :is(th, td).num { text-align: right; font-variant-numeric: tabular-nums; }
+  @container (max-width: 40rem) {
+    .k-table, .k-table tbody, .k-table tr { display: block; }
+    .k-table thead { display: none; }
+    .k-table tr { padding: var(--space) 0; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+    .k-table td { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: calc(var(--space) * 2); padding: 2px 0; text-align: right; border: 0; }
+    .k-table td::before { content: attr(data-label); text-align: left; opacity: .75; }
+    .k-table td:first-child { display: block; text-align: left; font-weight: 600; }
+    .k-table td:first-child::before { content: none; }
+  }
+
+  /* stat row: even columns, two by two on a phone */
+  .k-stats { --k-cols: 4; display: grid; grid-template-columns: repeat(var(--k-cols), minmax(0, 1fr)); gap: var(--s3); margin: 0; padding: 0; list-style: none; }
+  .k-stats:has(> :nth-child(3):last-child) { --k-cols: 3; } .k-stats:has(> :nth-child(2):last-child) { --k-cols: 2; }
+  @container (max-width: 40rem) { .k-stats { --k-cols: 2; } .k-stats > :nth-child(3):last-child { grid-column: 1 / -1; } }
+  /* density sets the size and the room: a tight direction's figures are small and close, a roomy one's large and open */
+  :where(.k-stat) { display: grid; gap: var(--s1); padding-top: var(--s3); border-top: var(--rule) solid var(--line); }
+  :where(.k-stat) :where(b, strong) { display: block; font: var(--display-weight) clamp(var(--step-2), calc(var(--step-3) + (var(--density) - 1) * 32px), var(--step-5))/1.05 var(--font-display); font-variant-numeric: tabular-nums; }
+  :where(.k-stat) :where(span) { color: var(--brand-muted); font-size: var(--step--1); text-transform: var(--label-case); letter-spacing: var(--label-track); }
+
+  /* chips and tags: wrap, never clip */
+  .k-chips { display: flex; flex-wrap: wrap; gap: var(--s1); margin: 0; padding: 0; list-style: none; }
+  .k-chip { display: inline-flex; align-items: center; max-width: 100%; overflow-wrap: anywhere; }
+  :where(.k-chip) { min-height: 32px; padding: 2px var(--s2); border: var(--rule) solid color-mix(in srgb, currentColor 28%, transparent); border-radius: 999px;
+    background: transparent; color: inherit; font: 500 var(--step--1)/1.3 var(--font-body); }
+  :where(button.k-chip) { cursor: pointer; }
+  :where(.k-chip[aria-pressed="true"], .k-chip.on) { background: var(--brand-accent); border-color: var(--brand-accent); color: var(--brand-on-accent); }
+
+  /* buttons: primary, line and quiet; 44 px to tap */
+  .k-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s1); min-height: 44px; max-width: 100%; text-align: center; }
+  :where(.k-btn) { padding: 0 var(--s3); border: var(--rule) solid var(--brand-accent); border-radius: var(--radius); background: var(--brand-accent);
+    color: var(--brand-on-accent); font: 600 var(--step-0)/1.2 var(--font-body); text-decoration: none; cursor: pointer;
+    transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+  :where(.k-btn:hover) { background: color-mix(in srgb, var(--brand-accent) 86%, var(--brand-ink)); }
+  :where(.k-btn.line) { background: transparent; color: var(--brand-accent); }
+  :where(.k-btn.line:hover) { background: color-mix(in srgb, var(--brand-accent) 10%, transparent); }
+  :where(.k-btn.quiet) { background: transparent; border-color: transparent; color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; }
+  :where(.k-btn, .k-chip, .k-tabs [role="tab"]):focus-visible { outline: 3px solid var(--brand-accent); outline-offset: 2px; }
+  :where(.k-btn, .k-chip):is(:disabled, [aria-disabled="true"]) { opacity: .45; cursor: not-allowed; }
+
+  /* search: a labelled field; the placeholder is a hint of at most 20 characters, the label says the rest */
+  .k-search { display: flex; flex-direction: column; gap: var(--s1); width: 100%; max-width: 40rem; }
+  .k-search :where(input, select) { width: 100%; min-width: 0; min-height: 44px; }
+  :where(.k-search) :where(label) { font-weight: 600; font-size: var(--step--1); }
+  :where(.k-search) :where(input, select) { padding: 0 var(--s2); border: var(--rule) solid color-mix(in srgb, currentColor 36%, transparent);
+    border-radius: var(--radius); background: var(--brand-surface); color: var(--brand-on-surface); font: inherit; }
+  :where(.k-search) :where(input)::placeholder { color: var(--brand-muted); opacity: 1; }
+
+  /* tabs wrap; filters fold behind one button on a phone */
+  .k-tabs { display: flex; flex-wrap: wrap; gap: var(--s1); }
+  :where(.k-tabs) { border-bottom: var(--rule) solid var(--line); }
+  :where(.k-tabs) :where([role="tab"]) { min-height: 44px; padding: 0 var(--s2); border: 0; border-bottom: 3px solid transparent; margin-bottom: calc(-1 * var(--rule));
+    background: none; color: inherit; font: inherit; cursor: pointer; }
+  :where(.k-tabs) :where([role="tab"][aria-selected="true"]) { border-bottom-color: var(--brand-accent); font-weight: 600; }
+  .k-filters { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: end; }
+  .k-filters > .k-filters-toggle { display: none; }
+  @container (max-width: 40rem) {
+    .k-filters > .k-filters-toggle { display: inline-flex; }
+    .k-filters:not([data-open]) > :not(.k-filters-toggle) { display: none; }
+    .k-filters > * { flex: 1 1 100%; }
+  }
+
+  /* steps: where you are, how much is left, a step that can wait */
+  .k-steps { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; counter-reset: k-step; }
+  .k-steps > li { flex: 1 1 calc(8rem * var(--density)); display: flex; align-items: center; gap: var(--s2); }
+  /* density sets the label size, the marker and the room above it, as on the stat row */
+  :where(.k-steps > li) { counter-increment: k-step; padding-top: var(--s3); border-top: calc(2px + var(--rule)) solid var(--line); color: var(--brand-muted);
+    font-size: clamp(var(--step--1), calc(var(--step-0) + (var(--density) - 1) * 12px), var(--step-1)); line-height: 1.3; }
+  :where(.k-steps > li)::before { content: counter(k-step); display: inline-grid; place-items: center; flex: 0 0 auto; width: calc(12px + 16px * var(--density)); aspect-ratio: 1; border-radius: 50%;
+    border: var(--rule) solid currentColor; font: 600 var(--step--1)/1 var(--font-body); }
+  :where(.k-steps > li[data-state="done"]) { color: var(--brand-ink); border-top-color: var(--brand-accent); }
+  :where(.k-steps > li[data-state="done"])::before { content: "✓"; background: var(--brand-accent); border-color: var(--brand-accent); color: var(--brand-on-accent); }
+  :where(.k-steps > li[aria-current="step"]) { color: var(--brand-ink); font-weight: 600; border-top-color: var(--brand-accent); }
+  :where(.k-steps > li[aria-current="step"])::before { border-width: 2px; border-color: var(--brand-accent); }
+  :where(.k-steps > li[data-state="skipped"]) { font-style: italic; }
+  .k-steps-count { font-size: var(--step--1); color: var(--brand-muted); }
+  @container (max-width: 40rem) {
+    .k-steps > li:not([aria-current="step"]) { flex: 0 0 auto; font-size: 0; gap: 0; }
+    .k-steps > li:not([aria-current="step"])::before { font-size: var(--step--1); }
+    .k-steps > li[aria-current="step"] { flex: 1 1 100%; order: -1; }
+  }
+
+  /* empty: the one way to say "nothing here yet", with one way forward */
+  .k-empty { display: grid; justify-items: center; text-align: center; gap: var(--s2); }
+  :where(.k-empty) { padding: var(--s6) var(--s3); border: var(--rule) dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: var(--radius); color: var(--brand-muted); }
+  :where(.k-empty) :where(h3, h4) { margin: 0; color: var(--brand-ink); }
+  :where(.k-empty) :where(p) { margin: 0; max-width: 40ch; }
+
+  /* being drawn: replaced by the direction itself */
+  .drawing { padding: calc(var(--space) * 6) calc(var(--space) * 3); }
+  .drawing h2 { margin: 0 0 var(--space); font: 600 var(--step-4)/1.1 var(--font-display); }
+  .drawing p { margin: 0 0 calc(var(--space) * 4); opacity: .8; }
+  .drawing i { display: block; height: 14px; margin: 0 0 12px; border-radius: 7px; background: currentColor; opacity: .12;
+    animation: drawing 1.4s var(--ease) infinite alternate; }
+  .drawing i:nth-of-type(2) { width: 80%; } .drawing i:nth-of-type(3) { width: 55%; }
+  @keyframes drawing { to { opacity: .28; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+<script>
+/* draw: a direction's script builds what it shows (cards, rows, lists, counts) in one function and passes it
+   to ssDraw, which runs it now and again after every live push: a push puts each part back as the source has
+   it, so what a script drew there is gone until it draws again. */
+function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
+</script>
+</head>
+<body>
+
+<nav class="switcher no-print" aria-label="Design directions" data-ss-react="off">
+  <div class="switcher-row">
+    <button type="button" class="frame-back" data-ss-canvas-back aria-keyshortcuts="Escape" title="Back to all directions (Esc)" hidden>← Back</button>
+    <div class="switcher-tabs" role="tablist"></div>
+    <button type="button" class="frame-use" data-ss-say="" hidden><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button>
+    <button type="button" class="frame-round" data-ss-say="" hidden>Another round</button>
+    <div class="export no-print"><button type="button" class="export-open" aria-haspopup="menu" aria-expanded="false" aria-label="Export" title="Export"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5M4.75 6.75 8 10l3.25-3.25M2.5 11v2.5h11V11"/></svg><span class="export-word">Export</span></button><div class="menu" role="menu" aria-label="Export" hidden><button type="button" class="export-pdf" role="menuitem" data-ss-pdf="" hidden>PDF</button><button type="button" class="export-pdf-all" role="menuitem" data-ss-pdf="" hidden>PDF of every direction</button><button type="button" class="export-html" role="menuitem">HTML</button><hr><button type="button" class="export-prompt" role="menuitem">Copy prompt for a coding agent</button></div><p class="export-said" role="status"></p></div>
+  </div>
+  <!-- controls: the Prototype bar. The states worth comparing, at most 8, each a token every direction sets on its own
+       section. Write a <label>Name <input …></label> per state:
+         choice   <input type="range" data-var="--viewer" min="0" max="1" step="1" data-kind="choice" data-options="Someone else|The owner">
+         switch   <input type="range" data-var="--dark" min="0" max="1" step="1" data-kind="switch">  (data-options="Light|Dark" names its two)
+         colour   <input type="color" data-var="--brand-accent">
+         slider   <input type="range" data-var="--density" min="0.8" max="1.25" step="0.05">  (data-unit="px" for px)
+       A choice has 2 to 4 options of at most 14 characters; the bar draws a switch or choice as segments. A choice
+       of colours also gives each its colour, in order, so the bar shows it beside its name: data-swatches="#f8f7f4|#ffffff". Each also shows
+       on each direction as data-viewer="1", data-dark="1": style its values with [data-ss-id="direction-<slug>"][data-viewer="1"] …
+       Made-up numbers: <p class="sample-note"><b>Sample</b> what is made up</p> after the inputs, and a
+       <span class="k-sample">Sample</span> beside each in the design. -->
+  <details class="tweaks" open>
+    <summary>Prototype</summary>
+    <div class="tweaks-body">
+      <button type="button" data-tweaks-keep data-ss-say="">Keep these</button>
+    </div>
+  </details>
+  <div class="switcher-views" role="group" aria-label="Device views"></div>
+  <p class="switcher-line" aria-live="polite"></p>
+  <p class="switcher-answers"></p>
+</nav>
+
+<style>
+  /* each direction: its own tokens. Set them here, and each section's slug, name and line on its opening tag */
+  [data-ss-id="direction-first"]  { --brand-ink: #1d2320; --brand-ground: #f3f5f2; --brand-accent: #1f6f50;
+    --font-display: "Iowan Old Style", Palatino, Georgia, serif; --font-body: "Avenir Next", "Segoe UI", sans-serif; }
+  [data-ss-id="direction-second"] { --brand-ink: #f2efe8; --brand-ground: #15171c; --brand-accent: #ffb703;
+    --font-display: "Avenir Next", Futura, "Gill Sans", sans-serif; --font-body: "Avenir Next", "Segoe UI", sans-serif; }
+  [data-ss-id="direction-third"]  { --brand-ink: #10242e; --brand-ground: #e6eef2; --brand-accent: #b4380a;
+    --font-display: ui-monospace, Menlo, monospace; --font-body: Charter, "Iowan Old Style", Georgia, serif; }
+</style>
+
+<div data-ss-canvas-area>
+
+</div>
+
+<script>
+/* Nothing in a script here is declared at its top with const, let or class, only functions and what's inside
+   blocks: a live push that changes a script runs the page's scripts again in the same tab, where a name
+   declared at a script's top a second time stops that whole script before its first line, the switcher too. */
+/* switcher: start */
+(() => {
+  const tabsNow = () => document.querySelector('.switcher-tabs');
+  const lineNow = () => document.querySelector('.switcher-line');
+  const viewsNow = () => document.querySelector('.switcher-views');
+  // One design has no tabs: the script still shows it, and its views' buttons.
+  if (!tabsNow() && !document.querySelector('section.direction')) return;
+  // A direction's device views (data-view-of="<its slug>") are frames of their own, never tabs.
+  const all = () => [...document.querySelectorAll('section.direction:not([data-view-of])')];
+  const views = () => [...document.querySelectorAll('section.direction[data-view-of]')];
+  const slugOf = (d) => (d.dataset.ssId || '').replace(/^direction-/, '');
+  const dirOf = (v) => all().find((d) => slugOf(d) === v.dataset.viewOf);
+  const viewsOf = (d) => views().filter((v) => v.dataset.viewOf === slugOf(d));
+  const label = (d) => d.dataset.ssLabel || d.dataset.name || d.dataset.ssId || '';
+  const device = (x) => ({ desktop: 'Desktop', tablet: 'Tablet', phone: 'Phone' })[x.dataset.ssFrame] || (x.dataset.viewOf ? label(x) : 'Desktop');
+  const hashOf = (d) => '#' + encodeURIComponent(d.dataset.ssId); // pick decodes it
+  // Once a page has rounds (versions, data-version-of="<parent's slug>", each with its data-round), the newest
+  // round and the direction it came from: on a phone the other tabs are marked data-older, and hide on the canvas.
+  const round = (d) => +d.dataset.round || 2;
+  function newest() {
+    const vs = all().filter((d) => d.dataset.versionOf);
+    if (!vs.length) return null;
+    const top = Math.max(...vs.map(round)), last = vs.filter((d) => round(d) === top);
+    return new Set([...last, ...all().filter((d) => last.some((v) => v.dataset.versionOf === slugOf(d)))]);
+  }
+  const older = (d, keep) => !!keep && !keep.has(d);
+  // The view the person wants (its data-ss-frame), kept across tabs; null is the direction itself. Without
+  // the canvas, a phone opens on a direction's phone view when it has one.
+  const canvas = () => !!document.querySelector('[data-ss-canvas-area]');
+  let cur = null, view = null, drawn = null, devices = null;
+  let want = !canvas() && matchMedia('(max-width: 40rem)').matches ? 'phone' : null;
+  function pick() {
+    const dirs = all();
+    let id = location.hash.slice(1);
+    try { id = decodeURIComponent(id); } catch {}
+    const named = (x) => x.dataset.ssId === id;
+    const holds = (x) => x.contains(document.getElementById(id) || document.querySelector('[data-ss-id="' + CSS.escape(id) + '"]'));
+    const v = views().find(named) || views().find(holds);
+    if (v && dirOf(v)) { want = v.dataset.ssFrame; return [dirOf(v), v]; }
+    const d = dirs.find(named) || dirs.find(holds) || dirs.find((x) => x.hasAttribute('data-default')) || dirs[0];
+    return [d, (d && want && viewsOf(d).find((x) => x.dataset.ssFrame === want)) || null];
+  }
+  // The one place the address changes: a tab or device button the person clicks.
+  const goes = (b, to, kind) => b.addEventListener('click', () => { if (kind !== undefined) want = kind; history.replaceState(null, '', hashOf(to())); show(...pick()); dispatchEvent(new HashChangeEvent('hashchange')); });
+  function show(d, v) {
+    if (!d) return;
+    cur = d; view = v || null;
+    const tabs = tabsNow(), line = lineNow();
+    all().forEach((x, i) => {
+      x.classList.toggle('on', x === d && !view);
+      if (tabs && tabs.children[i]) tabs.children[i].setAttribute('aria-selected', String(x === d));
+    });
+    views().forEach((x) => x.classList.toggle('on', x === view));
+    if (line) line.textContent = lineOf();
+    drawDevices();
+    frame();
+  }
+  // Over 3 frames the tabs give way to one pager, ‹ name · n of N ▾ ›: the arrows step through the frames, and the
+  // name opens a menu of every frame, each group's name (data-ss-group) over its frames, in the order the page first
+  // has them (frames in no group under Other frames), with a filter over 8. On the canvas, with none open, it says
+  // All <N> frames, and its arrows open the last or the first.
+  // The tabs stay in the page, hidden: the bar still keeps them, and the number keys. The menu's listeners are added
+  // once and call this script's functions.
+  const groupOf = (d) => (d.dataset.ssGroup || '').trim();
+  const groups = () => all().map(groupOf).join('\n'); // what the pager's menu was drawn from
+  let grouped = null;
+  const rows = () => {
+    const dirs = all(), names = [...new Set(dirs.map(groupOf))], heads = names.some(Boolean);
+    return names.flatMap((g) => [...(heads ? [{ group: g || 'Other frames' }] : []), ...dirs.filter((d) => groupOf(d) === g).map((d) => ({ d, n: dirs.indexOf(d) + 1 }))]);
+  };
+  const pagerNow = () => document.querySelector('.pager');
+  const overview = () => !!document.querySelector('.switcher[data-canvas-view]');
+  const step = (k) => { const dirs = all(), i = dirs.indexOf(cur); return overview() || i < 0 ? dirs[k > 0 ? 0 : dirs.length - 1] : dirs[(i + k + dirs.length) % dirs.length]; };
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text || '' });
+  function drawPager() {
+    const tabs = tabsNow(), bar = document.querySelector('.switcher'), many = !!tabs && all().length > 3;
+    let p = pagerNow();
+    if (bar) bar.toggleAttribute('data-pager', many);
+    if (!many) { if (p) p.remove(); return; }
+    if (!p) { p = el('div', 'pager'); tabs.before(p); }
+    const key = (cls, text, name) => { const b = el('button', cls, text); b.type = 'button'; if (name) b.setAttribute('aria-label', name); return b; };
+    const prev = key('pager-prev', '\u2039', 'Previous frame'), next = key('pager-next', '\u203a', 'Next frame'), now = key('pager-now');
+    now.setAttribute('aria-haspopup', 'menu'); now.setAttribute('aria-expanded', 'false');
+    const caret = el('span', 'pager-caret', '\u25be'); caret.setAttribute('aria-hidden', 'true');
+    now.append(el('span', 'pager-name'), el('span', 'pager-of'), caret);
+    const menu = el('div', 'pager-menu menu'); menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Frames'); menu.hidden = true;
+    if ('popover' in menu) menu.popover = 'manual'; // opened in the top layer: a frame's own fixed bar or nav can't draw over it
+    if (all().length > 8) { const f = el('input', 'pager-filter'); f.type = 'search'; f.placeholder = 'Filter frames'; f.setAttribute('aria-label', 'Filter frames'); menu.append(f); }
+    for (const r of rows()) {
+      if (r.group) { menu.append(el('p', 'pager-group', r.group)); continue; }
+      // Not a button: an Esc listener from an older script in this tab goes Back from a focused button; these it leaves alone.
+      const b = el('div', 'pager-item'); b.setAttribute('role', 'menuitemradio'); b.tabIndex = -1; b.dataset.for = r.d.dataset.ssId;
+      b.append(el('span', '', String(r.n)), el('span', '', label(r.d)));
+      if (r.d.hasAttribute('data-chosen')) b.dataset.chosen = '';
+      goes(b, () => r.d); menu.append(b);
+    }
+    goes(prev, () => step(-1)); goes(next, () => step(1));
+    p.replaceChildren(prev, now, next, menu); // show() fills it in
+    grouped = groups();
+  }
+  // What the pager says: the frame the tabs show and its place, or, on the canvas with none open, All <N> frames.
+  function pager() {
+    const p = pagerNow(), dirs = all(), all_ = overview();
+    if (!p || !p.querySelector('.pager-now') || (!all_ && !cur)) return;
+    const name = all_ ? 'All ' + dirs.length + ' frames' : label(cur), of = all_ ? '' : (dirs.indexOf(cur) + 1) + ' of ' + dirs.length;
+    const set = (x, t) => { if (x.textContent !== t) x.textContent = t; }; // unchanged: no mutation to answer
+    set(p.querySelector('.pager-name'), name); set(p.querySelector('.pager-of'), of);
+    p.querySelectorAll('.pager-item').forEach((b) => { const on = String(!all_ && b.dataset.for === (cur && cur.dataset.ssId)); if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on); });
+  }
+  function openMenu() {
+    const p = pagerNow(), m = p && p.querySelector('.pager-menu');
+    if (!m) return;
+    const f = m.querySelector('.pager-filter');
+    if (f) { f.value = ''; filterMenu(f); }
+    m.hidden = false; p.querySelector('.pager-now').setAttribute('aria-expanded', 'true');
+    if (m.showPopover) { m.showPopover(); place(); }
+    const on = m.querySelector('.pager-item[aria-checked="true"]') || m.querySelector('.pager-item');
+    if (on) on.scrollIntoView({ block: 'nearest' });
+    (f || on).focus();
+  }
+  function shutMenu(focus) {
+    const p = pagerNow(), m = p && p.querySelector('.pager-menu');
+    if (!m || m.hidden) return;
+    if (m.hidePopover && m.matches(':popover-open')) m.hidePopover();
+    m.hidden = true; p.querySelector('.pager-now').setAttribute('aria-expanded', 'false');
+    if (focus) p.querySelector('.pager-now').focus();
+  }
+  // In the top layer the menu is placed by hand: 6 px under the pager, kept 12 px inside the window.
+  function place() {
+    const p = pagerNow(), m = p && p.querySelector('.pager-menu');
+    if (!m || !m.matches || !m.matches(':popover-open')) return;
+    const r = p.getBoundingClientRect();
+    m.style.top = r.bottom + 6 + 'px';
+    m.style.left = Math.max(12, Math.min(r.left, window.innerWidth - m.offsetWidth - 12)) + 'px';
+  }
+  // The filter keeps the frames whose number or name holds its words, and the names of groups that keep one.
+  function filterMenu(f) {
+    const q = f.value.trim().toLowerCase();
+    let head = null, any = false;
+    const close = () => { if (head) head.hidden = !any; };
+    for (const x of f.parentElement.children) {
+      if (x.matches('.pager-group')) { close(); head = x; any = false; }
+      else if (x.matches('.pager-item')) { x.hidden = !!q && !x.textContent.toLowerCase().includes(q); any = any || !x.hidden; }
+    }
+    close();
+  }
+  function pagerClick(e) {
+    const p = pagerNow(), t = e.target, m = p && p.querySelector('.pager-menu');
+    if (!m || !t.closest) return;
+    if (t.closest('.pager-now')) { if (m.hidden) openMenu(); else shutMenu(false); }
+    else if (t.closest('.pager-item')) shutMenu(true); // before the item's own click opens its frame
+    else if (!m.contains(t)) shutMenu(false);
+  }
+  // ↓ on the name opens the menu; in it ↑ ↓ Home End move, Return in the filter opens the first frame left, Esc closes it
+  // back to the name, Tab closes it. With it shut, ← → on the pager step through the frames.
+  function pagerKey(e) {
+    const p = pagerNow(), t = e.target, m = p && p.querySelector('.pager-menu');
+    if (!m || !p.contains(t)) return;
+    if (m.hidden) {
+      if (t.closest('.pager-now') && e.key === 'ArrowDown') { e.preventDefault(); openMenu(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); p.querySelector(e.key === 'ArrowLeft' ? '.pager-prev' : '.pager-next').click(); }
+      return;
+    }
+    const l = [...m.querySelectorAll('.pager-item:not([hidden])')], i = l.indexOf(t);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shutMenu(true); }
+    else if (l.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (i >= 0 && (e.key === 'Home' || e.key === 'End')))) {
+      e.preventDefault();
+      l[e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : i < 0 ? (e.key === 'ArrowDown' ? 0 : l.length - 1) : (i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus();
+    } else if (e.key === 'Enter' && t.matches('.pager-filter') && l[0]) { e.preventDefault(); l[0].click(); }
+    else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); shutMenu(true); t.click(); }
+    else if (e.key === 'Tab') shutMenu(false);
+  }
+  window.ssPager = { click: pagerClick, key: pagerKey, filter: (e) => { if (e.target.matches && e.target.matches('.pager-filter')) filterMenu(e.target); }, place, rows };
+  if (!window.ssPagerHeard) {
+    window.ssPagerHeard = true;
+    document.addEventListener('click', (e) => window.ssPager.click(e), true);
+    document.addEventListener('keydown', (e) => window.ssPager.key(e), true);
+    document.addEventListener('input', (e) => window.ssPager.filter(e));
+    document.addEventListener('scroll', () => window.ssPager.place(), true); // the menu follows the pager
+    window.addEventListener('resize', () => window.ssPager.place());
+  }
+  // The bar's line: the direction's data-line, or, while a direction (or one of its views) is open full page, the
+  // intro of its about block, so a phone, where the blocks hide, still says what it is for and how to try it.
+  const opened = () => {
+    const c = (window.ss && window.ss.canvas) || {}, at = c.open && (document.getElementById(c.open) || document.querySelector('[data-ss-id="' + CSS.escape(c.open) + '"]'));
+    return at && (at.dataset.viewOf ? dirOf(at) : at);
+  };
+  const introOf = (d) => {
+    const p = d && document.querySelector('.about[data-about-of="' + CSS.escape(slugOf(d)) + '"] .about-intro');
+    return p ? p.textContent.replace(/\s+/g, ' ').trim() : '';
+  };
+  const lineOf = () => { const o = opened(); return (o && all().includes(o) && introOf(o)) || (cur && cur.dataset.line) || ''; };
+  // The frame: Back while a frame is open full page, and the bar's canvas view (no tab filled), from Spacesheep's canvas
+  // (ss.canvas, and its ss:canvas event on each change). Back is data-ss-canvas-back: the canvas takes its click.
+  function frame() {
+    const c = (window.ss && window.ss.canvas) || {}, back = document.querySelector('.frame-back'), bar = document.querySelector('.switcher');
+    if (back) back.hidden = !c.open;
+    if (bar) bar.toggleAttribute('data-canvas-view', canvas() && !c.open && typeof c.zoom === 'number');
+    const line = lineNow();
+    if (line && cur && line.textContent !== lineOf()) line.textContent = lineOf();
+    // Use this · Another round for the direction open full page (a view's own direction), when there are several to choose from.
+    const use = document.querySelector('.frame-use'), round = document.querySelector('.frame-round'), at = c.open && (document.getElementById(c.open) || document.querySelector('[data-ss-id="' + CSS.escape(c.open) + '"]'));
+    const d = at && (at.dataset.viewOf ? dirOf(at) : at), on = !!d && all().length > 1 && all().includes(d);
+    if (use) {
+      use.hidden = !on;
+      if (on) { use.dataset.ssSay = use.title = 'Use ' + label(d); use.toggleAttribute('data-chosen', d.hasAttribute('data-chosen')); use.disabled = d.hasAttribute('data-chosen'); }
+    }
+    if (round) { round.hidden = !on; if (on) round.dataset.ssSay = round.title = 'Another round of ' + label(d); }
+    pills();
+    pager();
+  }
+  // Each card's pill, which the canvas moves out of its section, finds its direction by its line, "Use <name>".
+  const pillOf = (u) => all().find((x) => 'Use ' + label(x) === u.dataset.ssSay);
+  function pills() {
+    document.querySelectorAll('.use-this').forEach((u) => {
+      const d = pillOf(u), on = !!d && d.hasAttribute('data-chosen');
+      u.toggleAttribute('data-chosen', on);
+      u.disabled = on;
+      const m = u.closest('.card-menu');
+      if (m) m.title = on ? 'Chosen' : '';
+    });
+  }
+  // The device buttons (shown only without the canvas): the direction, then each of its views. The same
+  // set keeps its buttons, so the one just clicked keeps focus.
+  function drawDevices() {
+    const box = viewsNow(), vs = viewsOf(cur), set = [cur, ...vs];
+    devices = box;
+    if (!box) return;
+    if (!vs.length) { if (box.firstChild) box.replaceChildren(); return; }
+    if (box.children.length !== set.length || set.some((x, i) => box.children[i].dataset.for !== x.dataset.ssId)) box.replaceChildren(...set.map((x) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.for = x.dataset.ssId;
+      b.textContent = device(x);
+      goes(b, () => x, x === cur ? null : x.dataset.ssFrame);
+      return b;
+    }));
+    [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', String(set[i] === (view || cur))));
+  }
+  function draw() {
+    const keep = newest();
+    try { drawn = tabsNow(); if (drawn) drawn.replaceChildren(...all().map((d) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.textContent = label(d);
+      if (d.hasAttribute('data-chosen')) b.dataset.chosen = '';
+      if (older(d, keep)) b.dataset.older = '';
+      goes(b, () => d);
+      return b;
+    }));
+    drawPager();
+    show(...pick()); } finally { watch.takeRecords(); } // its own changes mustn't call it again
+  }
+  // A live push redraws the page from its source, where the tabs are empty, and on a canvas page it puts
+  // fresh copies of the tabs and line in place of these: draw them again, into the ones on the page now.
+  const stale = () => {
+    const dirs = all(), tabs = tabsNow(), line = lineNow(), box = viewsNow(), keep = newest();
+    if (tabs !== drawn || (tabs && (tabs.children.length !== dirs.length || dirs.some((d, i) => tabs.children[i].textContent !== label(d)
+      || tabs.children[i].hasAttribute('data-chosen') !== d.hasAttribute('data-chosen') || tabs.children[i].hasAttribute('data-older') !== older(d, keep))))
+      || !document.contains(cur) || (view && !document.contains(view)) || (line && line.textContent !== lineOf())
+      || (tabs && (dirs.length > 3) !== !!pagerNow()) || (pagerNow() && grouped !== groups())) return true;
+    const n = viewsOf(cur).length;
+    return box !== devices || (box && box.children.length !== (n ? n + 1 : 0));
+  };
+  // On the canvas the number keys go to the directions, which the canvas numbers first (views come after them
+  // in the page). A direction's key opens it; pressed again, it steps through the direction's views and back.
+  // The canvas opens the frame the address names; this listener is on the window, so it hears the key before
+  // the canvas's own, and takes it only for a direction with views, or on a tab in the bar, which sits outside the
+  // canvas area, whose keys the canvas no longer hears. A live push runs this script again: the listener is added once.
+  if (!window.ssViewKeys) {
+    window.ssViewKeys = true;
+    addEventListener('keydown', (e) => {
+      const t = e.target, k = e.key;
+      if (!canvas() || e.metaKey || e.ctrlKey || e.altKey || !/^[1-9]$/.test(k) || document.body.getAttribute('data-ss-edit') === 'paper') return;
+      if (t.closest && !t.closest('[role=tab],[data-ss-canvas-chip]')
+        && t.closest('input,textarea,select,button,summary,a,[role=button],[contenteditable=""],[contenteditable=true],[data-ss-ui]')) return;
+      const d = all()[+k - 1], set = d ? [d, ...viewsOf(d)] : [], bar = !!(t.closest && t.closest('[role=tab]') && !t.closest('[data-ss-canvas-area]'));
+      if (!set.length || (set.length < 2 && !bar)) return;
+      let id = location.hash.slice(1);
+      try { id = decodeURIComponent(id); } catch {}
+      const i = set.findIndex((x) => x.dataset.ssId === id || (x.id && x.id === id));
+      const to = set[i < 0 ? 0 : (i + 1) % set.length];
+      e.preventDefault(); e.stopImmediatePropagation();
+      history.replaceState(null, '', hashOf(to));
+      dispatchEvent(new HashChangeEvent('hashchange'));
+    }, true);
+  }
+  // The frame's own listeners, behind their own flag, so a tab an older starter set up gets them on its next push.
+  // The canvas's listener, behind a flag of its own, calls the newest script's frame(), so a push that changes the
+  // frame changes what an open tab does; one an older starter added still runs, and this one runs after it.
+  window.ssFrame = frame;
+  if (!window.ssFrameHeard) {
+    window.ssFrameHeard = true;
+    document.addEventListener('ss:canvas', () => window.ssFrame());
+  }
+  if (!window.ssFrameKeys) {
+    window.ssFrameKeys = true;
+    // Esc goes back from full page with focus on a button or link too, which the canvas leaves to the page. The canvas
+    // hears keys only inside its area, so a tab in the bar (outside it) is the frame's too; a tab or chip inside is the canvas's.
+    addEventListener('keydown', (e) => {
+      const t = e.target, c = window.ss && window.ss.canvas, b = document.querySelector('.frame-back');
+      if (e.key !== 'Escape' || !canvas() || !c || !c.open || !b || !t.closest || !t.closest('button,a,summary,[role=button]')
+        || t.closest('[data-ss-canvas-area] :is([role=tab],[data-ss-canvas-chip])') || document.querySelector('.export .menu:not([hidden]), .pager-menu:not([hidden])')) return;
+      e.preventDefault();
+      b.click();
+    }, true);
+  }
+  // A tap on a card's pill opens its direction full page; its line goes to the chat through Spacesheep (data-ss-say).
+  if (!window.ssPillTaps) {
+    window.ssPillTaps = true;
+    document.addEventListener('click', (e) => {
+      const u = e.target.closest && e.target.closest('.use-this'), d = u && window.ssPillOf && window.ssPillOf(u);
+      if (!d) return;
+      history.replaceState(null, '', '#' + encodeURIComponent(d.dataset.ssId));
+      dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  }
+  window.ssPillOf = pillOf;
+  // A chat button that asks for a direction, {"emit": {"name": "show-direction", "data": {"id": "direction-<slug>"}}},
+  // opens it as its #direction-<slug> link does. Spacesheep's page SDK (window.ss) loads after this script, so it is
+  // heard once the page has loaded, and only once.
+  const hearChat = () => {
+    if (window.ssChatHeard || !window.ss || typeof window.ss.on !== 'function') return;
+    window.ssChatHeard = true;
+    window.ss.on('chat-action', (a) => {
+      const id = a && a.name === 'show-direction' && a.data && a.data.id;
+      if (typeof id === 'string' && document.querySelector('section.direction[data-ss-id="' + CSS.escape(id) + '"]')) location.hash = id;
+    });
+  };
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', hearChat); addEventListener('load', hearChat); } else hearChat();
+  // A card's ⋯ menu: a tap opens or closes it, as does Return or Space (which, with ↓, puts focus on its first item);
+  // ↑ ↓ move, Esc closes it back to ⋯, and Tab, a tap outside or on an item closes it. A ⋯ nearer the window's
+  // left edge than its menu is wide (the first card at Fit in a narrow window) opens it rightward, so it stays in view.
+  if (!window.ssMenus) {
+    window.ssMenus = true;
+    const items = (m) => [...m.querySelectorAll('button:enabled')];
+    const shut = (m, focus) => { m.hidden = true; m.previousElementSibling.setAttribute('aria-expanded', 'false'); if (focus) m.previousElementSibling.focus(); };
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.menu-open');
+      document.querySelectorAll('.card-menu .menu:not([hidden])').forEach((m) => { if (m.previousElementSibling !== b) shut(m); });
+      if (!b) return;
+      const m = b.nextElementSibling;
+      m.hidden = !m.hidden;
+      b.setAttribute('aria-expanded', String(!m.hidden));
+      m.style.left = b.getBoundingClientRect().right < m.offsetWidth ? '0' : '';
+      if (!m.hidden && !e.detail) (items(m)[0] || b).focus();
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      const t = e.target, m = t.closest && t.closest('.card-menu .menu'), open = document.querySelector('.card-menu .menu:not([hidden])');
+      if (t.matches && t.matches('.menu-open') && e.key === 'ArrowDown') { e.preventDefault(); if (t.nextElementSibling.hidden) t.click(); else (items(t.nextElementSibling)[0] || t).focus(); }
+      else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); shut(open, true); }
+      else if (m && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const l = items(m); l[(l.indexOf(t) + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); }
+      else if (m && e.key === 'Tab') shut(m);
+    }, true);
+  }
+  // Export: a PDF of one direction, or of every one with a sheet each at its own size (Spacesheep makes it from the
+  // tapped item's data-ss-pdf, the sections' data-ss-id, and says why when it can't: ss-pdf-result); that
+  // direction alone as one HTML file, made here from the page's own source; and a prompt that has a coding agent read
+  // the space and build it, copied. The one-direction items are for the direction open full page (a view's own), else
+  // the chosen one, else the one the tabs show, and say which. Its menu takes the card menu's keys. Its listeners are
+  // added once and call this script's functions, so a push that changes them changes what an open tab does.
+  const box = () => document.querySelector('.export');
+  function aim() {
+    const c = (window.ss && window.ss.canvas) || {}, dirs = all(), at = c.open && (document.getElementById(c.open) || document.querySelector('[data-ss-id="' + CSS.escape(c.open) + '"]'));
+    const d = at && (at.dataset.viewOf ? dirOf(at) : at);
+    return (dirs.includes(d) && d) || dirs.find((x) => x.hasAttribute('data-chosen')) || (dirs.includes(cur) && cur) || dirs[0] || null;
+  }
+  function paint() {
+    const x = box(), d = aim(), dirs = all(), many = dirs.length > 1, name = d ? '“' + label(d) + '”' : '';
+    const one = x.querySelector('.export-pdf'), every = x.querySelector('.export-pdf-all'), html = x.querySelector('.export-html');
+    if (one) { one.hidden = !d; one.dataset.ssPdf = d ? d.dataset.ssId : ''; one.textContent = many ? 'PDF of ' + name : 'PDF'; }
+    if (every) { every.hidden = !many; every.dataset.ssPdf = dirs.map((v) => v.dataset.ssId).join(' '); every.textContent = 'PDF of all ' + dirs.length + ' directions'; }
+    if (html) { html.hidden = !d; html.textContent = many ? 'HTML of ' + name : 'HTML'; }
+  }
+  // What it says back: a line, gone after a while, or with the prompt to copy by hand when the copy was refused.
+  let quiet = 0;
+  function say(line, text) {
+    const p = box() && box().querySelector('.export-said');
+    if (!p) return;
+    p.textContent = line;
+    if (text) p.append(Object.assign(document.createElement('pre'), { textContent: text }));
+    clearTimeout(quiet);
+    if (line && !text) quiet = setTimeout(() => { p.textContent = ''; }, 6000);
+  }
+  let source = null;
+  function read() {
+    source = fetch(location.href, { cache: 'no-cache' }).then((r) => r.ok ? r.text() : Promise.reject(new Error('the page answered ' + r.status)));
+    source.catch(() => {}); // said only if the file is asked for
+    return source;
+  }
+  const slugOfText = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+  // One file: the page's source with only this direction, shown, no bar, card menus or round lines, and nothing the
+  // platform put after the page's end mark (the comment design: end) or marked as its own (data-ss-chrome). The values
+  // the person set in Tweaks come with it, as on screen.
+  function file(html, d) {
+    const x = new DOMParser().parseFromString(html, 'text/html'), w = x.createTreeWalker(x.body, NodeFilter.SHOW_COMMENT);
+    for (let n; (n = w.nextNode()); ) if (n.data.trim() === 'design: end') { while (n.nextSibling) n.nextSibling.remove(); break; }
+    x.querySelectorAll('[data-ss-chrome], nav.switcher, .card-menu, .use-this, [data-round-lines], [data-ss-groups], .about, meta[name^="ss-"]').forEach((e) => e.remove());
+    x.querySelectorAll('section.direction').forEach((e) => { if (e.dataset.ssId !== d.dataset.ssId) e.remove(); });
+    const s = x.querySelector('section.direction');
+    if (!s) throw new Error('it isn’t in the saved page yet');
+    s.classList.add('on');
+    s.removeAttribute('data-chosen');
+    for (const p of d.style) if (p.startsWith('--')) s.style.setProperty(p, d.style.getPropertyValue(p));
+    for (const a of d.getAttributeNames()) if (/^data-/.test(a) && !s.hasAttribute(a) && typeof ssControls === 'function' && ssControls().some((i) => 'data-' + i.dataset.var.slice(2) === a)) s.setAttribute(a, d.getAttribute(a));
+    x.title = label(d) + (x.title && all().length > 1 ? ' · ' + x.title : '');
+    return '<!DOCTYPE html>\n' + x.documentElement.outerHTML;
+  }
+  function save(d) {
+    const name = (all().length > 1 ? [slugOfText(document.title), slugOfText(label(d))] : [slugOfText(document.title)]).filter(Boolean).join('-') || 'design';
+    (source || read()).then((html) => {
+      const a = document.createElement('a'), u = URL.createObjectURL(new Blob([file(html, d)], { type: 'text/html' }));
+      a.href = u; a.download = name + '.html'; a.hidden = true;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+    }).catch((e) => say('No HTML: ' + ((e && e.message) || 'the page couldn’t be read')));
+  }
+  // The prompt names the space by its link: Spacesheep's address (the page's parent), /space/, and the space's id in this page's address.
+  function prompt(d) {
+    const id = (location.href.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i) || [])[0];
+    let app = 'https://spacesheep.dev';
+    try { app = (location.ancestorOrigins && location.ancestorOrigins[0]) || (document.referrer && new URL(document.referrer).origin) || app; } catch {}
+    const link = id ? app + '/space/' + id : location.href.split('#')[0], cli = 'npx -y spacesheep@latest', many = all().length > 1;
+    const dev = document.querySelector('[data-ss-id="for-developers"]');
+    return ['Build my Spacesheep design “' + ((document.title || '').trim() || 'Untitled') + '”' + (many && d ? ', the direction “' + label(d) + '”' : '') + ' (' + link + ').',
+      '1. Run `' + cli + ' whoami`. If this computer isn’t signed in, run `' + cli + ' login` and ask me to approve it in the browser.',
+      '2. Get the design’s files: `' + cli + ' read ' + link + ' -o design/`.',
+      '3. Build it in this project from design/index.html' + (many && d ? ', the section with data-ss-id="' + d.dataset.ssId + '"' : '') + '. '
+        + (dev ? 'Its folded “For developers” section lists the tokens, components, screens and decisions: use' : 'Use') + ' the tokens as they are, and build from the HTML, never from screenshots.',
+      '4. Tell me what you built and anything you couldn’t match.'].join('\n');
+  }
+  // Copied inside the tap (execCommand first, the clipboard API after), and "Copied" only once it is.
+  function copy(text) {
+    const t = Object.assign(document.createElement('textarea'), { value: text });
+    t.setAttribute('readonly', '');
+    t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.append(t); t.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    t.remove();
+    return ok ? Promise.resolve() : navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject();
+  }
+  const opener = () => box() && box().querySelector('.export-open');
+  function shut(focus) {
+    const m = box() && box().querySelector('.menu');
+    if (!m || m.hidden) return;
+    m.hidden = true; opener().setAttribute('aria-expanded', 'false');
+    if (focus) opener().focus();
+  }
+  const items = () => [...box().querySelectorAll('.menu > button:not([hidden])')];
+  function click(e) {
+    const x = box(), t = e.target;
+    if (!x || !t.closest) return;
+    const m = x.querySelector('.menu'), item = t.closest('.export .menu > button');
+    if (t.closest('.export-open')) {
+      if (!m.hidden) return shut(false);
+      paint(); say(''); read();
+      m.hidden = false; opener().setAttribute('aria-expanded', 'true');
+      if (!e.detail) (items()[0] || opener()).focus(); else opener().focus({ preventScroll: true });
+    } else if (item) {
+      const d = aim();
+      if (item.matches('.export-html') && d) save(d);
+      if (item.matches('.export-prompt')) { const text = prompt(d); copy(text).then(() => say('Copied: paste it into your coding agent.'), () => say('Couldn’t copy here. Select it and copy it:', text)); }
+      setTimeout(() => shut(true)); // after the tap reaches Spacesheep's own listener (data-ss-pdf)
+    } else if (!x.contains(t)) shut(false);
+  }
+  function key(e) {
+    const x = box(), t = e.target, m = x && x.querySelector('.menu');
+    if (!m) return;
+    if (e.key === 'Escape' && !m.hidden) { e.preventDefault(); e.stopPropagation(); return shut(true); }
+    if (!x.contains(t)) return;
+    const l = items(), i = l.indexOf(t);
+    if (t === opener() && e.key === 'ArrowDown') { e.preventDefault(); if (m.hidden) t.click(); else (l[0] || t).focus(); }
+    else if (i >= 0 && /^(ArrowDown|ArrowUp|Home|End)$/.test(e.key)) { e.preventDefault(); l[e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); }
+    else if (i >= 0 && e.key === 'Tab') shut(false);
+  }
+  // A PDF Spacesheep refused says why, here (its message to the page, or its event on the item).
+  const refused = (r) => { if (r && r.ok === false) say('No PDF: ' + String(r.why || 'Spacesheep couldn’t make it').slice(0, 160)); };
+  window.ssExport = { click, key, refused };
+  if (!window.ssExportHeard) {
+    window.ssExportHeard = true;
+    document.addEventListener('click', (e) => window.ssExport.click(e), true);
+    document.addEventListener('keydown', (e) => window.ssExport.key(e), true);
+    addEventListener('message', (e) => { if (e.source === window.parent && e.data && e.data.type === 'ss-pdf-result') window.ssExport.refused(e.data); });
+    document.addEventListener('ss:pdf-result', (e) => window.ssExport.refused(e.detail));
+  }
+  // A live push puts fresh pills on the page (the canvas lifts them again): their chosen mark follows.
+  const watch = new MutationObserver(() => { if (stale()) draw(); else pills(); });
+  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-name', 'data-line', 'data-ss-id', 'data-view-of', 'data-ss-frame', 'data-chosen', 'data-version-of', 'data-round', 'data-ss-group'] });
+  addEventListener('hashchange', () => show(...pick()));
+  draw();
+})();
+/* switcher: end */
+/* controls: the inputs in .tweaks are the Prototype bar's states, a switch or choice drawn as segments, whose
+   changes go on the direction open, or on every direction on the canvas, and stay in this tab until Keep these sends them to the chat. Each switch and choice also shows on every direction as an attribute named
+   for its token, --hero: 2 as data-hero="2", so its variants are plain CSS. That runs on load and whenever a
+   direction's style changes: a Tweaks change, a saved value after a reload, a live push. */
+function ssControls() { return [...document.querySelectorAll('.tweaks input[data-var]')].slice(0, 8); }
+function ssStep(i) { return i.dataset.kind === 'switch' || i.dataset.kind === 'choice'; }
+function ssMirror() {
+  const steps = ssControls().filter(ssStep);
+  if (!steps.length) return;
+  for (const d of [document.documentElement, ...document.querySelectorAll('section.direction')]) {
+    const cs = getComputedStyle(d);
+    for (const i of steps) {
+      const v = cs.getPropertyValue(i.dataset.var).trim(), a = 'data-' + i.dataset.var.slice(2);
+      const n = v === '' ? null : String(Math.round(parseFloat(v)) || 0);
+      if (n === null ? d.hasAttribute(a) : d.getAttribute(a) !== n) n === null ? d.removeAttribute(a) : d.setAttribute(a, n);
+    }
+  }
+}
+(() => {
+  const shown = () => document.querySelector('section.direction.on') || document.documentElement;
+  // on the canvas (no direction open) a state goes to every direction, so they compare in the same state
+  const targets = () => document.querySelector('.switcher[data-canvas-view]') && document.querySelector('section.direction') ? [...document.querySelectorAll('section.direction')] : [shown()];
+  // where a change goes: every direction on the canvas, else the open one (or the page)
+  const at = () => (targets().length > 1 ? '*' : shown().dataset?.ssId || '-');
+  const opts = (i) => (i.dataset.options ? i.dataset.options.split('|') : i.dataset.kind === 'switch' ? ['Off', 'On'] : []);
+  const said = (i) => {
+    const v = i.type === 'color' ? i.value : String(+i.value), o = opts(i);
+    return i.dataset.kind === 'switch' && !i.dataset.options ? (+v ? 'on' : 'off') : ssStep(i) ? (o[+v] || v) : v + (i.type === 'color' ? '' : i.dataset.unit || '');
+  };
+  const name = (i) => (i.closest('label')?.firstChild?.textContent || i.dataset.var).trim();
+  function wire() {
+    for (const i of ssControls()) {
+      if (i.ssWired) continue;
+      i.ssWired = true;
+      const out = i.closest('label')?.querySelector('output') || document.createElement('output');
+      if (!out.isConnected) i.before(out);
+      // a switch or choice: one segment per value, a radio each, in place of its slider
+      const seg = ssStep(i) && document.createElement('span');
+      if (seg) {
+        seg.className = 'seg'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', name(i));
+        opts(i).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = o;
+          const s = document.createElement('i'); s.style.backgroundColor = i.dataset.swatches?.split('|')[k] || ''; if (s.style.backgroundColor) b.prepend(s); // a colour the browser takes, or none
+          b.addEventListener('click', () => { i.ssTouched = at(); i.value = k; i.dispatchEvent(new Event('input')); }); seg.append(b); });
+        i.after(seg); i.closest('label')?.setAttribute('data-seg', '');
+      }
+      const show = () => { const t = said(i); if (out.textContent !== t) out.textContent = t; if (ssStep(i)) i.setAttribute('aria-valuetext', t);
+        if (seg) [...seg.children].forEach((b, k) => { const on = String(k === +i.value); if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on); }); }; // unchanged: no mutation to answer
+      i.ssRead = () => { const v = getComputedStyle(targets()[0]).getPropertyValue(i.dataset.var).trim(); if (v) i.value = i.type === 'color' ? v : parseFloat(v); show(); };
+      i.addEventListener('input', (e) => { if (e.isTrusted) i.ssTouched = at(); for (const t of targets()) t.style.setProperty(i.dataset.var, i.type === 'color' ? i.value : i.value + (i.dataset.unit || '')); show(); });
+      i.ssRead();
+    }
+  }
+  // Keep these carries its line, "Keep these for <direction>: <Name> <value>, …", as data-ss-say and as its title (the
+  // line the tap shows), so Spacesheep sends it to the chat as it does Use this's. It names only the values the person
+  // changed where it would send them (the open direction, or the canvas): the bar shows the first direction's, and an
+  // untouched one would overwrite the others'.
+  // Until a value changes it is disabled, so a tap sends nothing. It is set again whenever a value or
+  // the shown direction changes, and as the tap begins, before Spacesheep reads it. A page with no frame around it,
+  // opened outside Spacesheep, copies the line instead. The listener is added once and calls this script's keep().
+  const line = () => { const d = shown(), who = targets().length > 1 ? 'for every direction' : d.dataset?.ssLabel ? 'for ' + d.dataset.ssLabel : 'for this page', t = ssControls().filter((i) => i.ssTouched === at());
+    return t[0] ? `Keep these ${who}: ` + t.map((i) => `${name(i)} ${said(i)}`).join(', ') : ''; };
+  const keep = () => { const b = document.querySelector('[data-tweaks-keep]'), l = b && line(); if (b) { if (b.dataset.ssSay !== l) b.dataset.ssSay = b.title = l; b.disabled = !l; } return b; };
+  window.ssKeep = async (e) => {
+    const b = e.target.closest && e.target.closest('[data-tweaks-keep]');
+    if (!b || !keep()) return;
+    if (window.parent !== window) return; // Spacesheep's own listener sends it
+    const l = b.dataset.ssSay;
+    try { await navigator.clipboard.writeText(l); b.textContent = 'Copied: paste it in the chat'; } catch { prompt('Copy this into the chat', l); }
+  };
+  if (!window.ssKeepHeard) { window.ssKeepHeard = true; document.addEventListener('click', (e) => window.ssKeep(e), true); }
+  const again = () => { wire(); ssMirror(); ssControls().forEach((i) => i.ssRead && i.ssRead()); keep(); };
+  new MutationObserver(again).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'data-canvas-view'] });
+  again();
+})();
+/* kit: the filters' fold button on a phone */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.k-filters-toggle');
+  if (!b) return;
+  const f = b.closest('.k-filters');
+  f.toggleAttribute('data-open');
+  b.setAttribute('aria-expanded', String(f.hasAttribute('data-open')));
+});
+/* about: each about block's captions carry no number (the canvas's number box beside each frame is the one), and its
+   Colour shows its direction's ground, ink and accent as they are now (Tweaks too). It runs
+   again on any change to the page, a live push included, and changes nothing that is already right. Under 600 px
+   of canvas width it marks the area data-narrow, where the blocks hide (the window's width is the frames' own). */
+(() => {
+  window.ssAbout = () => {
+    const area = document.querySelector('[data-ss-canvas-area]');
+    if (!area) return;
+    const narrow = area.clientWidth > 0 && area.clientWidth < 600;
+    if (area.hasAttribute('data-narrow') !== narrow) area.toggleAttribute('data-narrow', narrow);
+    for (const a of area.querySelectorAll('.about[data-about-of]')) {
+      const d = area.querySelector('section.direction[data-ss-id="direction-' + CSS.escape(a.dataset.aboutOf) + '"]');
+      const dd = [...a.querySelectorAll('.about-spec dt')].find((t) => /^colou?r$/i.test(t.textContent.trim()))?.nextElementSibling;
+      if (!d || !dd) continue;
+      const cs = getComputedStyle(d), want = ['--brand-ground', '--brand-ink', '--brand-accent'].map((v) => cs.getPropertyValue(v).trim()).filter(Boolean);
+      let s = dd.querySelector(':scope > .about-swatches');
+      if (s && s.dataset.of === want.join('|')) continue;
+      if (!s) { s = document.createElement('span'); s.className = 'about-swatches'; s.setAttribute('aria-hidden', 'true'); dd.prepend(s); }
+      s.dataset.of = want.join('|');
+      s.replaceChildren(...want.map((c) => { const i = document.createElement('i'); i.className = 'about-swatch'; i.style.background = c; return i; }));
+    }
+    /* about: fit */
+    // A block whose words are taller than it takes its type down in steps of 5%, to 60% at least, until they fit. The
+    // sizes go in a sheet of the script's own, never on the page, so the measuring is no change for anyone to answer.
+    // (Not in shepherd.html, for its size: fold.js kit brings it.)
+    if (!document.adoptedStyleSheets) return;
+    const sheet = window.ssAboutSheet || (window.ssAboutSheet = new CSSStyleSheet());
+    if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    const fits = {}, rules = () => Object.entries(fits).filter(([, f]) => f < 1).map(([id, f]) => `.about[data-ss-id="${CSS.escape(id)}"] { --about-fit: ${f}; }`).join('\n');
+    sheet.replaceSync('');
+    for (const a of area.querySelectorAll('.about[data-ss-id]')) {
+      const first = a.firstElementChild, last = a.lastElementChild, id = a.dataset.ssId;
+      if (!last || !a.offsetHeight) continue;
+      // Its words end 40 px on screen over the frame, wherever that is in the block or under it: they run out of its top.
+      const over = () => first.getBoundingClientRect().top < a.getBoundingClientRect().top - 1;
+      for (let f = 1; over() && f > 0.6; ) { f = Math.round((f - 0.05) * 100) / 100; fits[id] = f; sheet.replaceSync(rules()); }
+    }
+    /* about: fit end */
+    /* groups: fit */
+    // Each group's box starts 32 px over the topmost thing its frames show at this zoom: an about block's words, else
+    // the canvas's label row (27 px on screen over the frame). fold.js puts its top where the most room either takes
+    // is; this only brings it down, in a sheet of the script's own, never on the page.
+    const gs = window.ssGroupSheet || (window.ssGroupSheet = new CSSStyleSheet());
+    if (!document.adoptedStyleSheets.includes(gs)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, gs];
+    gs.replaceSync('');
+    const gb = area.querySelector('[data-ss-groups]'), gk = gb && gb.offsetHeight ? gb.getBoundingClientRect().height / gb.offsetHeight : 0;
+    if (gk) gs.replaceSync([...gb.children].map((b, i) => {
+      const tops = [...area.querySelectorAll('section.direction[data-ss-group]')].filter((d) => d.dataset.ssGroup === b.dataset.group).flatMap((d) => {
+        const a = area.querySelector('.about[data-about-of="' + CSS.escape((d.dataset.ssId || '').replace(/^direction-/, '')) + '"]');
+        const w = a && a.offsetHeight && +getComputedStyle(a).opacity > 0 && a.firstElementChild;
+        return [d.getBoundingClientRect().top - 27].concat(w ? [w.getBoundingClientRect().top] : []);
+      });
+      const top = parseFloat(b.style.top), h = parseFloat(b.style.height);
+      const want = tops.length ? Math.max(top, (Math.min(...tops) - gb.getBoundingClientRect().top) / gk - 32) : top;
+      return want > top + 0.5 ? `[data-ss-groups] > span:nth-child(${i + 1}) { top: ${+want.toFixed(1)}px !important; height: ${+(top + h - want).toFixed(1)}px !important; }` : '';
+    }).join('\n'));
+    /* groups: fit end */
+  };
+  if (!window.ssAboutHeard) {
+    window.ssAboutHeard = true;
+    addEventListener('resize', () => window.ssAbout());
+    let raf = 0;
+    new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => window.ssAbout()); })
+      .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'data-ss-id', 'data-frame', 'data-about-of', 'data-ss-frame'] });
+  }
+  window.ssAbout();
+})();
+/* about: done */
+/* check: start */
+/* check: only when the address has ?ss-check (the save's pictures), never in a person's view. Once the page
+   has loaded, it measures each direction at this width for what a picture can't be trusted to show:
+     narrow  words in a column so thin they run under 4 characters a line
+     wide    words or a control running past the direction's edge
+     cut     words drawn outside a box that hides its overflow (hidden, clip), past its sides or its top or bottom
+             (up and down, a glyph may overhang its line by a third of the font size: tight display type); not a
+             cut the box shows on purpose: an ellipsis (text-overflow) on the words' own lines, or a line clamp;
+             nor words a box scrolls to (auto, scroll on that axis)
+     broken  a word split across two lines with no hyphen of its own (Cangg/u)
+     overlap words with a picture or other words drawn over them (a photo run into the next section, its caption
+             on a heading): found where boxes meet, then confirmed by what the browser draws on top there
+     redraw  words, parts or their order a live push changes for good: a script drew them once, not through ssDraw
+   It outlines each in red and asks for ss-fault/<slug>/<kind>/<element>.png, which doesn't exist: the
+   picture's answer lists that request, and fold.js prints it as a fault. First the canvas goes off and
+   every direction shows, full width and unscaled, as a person sees it on its own. */
+if (/[?&]ss-check\b/.test(location.search)) {
+  const area = document.querySelector('[data-ss-canvas-area]');
+  if (area) area.removeAttribute('data-ss-canvas-area');
+  document.head.append(Object.assign(document.createElement('style'), { textContent: 'section.direction { display: block !important; } .switcher { display: none !important; }' }));
+  /* ss-state=--full:1 (the save's picture of a prototype in a state): that value on every direction, as the
+     Prototype bar sets it, then each ssDraw function runs again */
+  const want = (new URLSearchParams(location.search).get('ss-state') || '').split(',').map((p) => p.split(':')).filter(([v, x]) => /^--[a-z0-9-]+$/.test(v || '') && /^-?\d+(\.\d+)?$/.test(x || ''));
+  if (want.length) {
+    for (const d of document.querySelectorAll('section.direction')) for (const [v, x] of want) d.style.setProperty(v, x);
+    if (typeof ssMirror === 'function') ssMirror();
+    addEventListener('load', () => document.dispatchEvent(new CustomEvent('ss:live', { detail: { mode: 'state' } })));
+  }
+}
+if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  const own = (v) => v && !/^auto-/.test(v) ? v : ''; // the renderer gives unnamed blocks auto- ids
+  const name = (e) => e.tagName.toLowerCase() + (own(e.dataset.ssId) ? `[data-ss-id=${e.dataset.ssId}]` : e.id ? `#${e.id}` : e.classList.length ? `.${[...e.classList].slice(0, 2).join('.')}` : '');
+  // a closed <details> hides all but its summary from its own shadow, where no style of theirs says so
+  const shown = (e) => { for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden') return false;
+    if (x.parentElement?.localName === 'details' && !x.parentElement.open && x.localName !== 'summary') return false; } return true; };
+  const skip = 'script, style, template, svg, [hidden], [aria-hidden=true]';
+  // With controls, each direction is measured with every slider, switch and choice at its lowest, then at its
+  // highest (over any saved value), then as designed, which the picture shows. A fault at an end says which.
+  // (A page whose controls script was taken out is measured as designed only.)
+  const ends = typeof ssControls === 'function' ? ssControls().filter((i) => i.type === 'range') : [];
+  // Each end goes on the section's own style, over anything saved; then each control's own inline value
+  // and priority (or none) go back as they were, so the check leaves the page as it found it.
+  const at = (sec, own, pick) => {
+    for (const i of ends) {
+      const v = i.dataset.var;
+      if (!own.has(v)) own.set(v, [sec.style.getPropertyValue(v), sec.style.getPropertyPriority(v)]);
+      if (pick) sec.style.setProperty(v, pick(i) + (i.dataset.unit || ''), 'important');
+      else if (own.get(v)[0]) sec.style.setProperty(v, own.get(v)[0], own.get(v)[1]);
+      else sec.style.removeProperty(v);
+    }
+    ssMirror();
+  };
+  // font: the face a direction names first for its display or body type, when this browser hasn't it (the picture
+  // shows the next face in the stack, as a phone without it does). Measured, since fonts.check says yes to any name.
+  const has = (f) => { const c = document.createElement('canvas').getContext('2d'), t = 'mmmmmmmmmmlli 0O@ WQgy';
+    return ['monospace', 'serif', 'sans-serif'].some((g) => { c.font = `72px ${g}`; const a = c.measureText(t).width; c.font = `72px "${f}", ${g}`; return c.measureText(t).width !== a; }); };
+  // about-h: how tall each about block's words are at the type the canvas gives them when it fits the page (36 px,
+  // its most), on a copy at the block's width, so fold.js can fit the block to them: ss-note/about-h/<slug>.png?h=<px>.
+  for (const a of document.querySelectorAll('aside.about[data-about-of]')) {
+    const w = parseFloat(a.style.width), slug = a.dataset.aboutOf;
+    if (!(w > 0) || !/^[a-z0-9-]+$/.test(slug)) continue;
+    const c = a.cloneNode(true);
+    for (const e of [c, ...c.querySelectorAll('[data-ss-id], [id]')]) { e.removeAttribute('data-ss-id'); e.removeAttribute('id'); }
+    Object.assign(c.style, { position: 'absolute', left: '-99999px', top: '0', width: `${w}px`, height: 'auto', display: 'flex', opacity: '1', visibility: 'hidden' });
+    c.style.setProperty('--ss-cz', '.2');
+    c.style.setProperty('--about-fit', '1');
+    document.body.append(c);
+    if (c.lastElementChild) c.lastElementChild.style.marginBottom = '0';
+    const h = Math.ceil(c.getBoundingClientRect().height);
+    c.remove();
+    if (h > 0) new Image().src = `ss-note/about-h/${slug}.png?h=${h}`;
+  }
+  const told = new Set();
+  for (const sec of document.querySelectorAll('section.direction')) {
+    const cs = getComputedStyle(sec);
+    for (const v of ['--font-display', '--font-body']) {
+      const f = (cs.getPropertyValue(v).split(',')[0] || '').trim().replace(/^["']|["']$/g, '');
+      if (!f || /^(serif|sans-serif|monospace|cursive|fantasy|math|emoji|fangsong|system-ui|ui-[a-z-]+|-apple-system|BlinkMacSystemFont|inherit|initial|unset)$|^var\(/i.test(f) || told.has(f) || has(f)) continue;
+      told.add(f);
+      new Image().src = `ss-note/font-missing.png?t=${encodeURIComponent(f.slice(0, 60))}&d=${encodeURIComponent((sec.dataset.ssId || '').replace(/^direction-/, ''))}`;
+    }
+  }
+  for (const sec of document.querySelectorAll('section.direction')) {
+    const slug = (sec.dataset.ssId || '').replace(/^direction-/, '');
+    if (!sec.getBoundingClientRect().width || !shown(sec)) continue;
+    const seen = new Set();
+    const fault = (kind, el, text, when) => {
+      const key = kind + name(el) + when;
+      if (seen.has(key) || seen.size >= 8) return;
+      seen.add(key);
+      el.style.outline = '3px solid #e00';
+      const i = new Image();
+      i.src = `ss-fault/${slug}/${kind}/${encodeURIComponent(name(el) + when)}.png?t=${encodeURIComponent(text.replace(/\s+/g, ' ').trim().slice(0, 40))}`;
+    };
+    const anyBreak = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+    const words = (text, el) => {
+      const lang = el.closest('[lang]')?.lang || document.documentElement.lang || undefined, out = [];
+      let words = null; // a tag the browser won't take (en_US, i-default) falls back to its own default
+      if (typeof Intl !== 'undefined' && Intl.Segmenter) { try { words = new Intl.Segmenter(lang, { granularity: 'word' }); } catch { words = new Intl.Segmenter(undefined, { granularity: 'word' }); } }
+      const seg = words ? words.segment(text) : [...text.matchAll(/[^\s]+/g)].map((m) => ({ segment: m[0], index: m.index, isWordLike: true }));
+      for (const w of seg) if (w.isWordLike && w.segment.length >= 3 && !anyBreak.test(w.segment) && !/[-\u2010-\u2014/@.]/.test(w.segment)) out.push(w);
+      return out;
+    };
+    const measure = (when) => {
+      const box = sec.getBoundingClientRect();
+      const k = box.width / (sec.offsetWidth || box.width); // a canvas may scale the direction
+      const lines = (n) => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].filter((x) => x.width > 0); };
+      // a line's box held to its own block's: tall display type reaches past its block, where its glyphs never go
+      const clip = (r, el) => { const b = el.getBoundingClientRect(); return { left: Math.max(r.left, b.left), right: Math.min(r.right, b.right), top: Math.max(r.top, b.top), bottom: Math.min(r.bottom, b.bottom) }; };
+      const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT), texts = [];
+      for (let n; (n = walk.nextNode()); ) {
+        const t = n.textContent.replace(/\s+/g, ' ').trim(), el = n.parentElement;
+        if (t.length < 3 || !el || el.closest(skip) || !shown(el)) continue;
+        lines(n).forEach((r, i) => texts.push({ el, n, i, r: clip(r, el), t }));
+        const tops = new Set(lines(n).map((x) => Math.round(x.top / k / 4)));
+        if (t.length >= 12 && tops.size >= 4 && t.length / tops.size < 4) fault('narrow', el, t, when);
+        // broken: a word that starts on one line and ends on the next with no hyphen of its own (Cangg/u), a word
+        // being what the page's language calls one; scripts that break between letters anyway (Chinese, Japanese,
+        // Korean, Thai and their neighbours) are left out
+        if (tops.size > 1) for (const w of words(n.textContent, el)) {
+          const g = document.createRange(); g.setStart(n, w.index); g.setEnd(n, w.index + w.segment.length);
+          const ys = new Set([...g.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top / k / 4)));
+          if (ys.size > 1) { fault('broken', el, w.segment, when); break; }
+        }
+      }
+      // overlap: a line of words whose box meets a picture's or another block's words, and whose middle the browser
+      // draws something else over (so words set on a photo on purpose, on top of it, pass)
+      const meets = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 * k && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4 * k;
+      const pics = [...sec.querySelectorAll('img, picture, video, canvas, svg')].filter((e) => !e.closest(skip) || e.localName === 'svg').filter(shown).map((e) => ({ el: e, r: e.getBoundingClientRect() }));
+      const kin = (a, b) => a.contains(b) || b.contains(a);
+      for (const x of texts) {
+        const near = [...pics.filter((p) => !kin(p.el, x.el) && meets(p.r, x.r)), ...texts.filter((y) => y.el !== x.el && !kin(y.el, x.el) && meets(y.r, x.r))].slice(0, 6);
+        for (const c of near) {
+          // where they meet, as they are now (an earlier line may have scrolled the page), in view, then what is on top there
+          const now = () => [lines(x.n)[x.i] ? clip(lines(x.n)[x.i], x.el) : x.r, c.n ? (lines(c.n)[c.i] ? clip(lines(c.n)[c.i], c.el) : c.r) : c.el.getBoundingClientRect()];
+          let [a, b] = now(), y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2;
+          if (y < 0 || y > innerHeight) { scrollBy(0, y - innerHeight / 2); [a, b] = now(); y = (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2; }
+          const on = document.elementFromPoint((Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2, y);
+          if (on && !kin(on, x.el) && sec.contains(on)) { fault('overlap', x.el, x.t, `${when} under ${name(on)}`); break; }
+        }
+      }
+      scrollTo(0, 0);
+      const past = (q) => (q.right - box.right) / k > 2 || (box.left - q.left) / k > 2;
+      const inside = (q) => q.right > box.left + 1 && q.left < box.right - 1;
+      // Words past the box that clips them (style o, box c) are cut off where it hides them (hidden, clip): where it
+      // scrolls (auto, scroll) they are a scroll away. Not a cut where the browser draws a sign of it: an ellipsis at a
+      // side in shows (marks), or a line clamp's marker on the last line the box keeps (clamped).
+      const cuts = (o, c, spans, over, marks, clamped) => {
+        const hides = (v) => /^(hidden|clip)$/.test(v), far = (d) => d / k > 2, tall = (d) => d / k > Math.max(2, over);
+        const side = hides(o.overflowX) && spans.some((q) => (!marks.right && far(q.right - c.right)) || (!marks.left && far(c.left - q.left)));
+        const end = hides(o.overflowY) && spans.some((q) => (!clamped && tall(q.bottom - c.bottom)) || tall(c.top - q.top));
+        return side || end;
+      };
+      // The sides a box draws an ellipsis at: a block container's own lines (own: no block between the words and it),
+      // text-overflow's one value at the lines' end, or its two at their left and right.
+      const marked = (o, own) => {
+        const [a, b] = (o.textOverflow || 'clip').split(' '), on = (v) => !!v && v !== 'clip';
+        if (!own || !/^(block|inline-block|flow-root|list-item|table-cell|table-caption)$/.test(o.display)) return {};
+        return b ? { left: on(a), right: on(b) } : { [o.direction === 'rtl' ? 'left' : 'right']: on(a) };
+      };
+      // A line clamp draws its marker when it, not a height, ends the box: with the page's heights off for a moment the
+      // box still ends before its words, and the box as set is as tall as that, so the marker's line shows.
+      const clamps = (x, o, c, spans, over) => {
+        if (![o.webkitLineClamp, o.lineClamp].some((v) => v && v !== 'none') || !spans.some((q) => (q.bottom - c.bottom) / k > Math.max(2, over))) return false;
+        const was = x.getAttribute('style');
+        x.style.setProperty('height', 'auto', 'important'); x.style.setProperty('min-height', '0', 'important'); x.style.setProperty('max-height', 'none', 'important');
+        const free = x.getBoundingClientRect();
+        if (was === null) x.removeAttribute('style'); else x.setAttribute('style', was);
+        return spans.some((q) => (q.bottom - free.bottom) / k > Math.max(2, over)) && (free.bottom - c.bottom) / k <= Math.max(2, over);
+      };
+      for (const el of sec.querySelectorAll('*')) {
+        if (el.closest(skip) || !shown(el)) continue;
+        const words = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()), control = el.matches('a, button, input, select, textarea, label');
+        if (!words.length && !control) continue; // decoration may bleed off an edge
+        const r = el.getBoundingClientRect();
+        if (r.width <= 1 || r.height <= 1 || getComputedStyle(el).position === 'fixed') continue; // visually hidden, or pinned
+        const spans = words.flatMap(lines), reach = spans.concat(control || !spans.length ? [r] : []);
+        const over = parseFloat(getComputedStyle(el).fontSize) / 3 || 0;
+        for (let x = el; x && x !== sec; x = x.parentElement) {
+          const o = getComputedStyle(x);
+          if (o.overflowX === 'visible' && o.overflowY === 'visible') continue;
+          let own = true;
+          for (let y = el; y !== x; y = y.parentElement) if (!/^(inline|contents)$/.test(getComputedStyle(y).display)) own = false;
+          const c = x.getBoundingClientRect();
+          if (cuts(o, c, spans, over, marked(o, own), clamps(x, o, c, spans, over))) fault('cut', el, el.textContent, when);
+          break;
+        }
+        if (reach.some(inside) && reach.some(past)) fault('wide', el, el.textContent, when);
+      }
+    };
+    if (ends.length) { const own = new Map(); at(sec, own, (i) => i.min); measure(' with every control at its lowest'); at(sec, own, (i) => i.max); measure(' with every control at its highest'); at(sec, own, null); }
+    measure('');
+  }
+  // redraw: then a live push, as it lands on a tab with the page open. Each part a script filled goes back to what
+  // the page's own source holds there, and ss:live fires, as the platform does. A direction whose words or parts
+  // then differ from the fresh load lost them. A part is found in the source by its name, else by the steps down
+  // to it from the nearest named part. Parts holding a script, and form fields' insides, which a push keeps, stay
+  // as they are. The source is the copy this tab just loaded, from the browser's cache, else the server's. A page
+  // whose source can't be read, or holds other directions, isn't measured, and asks for
+  // ss-note/redraw-unmeasured.png with the reason, which fold.js prints as a line of its own.
+  const key = (e) => own(e.dataset.ssId) ? `[data-ss-id="${CSS.escape(e.dataset.ssId)}"]` : e.id ? `#${CSS.escape(e.id)}` : '';
+  const path = (e) => {
+    let p = '';
+    for (let x = e; x; x = x.parentElement) {
+      if (key(x)) return key(x) + p;
+      let i = 1;
+      for (let s = x.previousElementSibling; s; s = s.previousElementSibling) if (s.localName === x.localName) i++;
+      p = ` > ${CSS.escape(x.localName)}:nth-of-type(${i})${p}`;
+    }
+    return '';
+  };
+  const kids = (e) => [...e.childNodes].map((n) => n.nodeType === 1 ? n.tagName + key(n) : n.nodeType === 3 ? n.data.replace(/\s+/g, ' ').trim() : '').filter(Boolean).join('|');
+  const read = (e) => { const c = e.cloneNode(true); c.querySelectorAll('script, style, template').forEach((x) => x.remove()); return `${c.querySelectorAll('*').length} ${c.textContent.replace(/\s+/g, ' ').trim()}`; };
+  const unmeasured = (why) => { new Image().src = `ss-note/redraw-unmeasured.png?t=${encodeURIComponent(String(why).slice(0, 80))}`; };
+  return fetch(location.href, { cache: 'force-cache' }).then((r) => r.ok ? r.text() : Promise.reject(`its source answered ${r.status}`)).then((html) => {
+    const src = new DOMParser().parseFromString(html, 'text/html'), secs = [...document.querySelectorAll('section.direction')], wiped = [];
+    const there = src.querySelectorAll('section.direction').length;
+    if (there !== secs.length) return unmeasured(`its source holds ${there} directions, the page ${secs.length}`);
+    const fresh = secs.map(read);
+    for (const el of document.querySelectorAll('section.direction *')) {
+      if (el.closest('script, style, template, select, textarea') || el.querySelector('script') || wiped.some((w) => w.el.contains(el))) continue;
+      const k = path(el), was = k && src.querySelector(k);
+      if (was && kids(el) !== kids(was)) wiped.push({ el, k, sec: el.closest('section.direction'), was: read(el), text: el.textContent });
+    }
+    for (const w of wiped) w.el.replaceChildren(...[...src.querySelector(w.k).childNodes].map((n) => document.importNode(n, true)));
+    document.dispatchEvent(new CustomEvent('ss:live', { detail: { mode: 'morph', ids: [...document.querySelectorAll('[data-ss-id]')].map((e) => e.dataset.ssId) } }));
+    secs.forEach((sec, i) => {
+      if (read(sec) === fresh[i]) return;
+      const lost = wiped.filter((w) => w.sec === sec && read(sec.querySelector(w.k) || w.el) !== w.was).slice(0, 8);
+      const slug = (sec.dataset.ssId || '').replace(/^direction-/, '');
+      for (const w of lost.length ? lost : [{ el: sec, text: '' }]) {
+        w.el.style.outline = '3px solid #e00';
+        let at = w.el; while (at !== sec && !key(at)) at = at.parentElement; // an unnamed part: say which named part holds it
+        new Image().src = `ss-fault/${slug}/redraw/${encodeURIComponent((at === w.el ? '' : name(at) + ' ') + name(w.el))}.png?t=${encodeURIComponent(w.text.replace(/\s+/g, ' ').trim().slice(0, 40))}`;
+      }
+    });
+  }).catch((e) => unmeasured((e && e.message) || e));
+}));
+/* check: end */
+</script>
+<!-- design: end -->
+</body>
+</html>
