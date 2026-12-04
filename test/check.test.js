@@ -247,7 +247,8 @@ function switcherListeners(already) {
 
 test("the frame's listeners go in on a page an older starter set up, whose tab already has the number keys", () => {
   const menu = ["document click", "document keydown"], exp = ["document click", "document keydown", "document ss:pdf-result", "window message"];
-  const put = (l) => [...l, ...menu, ...exp].sort();
+  const pager = ["document click", "document input", "document keydown", "document scroll", "window resize"]; // the frame pager's menu, over 3 frames
+  const put = (l) => [...l, ...menu, ...exp, ...pager].sort();
   const fresh = switcherListeners({});
   assert.deepEqual(fresh, put(["document click", "document ss:canvas", "window hashchange", "window keydown", "window keydown"]));
   // An older starter's tab: its number-key listener is in, so only the frame's are added on the push.
@@ -259,9 +260,11 @@ test("the frame's listeners go in on a page an older starter set up, whose tab a
   // A tab from before the cards' menus: the menu's tap and keys go in on the push.
   assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true }), put(["window hashchange"]));
   // A tab from before Export: its menu's tap and keys, and Spacesheep's answer to a PDF, go in on the push.
-  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true }), [...exp, "window hashchange"].sort());
+  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true }), [...exp, ...pager, "window hashchange"].sort());
+  // A tab from before the pager: its menu's tap, keys and filter go in on the push.
+  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true, ssExportHeard: true }), [...pager, "window hashchange"].sort());
   // This starter's tab, pushed again: nothing twice.
-  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true, ssExportHeard: true }), ["window hashchange"]);
+  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true, ssExportHeard: true, ssPagerHeard: true }), ["window hashchange"]);
 });
 
 // The switcher's script on a stand-in page with three directions: what its bar's pill and tabs show.
@@ -338,6 +341,132 @@ test("the bar's pill follows the open direction on a tab an older frame set up, 
   assert.equal(page.pill.disabled, true, "the pill is pressed out at once");
   assert.ok(page.pill.hasAttribute("data-chosen"), "and reads Chosen");
   assert.deepEqual(page.tabs.children.map((b) => b.hasAttribute("data-chosen")), [false, true, false], "its tab carries the mark");
+});
+
+// The switcher's script on a stand-in page of many frames (a small DOM: classes, attributes and the selectors it uses),
+// on the canvas: what the pager over the tabs shows and does.
+function pagerPage(frames, older) {
+  const vm = require("vm"), heard = {}, winHeard = {}, watchers = [];
+  const camel = (n) => n.slice(5).replace(/-([a-z])/g, (m, c) => c.toUpperCase());
+  class El {
+    constructor(tag = "div", data = {}) { this.tagName = tag; this.dataset = { ...data }; this.attrs = new Map(); this.children = []; this.hidden = false; this.className = ""; this.own = ""; this.parentElement = null;
+      this.classList = { toggle() {} }; }
+    get textContent() { return this.own + this.children.map((c) => c.textContent).join(""); }
+    set textContent(t) { this.own = t; this.children = []; }
+    hasAttribute(n) { return n.startsWith("data-") ? camel(n) in this.dataset : n === "hidden" ? this.hidden : this.attrs.has(n); }
+    getAttribute(n) { return n.startsWith("data-") ? this.dataset[camel(n)] ?? null : this.attrs.has(n) ? this.attrs.get(n) : null; }
+    setAttribute(n, v) { if (n.startsWith("data-")) this.dataset[camel(n)] = String(v); else this.attrs.set(n, String(v)); }
+    toggleAttribute(n, on) { if (on) this.setAttribute(n, ""); else if (n.startsWith("data-")) delete this.dataset[camel(n)]; else this.attrs.delete(n); }
+    append(...k) { for (const c of k) { c.parentElement = this; this.children.push(c); } }
+    replaceChildren(...k) { this.children = []; this.append(...k); }
+    before(x) { const p = this.parentElement; x.parentElement = p; p.children.splice(p.children.indexOf(this), 0, x); }
+    remove() { const p = this.parentElement; if (p) p.children.splice(p.children.indexOf(this), 1); }
+    addEventListener(n, f) { (this.on = this.on || {})[n] = f; }
+    click() { if (this.on && this.on.click) this.on.click(); }
+    focus() { doc.activeElement = this; }
+    scrollIntoView() {}
+    all() { return this.children.flatMap((c) => [c, ...c.all()]); }
+    // ".a", ".a.b", "[attr]" parts and :not([hidden]), enough for the pager's selectors
+    matches(sel) { return sel.split(",").some((one) => { one = one.trim(); const not = /:not\(\[hidden\]\)/.test(one); one = one.replace(/:not\(\[hidden\]\)/, "");
+      if (/^[a-z]+$/.test(one)) return this.tagName === one;
+      const cls = [...one.matchAll(/\.([\w-]+)/g)].map((m) => m[1]), at = [...one.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)];
+      return (!not || !this.hidden) && cls.every((c) => this.className.split(" ").includes(c)) && at.every(([, n, v]) => (v === undefined ? this.hasAttribute(n) : this.getAttribute(n) === v)) && (cls.length || at.length); }); }
+    querySelector(sel) { return this.all().find((e) => e.matches(sel)) || null; }
+    querySelectorAll(sel) { return this.all().filter((e) => e.matches(sel)); }
+    contains(x) { return x === this || this.all().includes(x); }
+    closest(sel) { for (let e = this; e; e = e.parentElement) if (e.matches && e.matches(sel)) return e; return null; }
+  }
+  const dirs = frames.map(([slug, name, group]) => new El("section", { ssId: `direction-${slug}`, ssLabel: name, line: name, ...(group ? { ssGroup: group } : {}) }));
+  const bar = new El("nav"), row = new El(), tabs = new El();
+  bar.className = "switcher"; row.className = "switcher-row"; tabs.className = "switcher-tabs";
+  const back = new El("button"); back.className = "frame-back"; let backs = 0; back.addEventListener("click", () => backs++);
+  bar.append(row); row.append(back, tabs);
+  const location = { hash: "" };
+  const doc = {
+    activeElement: null, body: { getAttribute: () => null }, contains: () => true, getElementById: () => null, createElement: (t) => new El(t),
+    querySelector: (s) => (s === "[data-ss-canvas-area]" ? {} : s === "section.direction" ? dirs[0] : dirs.find((d) => s === `[data-ss-id="${d.dataset.ssId}"]`) || bar.matches(s) && bar || bar.querySelector(s)),
+    querySelectorAll: (s) => (s === "section.direction:not([data-view-of])" ? dirs : s.startsWith("section.direction") ? [] : bar.querySelectorAll(s)),
+    addEventListener: (n, f) => (heard[n] = heard[n] || []).push(f),
+  };
+  const win = { document: doc, location, history: { replaceState: (a, b, h) => { location.hash = h; } }, matchMedia: () => ({ matches: false }), CSS: { escape: (s) => s },
+    MutationObserver: class { constructor(f) { watchers.push(f); } observe() {} takeRecords() {} }, HashChangeEvent: class {}, addEventListener: (n, f) => (winHeard[n] = winHeard[n] || []).push(f), dispatchEvent() {} };
+  win.window = win;
+  const script = (src) => src.slice(src.indexOf("/* switcher: start */\n(() => {"), src.indexOf("/* switcher: end */\n/* controls"));
+  vm.createContext(win);
+  for (const src of older ? [older, BASE] : [BASE]) vm.runInContext(script(src), win); // a live update runs the newer script in the same tab
+  const canvas = (open) => { win.ss = { canvas: { zoom: open ? 1 : 0.2, open } }; (heard["ss:canvas"] || []).forEach((f) => f()); };
+  // The window's listeners first, as the capture phase reaches the window before the document.
+  const fire = (n, target, key) => { let stop = false; const e = { target, key, detail: 1, preventDefault() {}, stopPropagation() { stop = true; } };
+    for (const f of [...(winHeard[n] || []), ...(heard[n] || [])]) if (!stop) f(e); };
+  const pager = () => bar.querySelector(".pager");
+  return { bar, tabs, dirs, pager, canvas, fire, location, doc, win, backs: () => backs, mutate: () => watchers.forEach((f) => f([])),
+    says: () => pager().querySelector(".pager-now").textContent.replace("▾", "").trim(),
+    menu: () => pager().querySelector(".pager-menu").children.filter((x) => !x.hidden).map((x) => (x.matches(".pager-group") ? `# ${x.textContent}` : x.matches(".pager-filter") ? "filter" : x.textContent)) };
+}
+
+const PAGER_FRAMES = [["library", "Library", "Today's screens"], ["search", "Search", "Today's screens"], ["import", "Import skill", "Today's screens"],
+    ["docs", "Skill · Docs", "Today's screens"], ["reads", "Skill · What it reads", "Today's screens"], ["files", "Skill · Files", "Today's screens"],
+    ["versions", "Skill · Versions", "Today's screens"], ["clear-shelf", "Clear Shelf", "Library: three directions"], ["ledger", "Ledger", "Library: three directions"],
+    ["ask-first", "Ask First", "Library: three directions"], ["header-import", "Header Import"], ["search-fallback", "Search Fallback"], ["side-card", "Side Card"]];
+
+test("over 3 frames one pager takes the tabs' place: name and place, the arrows step, and its menu holds every frame under its group, with a filter", () => {
+  const frames = PAGER_FRAMES, page = pagerPage(frames);
+  assert.ok(page.bar.hasAttribute("data-pager"), "the bar hides its tabs");
+  assert.equal(page.tabs.children.length, 13, "which stay, one a frame, for the number keys");
+  assert.deepEqual(page.pager().children.map((x) => x.className), ["pager-prev", "pager-now", "pager-next", "pager-menu menu"]);
+  page.canvas(null);
+  assert.equal(page.says(), "All 13 frames", "on the canvas, none open");
+  assert.deepEqual(page.menu(), ["filter", "# Today's screens", "1Library", "2Search", "3Import skill", "4Skill · Docs", "5Skill · What it reads", "6Skill · Files", "7Skill · Versions",
+    "# Library: three directions", "8Clear Shelf", "9Ledger", "10Ask First", "# Other frames", "11Header Import", "12Search Fallback", "13Side Card"], "the page's order, under its groups");
+  page.pager().querySelector(".pager-next").click();
+  assert.equal(page.location.hash, "#direction-library", "on the canvas › opens the first");
+  page.location.hash = "#direction-ledger"; page.canvas("direction-ledger");
+  page.win.dispatchEvent = () => {}; page.pager().querySelector(".pager-item[data-for=\"direction-ledger\"]").click();
+  assert.equal(page.says(), "Ledger9 of 13", "a frame open: its name and place");
+  assert.equal(page.pager().querySelector(".pager-item[aria-checked=\"true\"]").dataset.for, "direction-ledger", "its menu item is the checked one");
+  page.pager().querySelector(".pager-next").click();
+  assert.equal(page.location.hash, "#direction-ask-first", "› the next");
+  page.pager().querySelector(".pager-prev").click(); page.pager().querySelector(".pager-prev").click();
+  assert.equal(page.location.hash, "#direction-clear-shelf", "‹ the one before");
+  // The menu: the name opens it, on its filter; the filter keeps what matches and its group's name; Esc closes it to the name.
+  const now = page.pager().querySelector(".pager-now"), menu = page.pager().querySelector(".pager-menu");
+  page.fire("click", now);
+  assert.deepEqual([menu.hidden, now.getAttribute("aria-expanded"), page.doc.activeElement.className], [false, "true", "pager-filter"]);
+  const filter = menu.querySelector(".pager-filter");
+  filter.value = "led"; page.fire("input", filter);
+  assert.deepEqual(page.menu(), ["filter", "# Library: three directions", "9Ledger"]);
+  page.fire("keydown", filter, "Escape");
+  assert.deepEqual([menu.hidden, now.getAttribute("aria-expanded"), page.doc.activeElement], [true, "false", now]);
+  // Three frames keep their tabs.
+  const few = pagerPage(frames.slice(0, 3));
+  assert.ok(!few.bar.hasAttribute("data-pager") && !few.pager(), "three frames: tabs, no pager");
+});
+
+test("Esc in the pager's menu closes it, not the frame, even with an Esc listener from a script before the pager still in the tab", () => {
+  // The listener a live update leaves behind: added once, by a script whose guard knew only the Export menu.
+  const before = BASE.replace(".export .menu:not([hidden]), .pager-menu:not([hidden])')) return;", ".export .menu:not([hidden])')) return;");
+  assert.notEqual(before, BASE, "the guard this test stands in for");
+  for (const older of [undefined, before]) {
+    const page = pagerPage(PAGER_FRAMES, older);
+    page.location.hash = "#direction-ledger"; page.canvas("direction-ledger");
+    page.pager().querySelector('.pager-item[data-for="direction-ledger"]').click();
+    const now = page.pager().querySelector(".pager-now"), menu = page.pager().querySelector(".pager-menu");
+    page.fire("click", now);
+    const item = menu.querySelector('.pager-item[data-for="direction-search"]');
+    assert.equal(item.tagName, "div", "an item is no button, so the older listener passes it by");
+    item.focus(); page.fire("keydown", item, "Escape");
+    assert.deepEqual([menu.hidden, page.doc.activeElement === now, page.backs()], [true, true, 0], older ? "after a live update" : "on a fresh load");
+    page.fire("click", now); item.focus(); page.fire("keydown", item, "Enter");
+    assert.deepEqual([menu.hidden, page.location.hash], [true, "#direction-search"], "Enter opens the focused item's frame");
+  }
+});
+
+test("a frame moved to another group redraws the pager's menu under it", () => {
+  const page = pagerPage(PAGER_FRAMES);
+  page.canvas(null);
+  page.dirs[10].dataset.ssGroup = "Library: three directions"; page.mutate();
+  const menu = page.pager().querySelector(".pager-menu").children.map((x) => x.textContent);
+  assert.deepEqual(menu.slice(menu.indexOf("Library: three directions")), ["Library: three directions", "8Clear Shelf", "9Ledger", "10Ask First", "11Header Import", "Other frames", "12Search Fallback", "13Side Card"]);
 });
 
 test("while a direction is open full page the bar's line is its about block's intro, so a phone has it; else the direction's line", () => {

@@ -62,6 +62,30 @@
   .switcher-row { display: flex; align-items: center; gap: 8px; }
   .switcher-tabs { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .switcher-tabs button { flex: 0 0 auto; }
+  /* over 3 frames, one pager takes the tabs' place, whatever the count: ‹ name · n of N ▾ ›. The arrows step through the
+     frames; the name opens a menu of every frame, under its group's name (data-ss-group), with a filter over 8. The tabs
+     stay in the page, hidden, for the bar's script and the number keys. */
+  .switcher[data-pager] .switcher-tabs { display: none; }
+  .pager { position: relative; flex: 0 1 auto; min-width: 0; display: flex; gap: 4px; }
+  .switcher.switcher .pager-now { min-width: 0; max-width: 340px; justify-content: flex-start; }
+  .pager-name { overflow: hidden; text-overflow: ellipsis; }
+  .pager-of, .pager-caret { flex: none; color: var(--bar-muted); font-weight: 500; } .pager-of:empty { display: none; }
+  .switcher.switcher :is(.pager-prev, .pager-next) { width: 28px; padding: 0; font-size: 17px; }
+  .pager-menu { position: absolute; z-index: 2; top: calc(100% + 6px); left: 0; display: grid; width: min(300px, calc(100vw - 24px));
+    max-height: min(60vh, 480px); overflow: auto; padding: 4px; background: var(--bar-bg); color: var(--bar-ink);
+    border: 1px solid var(--bar-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.16); font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .pager-menu[hidden], .pager-menu > [hidden] { display: none; }
+  .pager-menu:popover-open { position: fixed; inset: auto; margin: 0; } /* the top layer, over all a frame draws; place() sets top and left */
+  .pager-filter { margin: 2px 2px 6px; padding: 6px 8px; border: 1px solid var(--bar-line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+  .pager-group { margin: 8px 10px 2px; color: var(--bar-muted); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+  .pager-item { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent;
+    color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .pager-item > span:first-child { min-width: 1.6em; color: var(--bar-muted); font-variant-numeric: tabular-nums; }
+  .pager-item[data-chosen]::after { content: "\2713" / "Chosen"; margin-left: auto; }
+  .pager-item[aria-checked="true"] { background: light-dark(#f1f0fd, #2b2352); color: light-dark(#3f3fbd, #e2dbff); font-weight: 600; }
+  .pager-item:hover { background: color-mix(in srgb, var(--bar-ink) 8%, transparent); }
+  .pager-item:focus-visible, .pager-filter:focus-visible { outline: 2px solid var(--k-focus); outline-offset: -2px; }
+  @media (pointer: coarse) { .pager-item { min-height: 44px; } }
   .switcher-line { margin: 6px 2px 0; font-size: 13px; color: var(--bar-muted); min-height: 1.3em; }
   .switcher-answers { margin: 2px 2px 0; font-size: 13px; color: var(--bar-muted); }
   .switcher-answers:empty { display: none; }
@@ -152,7 +176,9 @@
   .frame-use { margin-left: auto; }
   /* on a phone the tabs take a row of their own under Back and the pill, never a squeezed column */
   .switcher { container-type: inline-size; }
-  @container (max-width: 40rem) { .switcher-row { flex-wrap: wrap; } .switcher-tabs { order: 1; flex-basis: 100%; } }
+  @container (max-width: 40rem) { .switcher-row { flex-wrap: wrap; } .switcher-tabs { order: 1; flex-basis: 100%; }
+    /* the pager stays in the row; with a frame open full page (Back, Use this) it takes a row of its own */
+    .switcher:has(.frame-back:not([hidden])) .pager { order: 1; flex-basis: 100%; } .switcher.switcher .pager-now { flex: 1 1 auto; max-width: none; } }
   /* on a phone, once a page has rounds, the tabs are the newest round and the direction it came from: the rest
      (data-older) stay on the canvas, where their number keys open them, and one open full page keeps its tab.
      Without the canvas every tab shows, as the tabs are then the only way to a direction. */
@@ -534,6 +560,130 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     drawDevices();
     frame();
   }
+  // Over 3 frames the tabs give way to one pager, ‹ name · n of N ▾ ›: the arrows step through the frames, and the
+  // name opens a menu of every frame, each group's name (data-ss-group) over its frames, in the order the page first
+  // has them (frames in no group under Other frames), with a filter over 8. On the canvas, with none open, it says
+  // All <N> frames, and its arrows open the last or the first.
+  // The tabs stay in the page, hidden: the bar still keeps them, and the number keys. The menu's listeners are added
+  // once and call this script's functions.
+  const groupOf = (d) => (d.dataset.ssGroup || '').trim();
+  const groups = () => all().map(groupOf).join('\n'); // what the pager's menu was drawn from
+  let grouped = null;
+  const rows = () => {
+    const dirs = all(), names = [...new Set(dirs.map(groupOf))], heads = names.some(Boolean);
+    return names.flatMap((g) => [...(heads ? [{ group: g || 'Other frames' }] : []), ...dirs.filter((d) => groupOf(d) === g).map((d) => ({ d, n: dirs.indexOf(d) + 1 }))]);
+  };
+  const pagerNow = () => document.querySelector('.pager');
+  const overview = () => !!document.querySelector('.switcher[data-canvas-view]');
+  const step = (k) => { const dirs = all(), i = dirs.indexOf(cur); return overview() || i < 0 ? dirs[k > 0 ? 0 : dirs.length - 1] : dirs[(i + k + dirs.length) % dirs.length]; };
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text || '' });
+  function drawPager() {
+    const tabs = tabsNow(), bar = document.querySelector('.switcher'), many = !!tabs && all().length > 3;
+    let p = pagerNow();
+    if (bar) bar.toggleAttribute('data-pager', many);
+    if (!many) { if (p) p.remove(); return; }
+    if (!p) { p = el('div', 'pager'); tabs.before(p); }
+    const key = (cls, text, name) => { const b = el('button', cls, text); b.type = 'button'; if (name) b.setAttribute('aria-label', name); return b; };
+    const prev = key('pager-prev', '\u2039', 'Previous frame'), next = key('pager-next', '\u203a', 'Next frame'), now = key('pager-now');
+    now.setAttribute('aria-haspopup', 'menu'); now.setAttribute('aria-expanded', 'false');
+    const caret = el('span', 'pager-caret', '\u25be'); caret.setAttribute('aria-hidden', 'true');
+    now.append(el('span', 'pager-name'), el('span', 'pager-of'), caret);
+    const menu = el('div', 'pager-menu menu'); menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Frames'); menu.hidden = true;
+    if ('popover' in menu) menu.popover = 'manual'; // opened in the top layer: a frame's own fixed bar or nav can't draw over it
+    if (all().length > 8) { const f = el('input', 'pager-filter'); f.type = 'search'; f.placeholder = 'Filter frames'; f.setAttribute('aria-label', 'Filter frames'); menu.append(f); }
+    for (const r of rows()) {
+      if (r.group) { menu.append(el('p', 'pager-group', r.group)); continue; }
+      // Not a button: an Esc listener from an older script in this tab goes Back from a focused button; these it leaves alone.
+      const b = el('div', 'pager-item'); b.setAttribute('role', 'menuitemradio'); b.tabIndex = -1; b.dataset.for = r.d.dataset.ssId;
+      b.append(el('span', '', String(r.n)), el('span', '', label(r.d)));
+      if (r.d.hasAttribute('data-chosen')) b.dataset.chosen = '';
+      goes(b, () => r.d); menu.append(b);
+    }
+    goes(prev, () => step(-1)); goes(next, () => step(1));
+    p.replaceChildren(prev, now, next, menu); // show() fills it in
+    grouped = groups();
+  }
+  // What the pager says: the frame the tabs show and its place, or, on the canvas with none open, All <N> frames.
+  function pager() {
+    const p = pagerNow(), dirs = all(), all_ = overview();
+    if (!p || !p.querySelector('.pager-now') || (!all_ && !cur)) return;
+    const name = all_ ? 'All ' + dirs.length + ' frames' : label(cur), of = all_ ? '' : (dirs.indexOf(cur) + 1) + ' of ' + dirs.length;
+    const set = (x, t) => { if (x.textContent !== t) x.textContent = t; }; // unchanged: no mutation to answer
+    set(p.querySelector('.pager-name'), name); set(p.querySelector('.pager-of'), of);
+    p.querySelectorAll('.pager-item').forEach((b) => { const on = String(!all_ && b.dataset.for === (cur && cur.dataset.ssId)); if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on); });
+  }
+  function openMenu() {
+    const p = pagerNow(), m = p && p.querySelector('.pager-menu');
+    if (!m) return;
+    const f = m.querySelector('.pager-filter');
+    if (f) { f.value = ''; filterMenu(f); }
+    m.hidden = false; p.querySelector('.pager-now').setAttribute('aria-expanded', 'true');
+    if (m.showPopover) { m.showPopover(); place(); }
+    const on = m.querySelector('.pager-item[aria-checked="true"]') || m.querySelector('.pager-item');
+    if (on) on.scrollIntoView({ block: 'nearest' });
+    (f || on).focus();
+  }
+  function shutMenu(focus) {
+    const p = pagerNow(), m = p && p.querySelector('.pager-menu');
+    if (!m || m.hidden) return;
+    if (m.hidePopover && m.matches(':popover-open')) m.hidePopover();
+    m.hidden = true; p.querySelector('.pager-now').setAttribute('aria-expanded', 'false');
+    if (focus) p.querySelector('.pager-now').focus();
+  }
+  // In the top layer the menu is placed by hand: 6 px under the pager, kept 12 px inside the window.
+  function place() {
+    const p = pagerNow(), m = p && p.querySelector('.pager-menu');
+    if (!m || !m.matches || !m.matches(':popover-open')) return;
+    const r = p.getBoundingClientRect();
+    m.style.top = r.bottom + 6 + 'px';
+    m.style.left = Math.max(12, Math.min(r.left, window.innerWidth - m.offsetWidth - 12)) + 'px';
+  }
+  // The filter keeps the frames whose number or name holds its words, and the names of groups that keep one.
+  function filterMenu(f) {
+    const q = f.value.trim().toLowerCase();
+    let head = null, any = false;
+    const close = () => { if (head) head.hidden = !any; };
+    for (const x of f.parentElement.children) {
+      if (x.matches('.pager-group')) { close(); head = x; any = false; }
+      else if (x.matches('.pager-item')) { x.hidden = !!q && !x.textContent.toLowerCase().includes(q); any = any || !x.hidden; }
+    }
+    close();
+  }
+  function pagerClick(e) {
+    const p = pagerNow(), t = e.target, m = p && p.querySelector('.pager-menu');
+    if (!m || !t.closest) return;
+    if (t.closest('.pager-now')) { if (m.hidden) openMenu(); else shutMenu(false); }
+    else if (t.closest('.pager-item')) shutMenu(true); // before the item's own click opens its frame
+    else if (!m.contains(t)) shutMenu(false);
+  }
+  // ↓ on the name opens the menu; in it ↑ ↓ Home End move, Return in the filter opens the first frame left, Esc closes it
+  // back to the name, Tab closes it. With it shut, ← → on the pager step through the frames.
+  function pagerKey(e) {
+    const p = pagerNow(), t = e.target, m = p && p.querySelector('.pager-menu');
+    if (!m || !p.contains(t)) return;
+    if (m.hidden) {
+      if (t.closest('.pager-now') && e.key === 'ArrowDown') { e.preventDefault(); openMenu(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); p.querySelector(e.key === 'ArrowLeft' ? '.pager-prev' : '.pager-next').click(); }
+      return;
+    }
+    const l = [...m.querySelectorAll('.pager-item:not([hidden])')], i = l.indexOf(t);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shutMenu(true); }
+    else if (l.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (i >= 0 && (e.key === 'Home' || e.key === 'End')))) {
+      e.preventDefault();
+      l[e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : i < 0 ? (e.key === 'ArrowDown' ? 0 : l.length - 1) : (i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus();
+    } else if (e.key === 'Enter' && t.matches('.pager-filter') && l[0]) { e.preventDefault(); l[0].click(); }
+    else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); shutMenu(true); t.click(); }
+    else if (e.key === 'Tab') shutMenu(false);
+  }
+  window.ssPager = { click: pagerClick, key: pagerKey, filter: (e) => { if (e.target.matches && e.target.matches('.pager-filter')) filterMenu(e.target); }, place, rows };
+  if (!window.ssPagerHeard) {
+    window.ssPagerHeard = true;
+    document.addEventListener('click', (e) => window.ssPager.click(e), true);
+    document.addEventListener('keydown', (e) => window.ssPager.key(e), true);
+    document.addEventListener('input', (e) => window.ssPager.filter(e));
+    document.addEventListener('scroll', () => window.ssPager.place(), true); // the menu follows the pager
+    window.addEventListener('resize', () => window.ssPager.place());
+  }
   // The bar's line: the direction's data-line, or, while a direction (or one of its views) is open full page, the
   // intro of its about block, so a phone, where the blocks hide, still says what it is for and how to try it.
   const opened = () => {
@@ -562,6 +712,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     }
     if (round) { round.hidden = !on; if (on) round.dataset.ssSay = round.title = 'Another round of ' + label(d); }
     pills();
+    pager();
   }
   // Each card's pill, which the canvas moves out of its section, finds its direction by its line, "Use <name>".
   const pillOf = (u) => all().find((x) => 'Use ' + label(x) === u.dataset.ssSay);
@@ -603,6 +754,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
       goes(b, () => d);
       return b;
     }));
+    drawPager();
     show(...pick()); } finally { watch.takeRecords(); } // its own changes mustn't call it again
   }
   // A live push redraws the page from its source, where the tabs are empty, and on a canvas page it puts
@@ -611,7 +763,8 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     const dirs = all(), tabs = tabsNow(), line = lineNow(), box = viewsNow(), keep = newest();
     if (tabs !== drawn || (tabs && (tabs.children.length !== dirs.length || dirs.some((d, i) => tabs.children[i].textContent !== label(d)
       || tabs.children[i].hasAttribute('data-chosen') !== d.hasAttribute('data-chosen') || tabs.children[i].hasAttribute('data-older') !== older(d, keep))))
-      || !document.contains(cur) || (view && !document.contains(view)) || (line && line.textContent !== lineOf())) return true;
+      || !document.contains(cur) || (view && !document.contains(view)) || (line && line.textContent !== lineOf())
+      || (tabs && (dirs.length > 3) !== !!pagerNow()) || (pagerNow() && grouped !== groups())) return true;
     const n = viewsOf(cur).length;
     return box !== devices || (box && box.children.length !== (n ? n + 1 : 0));
   };
@@ -653,7 +806,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     addEventListener('keydown', (e) => {
       const t = e.target, c = window.ss && window.ss.canvas, b = document.querySelector('.frame-back');
       if (e.key !== 'Escape' || !canvas() || !c || !c.open || !b || !t.closest || !t.closest('button,a,summary,[role=button]')
-        || t.closest('[data-ss-canvas-area] :is([role=tab],[data-ss-canvas-chip])') || document.querySelector('.export .menu:not([hidden])')) return;
+        || t.closest('[data-ss-canvas-area] :is([role=tab],[data-ss-canvas-chip])') || document.querySelector('.export .menu:not([hidden]), .pager-menu:not([hidden])')) return;
       e.preventDefault();
       b.click();
     }, true);
@@ -839,7 +992,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   }
   // A live push puts fresh pills on the page (the canvas lifts them again): their chosen mark follows.
   const watch = new MutationObserver(() => { if (stale()) draw(); else pills(); });
-  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-name', 'data-line', 'data-ss-id', 'data-view-of', 'data-ss-frame', 'data-chosen', 'data-version-of', 'data-round'] });
+  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-name', 'data-line', 'data-ss-id', 'data-view-of', 'data-ss-frame', 'data-chosen', 'data-version-of', 'data-round', 'data-ss-group'] });
   addEventListener('hashchange', () => show(...pick()));
   draw();
 })();

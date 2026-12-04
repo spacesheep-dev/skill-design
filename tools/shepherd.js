@@ -227,7 +227,7 @@ function statements(css) {
 const tight = (s) => s.replace(/\s+/g, " ").replace(/\s*([{};])\s*/g, "$1").replace(/([:,]) (?=[^"]*(?:"[^"]*"[^"]*)*$)/g, "$1").trim();
 // What the slim bar leaves out: Export, the device row, rounds, groups (fold.js draws their boxes) and views. A rule that only counts directions
 // (:not([data-view-of])) stays: it keeps the card menu off the drawing and hidden for a single direction.
-const DROP = /export|switcher-views|(?<!:not\()\[data-view-of|data-older|rounds|\.round\b|data-round|data-version-of|data-ss-groups/;
+const DROP = /export|pager|switcher-views|(?<!:not\()\[data-view-of|data-older|rounds|\.round\b|data-round|data-version-of|data-ss-groups/;
 function slimCss(css) {
   return statements(css).map((s) => {
     if (!s.startsWith("@")) return DROP.test(s.slice(0, s.indexOf("{"))) ? "" : tight(s);
