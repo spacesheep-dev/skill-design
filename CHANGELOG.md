@@ -2,6 +2,11 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.66
+
+- On a phone the Prototype panel loads folded to its one line at the top, with its values ("Beige · Dark · The owner"), instead of open with its rows above the design. The starter's markup no longer opens it; the panel's script opens it on a window wider than 41.5rem, the same edge where it moves to the side, so a phone never shows it open first. It does this once for each panel, so a panel someone folded or opened stays that way as the page changes. In Chromium, fresh loads at 390 and 664 px start folded (a 45 px line at 390) and 680 and 1440 px start open at 280 px.
+- Pages made before this keep `open` on their panel until edited by hand.
+
 ## v1.2.65
 
 - The frame pager's ‹ and › no longer move as you step through frames. The name and the place (`9 of 13`) each keep one width, the longest they can say, with the name centred in it, so the arrows stay put whichever frame is open. A name over 24ch ends in … and the name's tooltip holds it whole. The place uses even-width figures, so `10 of 13` is as wide as `13 of 13`. On a 13-frame page in Chromium, › sat at one position for every frame at 1440 and at 390, also after a resize; before, it had 13.
