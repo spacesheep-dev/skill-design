@@ -377,6 +377,7 @@ function pagerPage(frames, older) {
     querySelector(sel) { return this.all().find((e) => e.matches(sel)) || null; }
     querySelectorAll(sel) { return this.all().filter((e) => e.matches(sel)); }
     contains(x) { return x === this || this.all().includes(x); }
+    getClientRects() { for (let e = this; e; e = e.parentElement) if (e.hidden) return []; return [{}]; } // none under a hidden box, as display: none
     closest(sel) { for (let e = this; e; e = e.parentElement) if (e.matches && e.matches(sel)) return e; return null; }
   }
   const dirs = frames.map(([slug, name, group]) => new El("section", { ssId: `direction-${slug}`, ssLabel: name, line: name, ...(group ? { ssGroup: group } : {}) }));
@@ -499,7 +500,13 @@ test("the pager's name and place keep one width, the longest they can say, so it
   page.fire("keydown", field, "l"); assert.equal(at(), "#direction-ask-first", "in the Prototype bar");
   for (const m of ["metaKey", "ctrlKey", "altKey", "shiftKey"]) { page.fire("keydown", body, "l", { [m]: true }); assert.equal(at(), "#direction-ask-first", m); }
   page.fire("keydown", body, "l", { defaultPrevented: true }); assert.equal(at(), "#direction-ask-first", "a key the frame took");
-  page.fire("click", now); page.fire("keydown", body, "l"); assert.equal(at(), "#direction-ask-first", "with the menu open");
+  // A frame's own menu, not [hidden] but in a box that is (a frame not shown): it shows nowhere, so l still steps.
+  const box = new next.constructor("div"), its = new next.constructor("div"); box.hidden = true; its.className = "menu"; box.append(its); page.bar.append(box);
+  page.fire("keydown", body, "l"); assert.equal(at(), "#direction-header-import", "a menu in a hidden box doesn't hold the keys");
+  page.fire("keydown", body, "h"); box.hidden = false;
+  page.fire("keydown", body, "l"); assert.equal(at(), "#direction-ask-first", "the same menu shown does");
+  box.remove();
+  page.fire("click", now); page.fire("keydown", body, "l"); assert.equal(at(), "#direction-ask-first", "with the pager's menu open");
 });
 
 test("a frame moved to another group redraws the pager's menu under it", () => {

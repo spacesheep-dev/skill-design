@@ -752,11 +752,12 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     else if (e.key === 'Tab') shutMenu(false);
   }
   // h or k steps to the frame before, l or j to the next, from anywhere on the page but a field, a menu or the
-  // Prototype bar, with no modifier held. Heard last (the document, bubbling), so a key a frame takes is left to it.
+  // Prototype bar, with no modifier held, and while no menu shows (one in a hidden frame doesn't count). Heard last (the
+  // document, bubbling), so a key a frame takes is left to it.
   function hop(e) {
     const p = pagerNow(), t = e.target, k = e.key;
     if (!p || !/^[hjkl]$/.test(k) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.isComposing
-      || document.body.getAttribute('data-ss-edit') === 'paper' || document.querySelector('.menu:not([hidden])')) return;
+      || document.body.getAttribute('data-ss-edit') === 'paper' || [...document.querySelectorAll('.menu:not([hidden])')].some((m) => m.getClientRects().length)) return; // a menu shown
     if (t && (t.isContentEditable || (t.closest && t.closest('input,textarea,select,[contenteditable],[role=textbox],[role=menu],.menu,.tweaks,[data-ss-ui]')))) return;
     e.preventDefault();
     p.querySelector(k === 'h' || k === 'k' ? '.pager-prev' : '.pager-next').click();
