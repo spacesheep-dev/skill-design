@@ -1328,7 +1328,7 @@ const keepsOff = (runs, boxes) => {
         `the run ${[x1, y1, x2, y2]} keeps off the box at ${[x, y]}`);
 };
 test("a round's line goes round the frames and about blocks between a parent and its version, through the gap between columns", () => {
-  const { withLines } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast"]);
+  const { withLines } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "route", "bends", "withLines", "afterLast"]);
   const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
   const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px"><p>About</p></aside>\n`;
   // Task's version sits two rows below it, and Public stands between them in Task's column, as on a real page.
@@ -1340,19 +1340,50 @@ test("a round's line goes round the frames and about blocks between a parent and
   assert.deepEqual(end, [2240, 800], "it ends at Task's bottom middle");
   assert.ok(runs.some(([[x1], [x2]]) => x1 === x2 && x1 > 1280 && x1 < 1600), "it runs down the gap between Command's and Public's columns");
   assert.equal(withLines(out), out, "drawn again, the same");
-  // A frame only 50 px under the parent: the turn moves into that 50 px, so the line still goes round.
-  const near = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, 850) + sec("public", 1600, 850) + sec("empty", 3200, 850) +
-    sec("panel", 1600, 2400, ' data-version-of="task" data-round="2"') + `</div>\n`;
-  const close = roundRuns(withLines(near));
-  keepsOff(close.runs, [[1600, 850, 1280, 800], [0, 850, 1280, 800], [3200, 850, 1280, 800]]);
-  assert.deepEqual(close.end, [2240, 800]);
-  assert.ok(close.runs.some(([[x1, y1], [x2, y2]]) => y1 === y2 && y1 > 800 && y1 < 850), "it turns between Task and the frame under it");
-  // 36 px under the parent, and 36 px over the version: each turn keeps LINE_CLEAR off the frame it passes.
-  const tight = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, 836) + sec("public", 1600, 836) + sec("empty", 3200, 836) +
-    sec("panel", 1600, 1672, ' data-version-of="task" data-round="2"') + `</div>\n`;
-  const snug = roundRuns(withLines(tight));
-  keepsOff(snug.runs, [[1600 - 24, 836 - 24, 1280 + 48, 800 + 48], [0 - 24, 836 - 24, 1280 + 48, 800 + 48], [3200 - 24, 836 - 24, 1280 + 48, 800 + 48]]);
-  assert.deepEqual(snug.end, [2240, 800]);
+  // A row only 50 px (or 36 px) under the parent: its label rows fill the gap under Task, so the line leaves by
+  // Task's side and comes down the gap between columns to the version's side, off every frame and label row.
+  for (const [row, version] of [[850, 2400], [836, 1672]]) {
+    const near = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, row) + sec("public", 1600, row) + sec("empty", 3200, row) +
+      sec("panel", 1600, version, ' data-version-of="task" data-round="2"') + `</div>\n`;
+    const close = roundRuns(withLines(near));
+    keepsOff(close.runs, [0, 1600, 3200].map((x) => [x - 24, row - 270 - 24, 1280 + 48, 800 + 270 + 48]));
+    assert.deepEqual([close.runs[0][0], close.end], [[2880, version + 400], [2880, 400]], `a row ${row - 800} px under: from the version's side to Task's`);
+    assert.ok(close.runs.some(([[x1], [x2]]) => x1 === x2 && x1 > 2880 && x1 < 3200), `a row ${row - 800} px under: down the gap between Public's and Empty's columns`);
+  }
+});
+
+test("a round's line never crosses a frame or an about block's words, its version beside its parent's row or over it", () => {
+  const { withLines } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "route", "bends", "withLines", "afterLast"]);
+  const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
+  const about = (slug, x, y, h) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px;height:${h}px"><p>About</p></aside>\n`;
+  // As on a real page: two rows of today's screens, and the first one's version moved up beside the first row.
+  const today = about("home", 0, -320, 200) + about("task", 1600, -320, 200) + about("list", 3200, -320, 200) + about("cmd", 0, 848, 200) + about("public", 1600, 848, 200) +
+    sec("home", 0, 0) + sec("task", 1600, 0) + sec("list", 3200, 0) + sec("cmd", 0, 1168) + sec("public", 1600, 1168);
+  const all = [[0, 0], [1600, 0], [3200, 0], [0, 1168], [1600, 1168]].map(([x, y]) => [x, y, 1280, 800])
+    .concat([[0, -320], [1600, -320], [3200, -320], [0, 848], [1600, 848]].map(([x, y]) => [x, y, 1280, 200]));
+  for (const [where, x, y] of [["beside the first row", 5120, 0], ["over the first row", 1600, -2000]]) {
+    const page = `<div data-ss-canvas-area>\n${today}${about("panel", x, y - 680, 560)}${sec("panel", x, y, ' data-version-of="home" data-round="2"')}</div>\n`;
+    const out = withLines(page), { runs, end } = roundRuns(out);
+    keepsOff(runs, all.concat([[x, y, 1280, 800], [x, y - 680, 1280, 440]]));
+    const [sx, sy] = runs[0][0];
+    assert.ok((sx === x || sx === x + 1280) && sy === y + 400 || sx === x + 640 && sy === y - 680, `${where}: it starts at the version's side or its about block's top`);
+    assert.ok(end[0] === 0 || end[0] === 1280 || end[1] === 800 && end[0] === 640, `${where}: it ends at Home's side or bottom middle`);
+    assert.equal(withLines(out), out, `${where}: drawn again, the same`);
+  }
+});
+
+test("a round's line to a version below its parent keeps off a third frame's label row", () => {
+  const { withLines } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "route", "bends", "withLines", "afterLast"]);
+  const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
+  // No about blocks: the version under Home, two columns over, and Task in the column between, on its row or above it.
+  for (const [task, version] of [[1120, 1120], [2050, 2244]]) {
+    const page = `<div data-ss-canvas-area>\n${sec("home", 0, 0)}${sec("task", 1600, task)}${sec("panel", 3200, version, ' data-version-of="home" data-round="2"')}</div>\n`;
+    const out = withLines(page), { runs, end } = roundRuns(out);
+    keepsOff(runs, [[0, 0, 1280, 800], [1600, task - 270, 1280, 800 + 270], [3200, version, 1280, 800]]);
+    assert.deepEqual(runs[0][0], [3840, version], `Task at ${task}: it starts at the version's top middle`);
+    assert.deepEqual(end, [640, 800], `Task at ${task}: and ends at Home's bottom middle`);
+    assert.equal(withLines(out), out, `Task at ${task}: drawn again, the same`);
+  }
 });
 
 test("the starter carries the lines' rules as round adds them to an older page, shown only on the canvas", () => {
@@ -1372,6 +1403,20 @@ test("the starter carries the lines' rules as round adds them to an older page, 
   assert.ok(page.indexOf(css) < page.indexOf("</style>"), "in the page's first <style>");
   assert.ok(page.includes("function newest()") && page.includes(".switcher-tabs button[data-older] { display: none; }"), "round brings in the starter's switcher, so the phone tabs follow the rounds");
   assert.match(fold(["kit"]).stdout, /^kit: already current$/m);
+});
+
+test("a page whose lines carry an older starter's round ends takes the starter's rules, so no line starts with a dot", () => {
+  const css = BASE.match(/  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//)[0];
+  assert.match(css, /\[data-round-lines\] path \{[^}]*stroke-linecap: butt;/, "square ends: a round end draws the dash of no length at the start as a dot");
+  const src = fs.readFileSync(FOLD, "utf8"), at = src.indexOf("function roundKit(");
+  const ctx = { baseHtml: () => BASE };
+  require("vm").runInNewContext(`${src.slice(at, src.indexOf("\n}\n", at) + 2)}\nthis.roundKit = roundKit;`, ctx);
+  const { roundKit } = ctx;
+  const old = css.replace("stroke-linecap: butt;", "stroke-linecap: round;"), page = `<style>\n${old}\n</style>`;
+  const out = roundKit(page);
+  assert.equal(out, `<style>\n${css}\n</style>`);
+  assert.equal(roundKit(out), out, "the same once it has them");
+  assert.equal(roundKit("<style>p{}</style>"), "<style>p{}</style>", "a page without lines is left as it is");
 });
 
 test("round replaces only its own lines block, never an element of the page's whose class or id starts the same, and gives the block an id no other element has", () => {
@@ -1864,7 +1909,7 @@ test("a word broken mid-word is a layout fault, and a face the pictures lack is 
 });
 
 test("the about blocks fit the words the pictures measure, and rows come up to 320 px under what is above, never down", () => {
-  const { fitAbouts } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "eachAbout", "placeAbout", "isFlow", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast", "FIT_Z", "fitAbouts"]);
+  const { fitAbouts } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "eachAbout", "placeAbout", "isFlow", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "route", "bends", "withLines", "afterLast", "FIT_Z", "fitAbouts", "roundKit"]);
   const sec = (slug, x, y, more = "", frame = "desktop") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="${frame}" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
   const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px">\n  <!-- part:${slug}-about --><p>About ${slug}</p><!-- /part:${slug}-about -->\n</aside>\n`;
   // Two rows 2,700 px apart as a design laid them, a phone view 96 px under the second, and a round under it.

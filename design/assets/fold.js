@@ -699,7 +699,7 @@ function fold() {
   });
   const dirs = [...frame.matchAll(/data-ss-id="direction-([a-z0-9-]+)"/g)].map((m) => m[1]);
   // The groups' boxes, as the frames stand in the frame: so a fold never takes them off the page.
-  return { html: grouped(html), status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
+  return { html: roundKit(grouped(html)), status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
 }
 // Agent cursors, sent to the space's agent door (POST /api/space/<id>/agents): one per helper drawing now, at the
 // top-left of the first block of the part it wrote last, saying that part's status line. A helper's parts are its
@@ -815,7 +815,7 @@ function nameParts() {
       .replace(`data-ss-id="${old}-about-drawing"`, `data-ss-id="${to.slug}-about-drawing"`).replace(/What .*? is for and how to try it/, () => `What ${to.label} is for and how to try it`);
   }));
   // Then the groups' boxes, round their frames as they now stand.
-  named = grouped(named);
+  named = roundKit(grouped(named));
   if (named !== page) rework(named);
 }
 // A new build drawn straight into work/index.html, not as parts: no part marker is left, so no part's status
@@ -1220,6 +1220,64 @@ function detour(boxes, ax, ay, bx, by, mid) {
   }
   return null;
 }
+// The way for a line that neither the plain route nor a detour gets clear, or whose version doesn't sit below its
+// parent (moved beside it, or above): the shortest run of straight lines, with the fewest turns, along lanes in the
+// gaps between the boxes, LINE_CLEAR off each, from the parent's bottom middle or the middle of one of its sides to the
+// version's top (its about block's, at vTop) or the middle of one of its sides. Its corners, from the version's end to
+// the parent's; null when no way is clear.
+function route(boxes, p, v, vTop, borders = []) {
+  const C = LINE_CLEAR, TURN = 4 * ROW_GAP, SNUG = 2;
+  // A frame's label row (its number, name and menu, 27 px on screen down to 10% zoom) is over it, and part of it here.
+  boxes = boxes.map((b) => (b.frame ? { ...b, y: b.y - LABEL_ROW, h: b.h + LABEL_ROW } : b));
+  const grown = boxes.map((b) => [b.x - C, b.y - C, b.x + b.w + C, b.y + b.h + C]);
+  const inside = (x, y) => grown.some(([l, t, r, b]) => x > l && x < r && y > t && y < b);
+  // Each end leaves its frame straight out, LINE_CLEAR long, before it may turn.
+  const ports = (d, top) => [[d.x + d.w / 2, top, 0, top === d.y + d.h ? 1 : -1], [d.x, d.y + d.h / 2, -1, 0], [d.x + d.w, d.y + d.h / 2, 1, 0]]
+    .map(([x, y, dx, dy]) => ({ at: [x, y], out: [x + dx * C, y + dy * C], dx, dy })).filter((q) => !inside(...q.out));
+  const from = ports(p, p.y + p.h), to = ports(v, vTop);
+  if (!from.length || !to.length) return null;
+  // The lanes: every grown box's edges, the middle of each gap between them, and the ends' own lines.
+  // A lane within LINE_CLEAR of a box's grown edge, or of the border of a group an end is in, runs snug against it.
+  const lanes = (edges, own, lines) => {
+    const e = [...new Set(edges)].sort((a, b) => a - b), mids = e.slice(1).map((q, i) => (e[i] + q) / 2);
+    const all = [...new Set([...e, ...mids, ...own, e[0] - ROW_GAP, e.at(-1) + ROW_GAP])].sort((a, b) => a - b);
+    return { all, snug: new Set(all.filter((q) => e.concat(lines).some((f) => Math.abs(q - f) <= C))) };
+  };
+  const ends = [...from, ...to];
+  const X = lanes(grown.flatMap((g) => [g[0], g[2]]), ends.map((q) => q.out[0]), borders.flatMap((b) => [b.x, b.x + b.w]));
+  const Y = lanes(grown.flatMap((g) => [g[1], g[3]]), ends.map((q) => q.out[1]), borders.flatMap((b) => [b.y, b.y + b.h]));
+  const W = X.all.length, key = (i, j, k) => (j * W + i) * 4 + k, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const dirOf = (dx, dy) => DIRS.findIndex(([a, b]) => a === dx && b === dy);
+  const cost = new Map(), back = new Map(), heap = [];
+  const push = (c, s) => { heap.push([c, s]); for (let i = heap.length - 1; i > 0; ) { const u = (i - 1) >> 1; if (heap[u][0] <= heap[i][0]) break; [heap[u], heap[i]] = [heap[i], heap[u]]; i = u; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ; ) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  for (const q of from) { const s = key(X.all.indexOf(q.out[0]), Y.all.indexOf(q.out[1]), dirOf(q.dx, q.dy)); cost.set(s, 0); push(0, s); }
+  const goal = new Map(to.map((q) => [`${q.out[0]} ${q.out[1]}`, q]));
+  let best = null, bestCost = Infinity;
+  while (heap.length) {
+    const [c, s] = pop();
+    if (c !== cost.get(s) || c >= bestCost) continue;
+    const k = s % 4, cell = (s - k) / 4, i = cell % W, j = (cell - i) / W, x = X.all[i], y = Y.all[j];
+    const end = goal.get(`${x} ${y}`);
+    // It comes into the version's end heading for it, or turns once more to.
+    if (end) { const total = c + (DIRS[k][0] === -end.dx && DIRS[k][1] === -end.dy ? 0 : TURN); if (total < bestCost) { bestCost = total; best = [s, end]; } }
+    DIRS.forEach(([dx, dy], k2) => {
+      if (dx === -DIRS[k][0] && dy === -DIRS[k][1]) return;
+      const i2 = i + dx, j2 = j + dy;
+      if (i2 < 0 || j2 < 0 || i2 >= W || j2 >= Y.all.length) return;
+      const x2 = X.all[i2], y2 = Y.all[j2];
+      if (inside(x2, y2) || crosses(boxes, x, y, x2, y2)) return;
+      // A snug lane costs twice one down the middle of a gap, so a line takes it only for a short way.
+      const hug = dx ? Y.snug.has(y) : X.snug.has(x), c2 = c + (Math.abs(x2 - x) + Math.abs(y2 - y)) * (hug ? SNUG : 1) + (k2 === k ? 0 : TURN), s2 = key(i2, j2, k2);
+      if (c2 < (cost.get(s2) ?? Infinity)) { cost.set(s2, c2); back.set(s2, s); push(c2, s2); }
+    });
+  }
+  if (!best) return null;
+  const pts = [];
+  for (let s = best[0]; s !== undefined; s = back.get(s)) { const cell = (s - (s % 4)) / 4, i = cell % W; pts.push([X.all[i], Y.all[(cell - i) / W]]); }
+  const start = from.find((q) => q.out[0] === pts.at(-1)[0] && q.out[1] === pts.at(-1)[1]);
+  return [best[1].at, ...pts, start.at];
+}
 // An SVG path along corners joined by straight runs, each turn rounded (16 px, less on a short run).
 function bends(points, n) {
   const p = points.filter((q, i) => !i || q[0] !== points[i - 1][0] || q[1] !== points[i - 1][1])
@@ -1247,7 +1305,7 @@ function withLines(page) {
   // A version with an about block above it is joined at the block's top, so the line never crosses its words.
   const blocks = aboutsOf(page), abouts = new Map(blocks.map((a) => [a.of, liftOf(a.block.match(/^<aside\b[^>]*>/)[0])]));
   // What a line must not cross: every frame on the canvas and every about block, but its own two ends'.
-  const boxes = all.filter((d) => [d.x, d.y, d.w, d.h].every((v) => v !== null)).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, of: d.slug }))
+  const boxes = all.filter((d) => [d.x, d.y, d.w, d.h].every((v) => v !== null)).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, of: d.slug, frame: true }))
     .concat(blocks.map((a) => {
       const tag = a.block.match(/^<aside\b[^>]*>/)[0], w = ((attrOf(tag, "style") || "").match(/width:\s*([\d.]+)px/) || [])[1];
       return { x: num(attrOf(tag, "data-ss-x")), y: num(attrOf(tag, "data-ss-y")), w: w ? +w : null, h: aboutH(tag), of: a.of };
@@ -1258,11 +1316,23 @@ function withLines(page) {
     const ax = p.x + p.w / 2, ay = p.y + p.h, bx = v.x + v.w / 2, by = v.y - (abouts.get(v.slug) || 0);
     const mid = by - ROW_GAP * 0.7 > ay + 24 ? by - ROW_GAP * 0.7 : (ay + by) / 2;
     const clear = (b) => (b.slugs ? !b.slugs.has(p.slug) && !b.slugs.has(v.slug) : b.of !== p.slug && b.of !== v.slug);
-    return { ax, ay, bx, by, mid, via: detour(boxes.filter(clear), ax, ay, bx, by, mid) };
-  });
+    // A version beside its parent (or above it) has no plain route: the line goes round by the lanes between the
+    // boxes, as one does whose plain route and detour both cross a frame, a group or an about block's words.
+    // A frame's label row is over it, as the lane router takes it, so no route here crosses one either.
+    const below = by - ay >= 2 * LINE_CLEAR, near = boxes.filter(clear).map((b) => (b.frame ? { ...b, y: b.y - LABEL_ROW, h: b.h + LABEL_ROW } : b));
+    let via = below ? detour(near, ax, ay, bx, by, mid) : null;
+    if (!via && (!below || crosses(near, ax, mid, bx, mid) || crosses(near, ax, ay, ax, mid) || crosses(near, bx, mid, bx, by))) {
+      // It may cross into the group either end is in, but not through that group's name, over its box.
+      const theirs = boxes.filter((b) => b.slugs && !clear(b)), names = theirs.map((g) => ({ x: g.x, y: g.y, w: g.w, h: GROUP_NAME }));
+      via = route(boxes.filter((b) => !theirs.includes(b)).concat(names), p, v, by, theirs) || "none";
+    }
+    return { ax, ay, bx, by, mid, via };
+  }).filter((l) => l.via !== "none");
+  if (!lines.length) return found ? put("") : page;
   const xs = lines.flatMap((l) => [l.ax, l.bx].concat(l.via ? l.via.map((q) => q[0]) : []));
   const x0 = Math.min(...xs) - 2, x1 = Math.max(...xs) + 2;
-  const y0 = Math.min(...lines.map((l) => l.ay)), y1 = Math.max(...lines.map((l) => l.by));
+  const ys = lines.flatMap((l) => [l.ay, l.by].concat(l.via ? l.via.map((q) => q[1]) : []));
+  const y0 = Math.min(...ys), y1 = Math.max(...ys);
   const n = (v) => +v.toFixed(1);
   const paths = lines.map(({ ax, ay, bx, by, mid, via }) => {
     if (via) return `<path d="${bends(via.map(([x, y]) => [n(x - x0), n(y - y0)]), n)}"/>`;
@@ -1476,6 +1546,14 @@ function groupKit(out) {
   }
   return out;
 }
+// A page whose rounds' lines carry the rules of an older starter (their round ends drew a dot where each line starts)
+// takes the starter's rules; a page without them is left as it is (round adds them with its first round).
+function roundKit(out) {
+  const had = /  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//.exec(out);
+  if (!had) return out;
+  const rules = baseHtml().match(/  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//)[0];
+  return had[0] === rules ? out : out.slice(0, had.index) + rules + out.slice(had.index + had[0].length);
+}
 // Each about block fitted to its words, from the save's pictures: words is a Map of slug to the height its words
 // take at the most type the canvas gives them (36 px, under 36% zoom). The block takes that height, plus the room
 // its words leave over the frame at FIT_Z (40 px on screen, so 40 / FIT_Z, less the 120 px under the block), within
@@ -1542,7 +1620,7 @@ function fitAbouts(page, words, tight) {
       : open.replace(/\sstyle="[^"]*"/, () => ` style="${/(?:^|;)\s*height:\s*[\d.]+px/.test(st) ? st.replace(/((?:^|;)\s*)height:\s*[\d.]+px/, `$1${h}`) : `${st.replace(/;?\s*$/, "")};${h}`}"`);
     return tag + block.slice(open.length);
   });
-  return grouped(withLines(placeAbout(out)));
+  return roundKit(grouped(withLines(placeAbout(out))));
 }
 // Where something goes after the last direction: the start of the next line when nothing else is on the rest of
 // its line, else right after its </section> on a line of its own (lead), so a page that closes the canvas area
@@ -1608,7 +1686,7 @@ function rounded(page, parent, names) {
     const head = out.search(/<\/head>/i), style = out.indexOf("</style>");
     if (style < 0 || (head >= 0 && style > head)) return { error: "round: the page has no <style> in its <head> for the lines' rules" };
     out = out.slice(0, style) + baseHtml().match(/  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//)[0] + "\n" + out.slice(style);
-  }
+  } else out = roundKit(out);
   const focused = withFocus(grouped(withLines(out)), "all");
   if (focused === null) return { error: "round: the page has no <head> to put the canvas's focus in" };
   return { page: focused, parent: p, versions, tokens: home !== null };
