@@ -2128,3 +2128,63 @@ test("a group's name is written once, escaped, in its box", () => {
   const page = fs.readFileSync(file, "utf8");
   assert.deepEqual(boxesOf(page.match(GROUPS_BLOCK)[6]).map((b) => [b[0], b[5]]), [["Icons &amp; &quot;marks&quot; &lt;v1&gt;", "Icons &amp; &quot;marks&quot; &lt;v1&gt;"]]);
 });
+
+// A fourth direction, Third's copy with no about block, after Third.
+const withFourth = (page) => page.replace(/(\n<section class="direction"[^>]*data-ss-id="direction-third"[\s\S]*?<\/section>\n)/, (m) => m + m.replace(/third/g, "fourth").replace(/Third/g, "Fourth"));
+
+test("two groups that cross with no frame under the other's box: the later one's frames move right, clear of the earlier box", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  // Row across the middle (First and Third), Col down the middle column (Second over it, Fourth under it).
+  fs.writeFileSync(file, grouping(withFourth(BASE), { first: "Row", third: "Row", second: "Col", fourth: "Col" }, { first: [0, 2000], third: [3200, 2000], second: [1600, 0], fourth: [1600, 4000] }));
+  assert.equal(fold(["push"]).status, 0);
+  const page = fs.readFileSync(file, "utf8"), block = page.match(GROUPS_BLOCK);
+  // Row's box ends at 3200 + 1280 + 32 = 4512; Col's starts 16 px after it, 32 px left of its frames: 4560.
+  assert.deepEqual(placesOf(page), { first: [0, 2000], second: [4560, 0], third: [3200, 2000], fourth: [4560, 4000] });
+  assert.deepEqual(aboutPlaces(page).second, [4560, -680], "Second's about block moves with it");
+  const boxes = boxesOf(block[6]).map(([name, x, y, w, h]) => ({ name, x: x + +block[2], y: y + +block[3] - 64, w, h: h + 64 }));
+  assert.deepEqual(boxes.map((b) => b.name), ["Row", "Col"]);
+  const [row, col] = boxes;
+  assert.ok(row.x + row.w + 16 <= col.x, "the boxes, names included, never meet");
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
+});
+
+test("a frame with no about block keeps room over it for its label row at 10% zoom (27 px on screen) inside its group's box", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  fs.writeFileSync(file, grouping(withFourth(BASE).replace(/\n<aside class="about[^>]*data-about-of="(?:first|second|third)"[\s\S]*?<\/aside>\n/g, "\n"), { first: "Bare", second: "Bare" }));
+  assert.equal(fold(["push"]).status, 0);
+  const page = fs.readFileSync(file, "utf8"), block = page.match(GROUPS_BLOCK), [[, , y]] = boxesOf(block[6]);
+  assert.equal(y + +block[3], -(270 + 32), "27 px / 10% over the frame, and the box's 32 px");
+});
+
+test("a page made before groups gains, with its first group, the boxes' rules, the number boxes' ground and the about script's box fit", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  const css = BASE.match(/  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\/\n/)[0], badge = BASE.match(/  \/\* the canvas's number box beside each frame[\s\S]*?\.ss-canvas-section \{[^}]*\}\n/)[0];
+  const fit = BASE.match(/\n    \/\* groups: fit \*\/[\s\S]*?\/\* groups: fit end \*\//)[0], aboutFit = BASE.match(/\n    \/\* about: fit \*\/[\s\S]*?\/\* about: fit end \*\//)[0];
+  const about = (p) => p.slice(p.indexOf("/* about: each"), p.indexOf("/* about: done */"));
+  const old = BASE.replace(css, "").replace(badge, "").replace(fit, "");
+  // Its about script has about: fit: the box fit goes in after it, and the script is the starter's.
+  fs.writeFileSync(file, grouping(old, { first: "Icons", second: "Icons" }));
+  assert.equal(fold(["push"]).status, 0);
+  let page = fs.readFileSync(file, "utf8");
+  assert.ok(page.includes(css) && page.includes(badge), "the boxes' rules and the number boxes' ground");
+  assert.equal(about(page), about(BASE), "the about script, box fit included, as the starter's");
+  assert.equal(page.split("/* groups: fit */").length, 2);
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
+  // An about script from before about: fit: the starter's whole about script follows, once.
+  fs.writeFileSync(file, grouping(old.replace(aboutFit, ""), { first: "Icons", second: "Icons" }));
+  assert.equal(fold(["push"]).status, 0);
+  page = fs.readFileSync(file, "utf8");
+  assert.ok(page.includes(`<script>\n${about(BASE)}/* about: done */\n</script>\n`), "the starter's about script, in a script of its own");
+  assert.ok(page.indexOf(`<script>\n${about(BASE)}`) < page.lastIndexOf("</body>"));
+  assert.equal(page.split("/* groups: fit */").length, 2);
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
+});

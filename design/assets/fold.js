@@ -1282,12 +1282,14 @@ function withLines(page) {
 // their about blocks, with its name over its top-left corner, in one block of its own, the <div> marked
 // data-ss-groups, behind the frames, as it draws the rounds' lines. Before it draws them, the frames move so no box
 // covers a frame outside it: a group's frames in a row come together, a frame under another group's box moves right
-// past it (the rest of its row with it), and a row too close under a box moves down with every row under it. A page
+// past it (the rest of its row with it), a row too close under a box moves down with every row under it, and a
+// group whose box crosses an earlier one's with no frame under it moves right past that box. A page
 // with no group is left as it is (and loses its boxes' block, if it had one).
 const GROUPS = /<div\b[^>]*\sdata-ss-groups(?=[\s=>])[^>]*>(?:(?!<\/?div\b)[\s\S])*<\/div>\n?/i;
 // The box's room round its frames, the room over it its name takes (13 px on screen, to about 20% zoom), the least
-// gap between a box and anything outside it, and the room a frame with no about block keeps over it for its label row.
-const GROUP_PAD = 32, GROUP_NAME = 64, GROUP_CLEAR = 16, LABEL_ROW = 120;
+// gap between a box and anything outside it, and the room a frame with no about block keeps over it for its label row
+// (27 px on screen, down to 10% zoom: the about script brings the box's top down to it at any nearer zoom).
+const GROUP_PAD = 32, GROUP_NAME = 64, GROUP_CLEAR = 16, LABEL_ROW = 270;
 const placed = (d) => [d.x, d.y, d.w, d.h].every((v) => v !== null);
 const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 // What each frame takes on the canvas: its frame, and over it its about block (where placeAbout stands it), else its
@@ -1356,7 +1358,16 @@ function arrange(page, dirs) {
       return { x: f.x - p - GROUP_CLEAR, y: f.y - p - n - GROUP_CLEAR, w: f.w + 2 * (p + GROUP_CLEAR), h: f.h + 2 * (p + GROUP_CLEAR) + n }; };
     let hit = null;
     for (const g of groups) { for (const d of now) if (!g.slugs.includes(d.slug) && meet(g.zone, keep(d))) { hit = { g, d }; break; } if (hit) break; }
-    if (!hit) break;
+    if (!hit) {
+      // Two boxes that meet with no frame of either under the other (one group's frames across the other's, as a
+      // cross): the later group's frames move right, GROUP_CLEAR past the earlier one's box.
+      const near = (z) => ({ x: z.x - GROUP_CLEAR, y: z.y - GROUP_CLEAR, w: z.w + 2 * GROUP_CLEAR, h: z.h + 2 * GROUP_CLEAR });
+      const a = groups.find((g, i) => groups.slice(i + 1).some((b) => meet(near(g.zone), b.zone)));
+      if (!a) break;
+      const b = groups.slice(groups.indexOf(a) + 1).find((q) => meet(near(a.zone), q.zone)), dx = a.zone.x + a.zone.w + GROUP_CLEAR - b.zone.x;
+      for (const s of b.slugs) at.get(s).x += dx;
+      continue;
+    }
     const { g, d } = hit, k = keep(d);
     if (d.y < g.bottom && d.y + d.h > g.top) {
       // Beside the group's frames: it and what is right of it in its row move right, past the box.
@@ -1411,10 +1422,24 @@ function grouped(page) {
     if (lines) out = out.slice(0, lines.index) + html + out.slice(lines.index);
     else { const { at: a, lead } = afterLast(out, directionsOf(out)); out = out.slice(0, a) + lead + html + out.slice(a); }
   }
-  // The boxes' rules, from the starter, in a page made before them.
-  if (!/\/\* groups: start \*\//.test(out)) {
-    const head = out.search(/<\/head>/i), style = out.indexOf("</style>");
-    if (style >= 0 && (head < 0 || style < head)) out = out.slice(0, style) + baseHtml().match(/  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\//)[0] + "\n" + out.slice(style);
+  return groupKit(out);
+}
+// A page made before groups, as the starter has them: the boxes' rules and the number boxes' opaque ground (over the
+// boxes) in its first <style>, and the about script's box-top fit (groups: fit), after its own about: fit when it has
+// that, else with the starter's whole about script after it (its window.ssAbout is the one that runs from then on).
+function groupKit(out) {
+  const base = baseHtml(), head = out.search(/<\/head>/i), style = out.indexOf("</style>");
+  const css = [!/\/\* groups: start \*\//.test(out) && base.match(/  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\//)[0] + "\n",
+    !/\.ss-canvas-section\s*\{[^}]*z-index/.test(out) && base.match(/  \/\* the canvas's number box beside each frame[\s\S]*?\.ss-canvas-section \{[^}]*\}\n/)[0]].filter(Boolean).join("");
+  if (css && style >= 0 && (head < 0 || style < head)) out = out.slice(0, style) + css + out.slice(style);
+  if (!/\/\* groups: fit \*\//.test(out)) {
+    const fit = base.match(/\n    \/\* groups: fit \*\/[\s\S]*?\/\* groups: fit end \*\//)[0], after = out.indexOf("/* about: fit end */");
+    if (after >= 0) out = out.slice(0, after + 20) + fit + out.slice(after + 20);
+    else {
+      const about = `<script>\n${base.slice(base.indexOf("/* about: each"), base.indexOf("/* about: done */") + 17)}\n</script>\n`;
+      const end = out.lastIndexOf("<!-- design: end -->"), body = end >= 0 ? end : out.lastIndexOf("</body>");
+      out = body >= 0 ? out.slice(0, body) + about + out.slice(body) : out + "\n" + about;
+    }
   }
   return out;
 }
