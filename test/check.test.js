@@ -1061,3 +1061,21 @@ test("an object is marked data-object: its frames skip the phone's width rules, 
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+// The layout check's cut fault: words past the box that clips them, unless that box shows the cut on purpose.
+test("words truncated on purpose (an ellipsis on their own lines, or a line clamp) are no cut fault; words clipped without a sign still are", () => {
+  const src = BASE.slice(BASE.indexOf("      const cuts = ("), BASE.indexOf("      for (const el of sec.querySelectorAll('*')) {", BASE.indexOf("      const cuts = (")));
+  const cuts = require("vm").runInNewContext(`const k = 1;\n${src}\ncuts`);
+  const box = { left: 0, right: 140, top: 0, bottom: 44 }, wide = [{ left: 0, right: 400, top: 0, bottom: 22 }], tall = [{ left: 0, right: 120, top: 0, bottom: 22 }, { left: 0, right: 120, top: 66, bottom: 88 }];
+  const style = (o) => ({ overflowX: "hidden", overflowY: "hidden", textOverflow: "clip", webkitLineClamp: "none", ...o });
+  assert.equal(cuts(style({}), box, wide, 5, true), true, "one line past the side, nothing to say so");
+  assert.equal(cuts(style({ textOverflow: "ellipsis" }), box, wide, 5, true), false, "an ellipsis ends it");
+  assert.equal(cuts(style({ textOverflow: "ellipsis" }), box, wide, 5, false), true, "the ellipsis is on the box's lines, not a block inside it");
+  assert.equal(cuts(style({}), box, tall, 5, true), true, "lines past the end, nothing to say so");
+  assert.equal(cuts(style({ webkitLineClamp: "2" }), box, tall, 5, true), false, "a line clamp ends them");
+  assert.equal(cuts(style({ webkitLineClamp: "none", lineClamp: "2" }), box, tall, 5, true), false, "unprefixed line-clamp too");
+  assert.equal(cuts(style({ webkitLineClamp: "2" }), box, wide, 5, true), true, "a clamp says nothing of a line cut at the side");
+  assert.equal(cuts(style({ overflowX: "visible", overflowY: "visible" }), box, wide.concat(tall), 5, true), false, "a box that clips nothing");
+  const STARTER = fs.readFileSync(path.join(__dirname, "..", "design", "assets", "starter.html"), "utf8");
+  for (const page of [BASE, STARTER]) assert.ok(page.includes("if (cuts(o, x.getBoundingClientRect(), spans, over, own)) fault('cut'"), "the check uses it, in base and starter");
+});

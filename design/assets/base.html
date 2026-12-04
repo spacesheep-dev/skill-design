@@ -1180,7 +1180,8 @@ document.addEventListener('click', (e) => {
      narrow  words in a column so thin they run under 4 characters a line
      wide    words or a control running past the direction's edge
      cut     words drawn outside a box that hides or scrolls its overflow, past its sides or its top or bottom
-             (up and down, a glyph may overhang its line by a third of the font size: tight display type)
+             (up and down, a glyph may overhang its line by a third of the font size: tight display type); not a
+             cut the box shows on purpose: an ellipsis (text-overflow) on the words' own lines, or a line clamp
      broken  a word split across two lines with no hyphen of its own (Cangg/u)
      overlap words with a picture or other words drawn over them (a photo run into the next section, its caption
              on a heading): found where boxes meet, then confirmed by what the browser draws on top there
@@ -1316,6 +1317,14 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
       scrollTo(0, 0);
       const past = (q) => (q.right - box.right) / k > 2 || (box.left - q.left) / k > 2;
       const inside = (q) => q.right > box.left + 1 && q.left < box.right - 1;
+      // Words past the box that clips them (style o, box c) are cut off, unless the box shows the cut on purpose: an
+      // ellipsis (text-overflow) on the lines the words are on (own: no block between them and the box), or a line clamp.
+      const cuts = (o, c, spans, over, own) => {
+        const dots = own && (o.textOverflow || 'clip') !== 'clip', clamp = [o.webkitLineClamp, o.lineClamp].some((v) => v && v !== 'none');
+        const side = !dots && o.overflowX !== 'visible' && spans.some((q) => (q.right - c.right) / k > 2 || (c.left - q.left) / k > 2);
+        const end = !clamp && o.overflowY !== 'visible' && spans.some((q) => (q.bottom - c.bottom) / k > Math.max(2, over) || (c.top - q.top) / k > Math.max(2, over));
+        return side || end;
+      };
       for (const el of sec.querySelectorAll('*')) {
         if (el.closest(skip) || !shown(el)) continue;
         const words = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()), control = el.matches('a, button, input, select, textarea, label');
@@ -1327,10 +1336,9 @@ if (/[?&]ss-check\b/.test(location.search)) addEventListener('load', () => (docu
         for (let x = el; x && x !== sec; x = x.parentElement) {
           const o = getComputedStyle(x);
           if (o.overflowX === 'visible' && o.overflowY === 'visible') continue;
-          const c = x.getBoundingClientRect();
-          const side = o.overflowX !== 'visible' && spans.some((q) => (q.right - c.right) / k > 2 || (c.left - q.left) / k > 2);
-          const end = o.overflowY !== 'visible' && spans.some((q) => (q.bottom - c.bottom) / k > Math.max(2, over) || (c.top - q.top) / k > Math.max(2, over));
-          if (side || end) fault('cut', el, el.textContent, when);
+          let own = true;
+          for (let y = el; y !== x; y = y.parentElement) if (!/^(inline|contents)$/.test(getComputedStyle(y).display)) own = false;
+          if (cuts(o, x.getBoundingClientRect(), spans, over, own)) fault('cut', el, el.textContent, when);
           break;
         }
         if (reach.some(inside) && reach.some(past)) fault('wide', el, el.textContent, when);
