@@ -103,12 +103,14 @@
      every group's box in one block, [data-ss-groups], behind the frames, 32 px round them and their about blocks. Its
      line is 1 px on screen at any zoom, and its name, over its top-left corner, 13 px on screen down to 10% zoom.
      A dotted line shows half its pixels, so its colour keeps a margin over 3:1: 4.6:1 light, 5.3:1 dark. Its top
-     comes down to 32 px over what its frames show now (groups: fit, in the about script).
-     Only the canvas shows it. */
+     comes down to 32 px over what its frames show now (groups: fit, in the about script). The name stands on the
+     canvas's own ground, opaque, over every box's line and the rounds' lines (fold.js puts the boxes after them), so a
+     line crossing it passes under the words, never through them. Only the canvas shows it. */
   [data-ss-groups] { z-index: -1; pointer-events: none; outline: none; }
   [data-ss-groups] > span { position: absolute; box-sizing: border-box; border: calc(1px / var(--ss-cz, 1)) dotted light-dark(#6b6b78, #8a8a96); border-radius: calc(8px / var(--ss-cz, 1)); }
-  [data-ss-groups] > span > span { position: absolute; left: 0; bottom: 100%; max-width: 100%; margin-bottom: calc(6px / var(--ss-cz, 1));
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: light-dark(#55555f, #a6a6b0);
+  [data-ss-groups] > span > span { position: absolute; z-index: 1; left: calc(-4px / var(--ss-cz, 1)); bottom: 100%; box-sizing: border-box;
+    max-width: calc(100% + 8px / var(--ss-cz, 1)); margin-bottom: calc(2px / var(--ss-cz, 1)); padding: calc(2px / var(--ss-cz, 1)) calc(4px / var(--ss-cz, 1));
+    border-radius: calc(4px / var(--ss-cz, 1)); background: light-dark(#f1f1f4, #151519); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: light-dark(#55555f, #a6a6b0);
     font: 600 min(calc(13px / var(--ss-cz, 1)), 130px)/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; }
   html:not(:has([data-ss-canvas-area])) [data-ss-groups] { display: none; }
   /* groups: end */

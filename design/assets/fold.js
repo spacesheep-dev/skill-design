@@ -1282,8 +1282,10 @@ function withLines(page) {
 // their about blocks, with its name over its top-left corner, in one block of its own, the <div> marked
 // data-ss-groups, behind the frames, as it draws the rounds' lines. Before it draws them, the frames move so no box
 // covers a frame outside it: a group's frames in a row come together, a frame under another group's box moves right
-// past it (the rest of its row with it), a row too close under a box moves down with every row under it, and a
-// group whose box crosses an earlier one's with no frame under it moves right past that box. A page
+// past it (the rest of its row with it), a row too close under a box moves down with every row under it, two groups
+// with frames among each other's part (the later one, in reading order, moves down as one, under the earlier box,
+// with room for its name to show at Fit),
+// and a group whose box crosses an earlier one's with no frame under it moves right past that box. A page
 // with no group is left as it is (and loses its boxes' block, if it had one).
 const GROUPS = /<div\b[^>]*\sdata-ss-groups(?=[\s=>])[^>]*>(?:(?!<\/?div\b)[\s\S])*<\/div>\n?/i;
 // The box's room round its frames, the room over it its name takes (13 px on screen, to about 20% zoom), the least
@@ -1363,25 +1365,53 @@ function arrange(page, dirs) {
       // cross): the later group's frames move right, 2 * GROUP_PAD past the earlier one's box, so they read as two.
       const near = (z) => ({ x: z.x - GROUP_CLEAR, y: z.y - GROUP_CLEAR, w: z.w + 2 * GROUP_CLEAR, h: z.h + 2 * GROUP_CLEAR });
       const a = groups.find((g, i) => groups.slice(i + 1).some((b) => meet(near(g.zone), b.zone)));
-      if (!a) break;
+      if (!a) return { at, others };
       const b = groups.slice(groups.indexOf(a) + 1).find((q) => meet(near(a.zone), q.zone)), dx = a.zone.x + a.zone.w + 2 * GROUP_PAD - b.zone.x;
       for (const s of b.slugs) at.get(s).x += dx;
       continue;
     }
-    const { g, d } = hit, k = keep(d);
-    if (d.y < g.bottom && d.y + d.h > g.top) {
-      // Beside the group's frames: it and what is right of it in its row move right, past the box.
-      const dx = g.zone.x + g.zone.w - k.x, row = rowsOf().find((r) => r.dirs.includes(d));
-      for (const e of row.dirs) if (e === d || (e.x > d.x && !g.slugs.includes(e.slug))) e.x += dx;
-    } else {
-      // Over or under it: the lower of the two, and every row under it, move down.
+    // How a frame under a box gets out of it. Beside the group's frames: it and what is right of it in its row move
+    // right, past the box. Over or under them: the lower of the two, and every row under it, move down.
+    const way = (g, d) => {
+      const k = keep(d);
+      if (d.y < g.bottom && d.y + d.h > g.top) {
+        const row = rowsOf().find((r) => r.dirs.includes(d));
+        return { dx: g.zone.x + g.zone.w - k.x, dy: 0, frames: row.dirs.filter((e) => e === d || (e.x > d.x && !g.slugs.includes(e.slug))) };
+      }
       const low = d.y > g.top ? d : at.get(g.slugs.reduce((a, s) => (at.get(s).y < at.get(a).y ? s : a))), rows = rowsOf();
-      const dy = low === d ? g.zone.y + g.zone.h - k.y : k.y + k.h - g.zone.y, cut = rows.find((r) => r.dirs.includes(low)).top;
-      for (const e of now) if (e.y >= cut) e.y += dy;
-      for (const o of others) if (o.y >= cut) o.y += dy;
+      const cut = rows.find((r) => r.dirs.includes(low)).top;
+      return { dx: 0, dy: low === d ? g.zone.y + g.zone.h - k.y : k.y + k.h - g.zone.y, cut, frames: now.filter((e) => e.y >= cut) };
+    };
+    // That way leaves part of the frame's own group behind (two groups' frames among each other): its box would only
+    // stretch over the other's, and so on with no end. Of the pairs that meet so, the one whose later group (by its
+    // first frame, in reading order) starts highest is parted: that group moves down as one, with everything at or
+    // under its top but the earlier group's frames, its name's room 2 * GROUP_PAD + LABEL_ROW under the earlier box:
+    // the name takes up to 283 px over its box at a 5% Fit (130 px type and 6 px on screen under it), and frames are
+    // drawn over boxes, so a name with less room hides behind the earlier group's frames when zoomed out.
+    const splits = (g, d) => { const h = d.group && groups.find((q) => q.name === d.group), f = way(g, d).frames; return h && h.slugs.some((s) => !f.includes(at.get(s))); };
+    const { g, d } = hit;
+    if (splits(g, d)) {
+      const first = (q) => q.slugs.map((s) => at.get(s)).reduce((a, b) => (b.y < a.y || (b.y === a.y && b.x < a.x) ? b : a));
+      const before = (a, b) => first(a).y < first(b).y || (first(a).y === first(b).y && first(a).x < first(b).x);
+      const pairs = [];
+      for (const a of groups) for (const e of now) if (e.group && e.group !== a.name && meet(a.zone, keep(e)) && splits(a, e)) {
+        const b = groups.find((q) => q.name === e.group);
+        pairs.push(before(a, b) ? [a, b] : [b, a]);
+      }
+      const [early, late] = pairs.reduce((p, q) => (before(q[1], p[1]) ? q : p));
+      const top = first(late).y, dy = early.zone.y + early.zone.h + 2 * GROUP_PAD + LABEL_ROW - late.zone.y;
+      for (const e of now) if (e.y >= top && !early.slugs.includes(e.slug)) e.y += dy;
+      for (const o of others) if (o.y >= top) o.y += dy;
+      continue;
     }
+    const { dx, dy, cut, frames } = way(g, d);
+    for (const e of frames) { e.x += dx; e.y += dy; }
+    if (dy) for (const o of others) if (o.y >= cut) o.y += dy;
   }
-  return { at, others };
+  // No layout found in 200 moves: the frames stay where the page has them (the boxes may meet) rather than where the
+  // last move left them.
+  for (const o of others) o.y = +attrOf(o.tag, "data-ss-y");
+  return { at: new Map(dirs.map((d) => [d.slug, { ...d }])), others };
 }
 // The page with its frames where arrange put them and its other placed blocks moved with their rows.
 function moved(page, dirs, at, others) {
@@ -1415,22 +1445,25 @@ function grouped(page) {
   let id = f ? attrOf(f[0].match(/^<div\b[^>]*>/)[0], "data-ss-id") : null;
   if (!id || ids.has(id)) { id = "groups"; for (let k = 2; ids.has(id); k++) id = `groups-${k}`; }
   const html = `<div class="no-print" data-ss-groups data-ss-id="${id}" data-ss-x="${n(x0)}" data-ss-y="${n(y0)}" style="width:${n(x1 - x0)}px!important;height:${n(y1 - y0)}px!important">${boxes}</div>\n`;
-  if (f) out = out.slice(0, f.index) + html + out.slice(f.index + f[0].length);
-  else {
-    // Before the lines, so they are drawn over the boxes; else after the last direction, inside the canvas area.
-    const lines = LINES.exec(blanked(out));
-    if (lines) out = out.slice(0, lines.index) + html + out.slice(lines.index);
-    else { const { at: a, lead } = afterLast(out, directionsOf(out)); out = out.slice(0, a) + lead + html + out.slice(a); }
-  }
+  // After the rounds' lines, so the names are drawn over them (a line crossing a box's edge passes under it too); else
+  // where the boxes were, else after the last direction, inside the canvas area.
+  const lines = LINES.exec(blanked(rest));
+  if (lines) out = rest.slice(0, lines.index + lines[0].length) + html + rest.slice(lines.index + lines[0].length);
+  else if (f) out = out.slice(0, f.index) + html + out.slice(f.index + f[0].length);
+  else { const { at: a, lead } = afterLast(out, directionsOf(out)); out = out.slice(0, a) + lead + html + out.slice(a); }
   return groupKit(out);
 }
 // A page made before groups, as the starter has them: the boxes' rules and the number boxes' opaque ground (over the
 // boxes) in its first <style>, and the about script's box-top fit (groups: fit), after its own about: fit when it has
 // that, else with the starter's whole about script after it (its window.ssAbout is the one that runs from then on).
 function groupKit(out) {
-  const base = baseHtml(), head = out.search(/<\/head>/i), style = out.indexOf("</style>");
-  const css = [!/\/\* groups: start \*\//.test(out) && base.match(/  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\//)[0] + "\n",
+  const base = baseHtml();
+  // A page with the boxes' rules from before their names stood on the canvas's ground takes the starter's rules.
+  const rules = base.match(/  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\//)[0], had = /  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\//.exec(out);
+  if (had && had[0] !== rules) out = out.slice(0, had.index) + rules + out.slice(had.index + had[0].length);
+  const css = [!had && rules + "\n",
     !/\.ss-canvas-section\s*\{[^}]*z-index/.test(out) && base.match(/  \/\* the canvas's number box beside each frame[\s\S]*?\.ss-canvas-section \{[^}]*\}\n/)[0]].filter(Boolean).join("");
+  const head = out.search(/<\/head>/i), style = out.indexOf("</style>");
   if (css && style >= 0 && (head < 0 || style < head)) out = out.slice(0, style) + css + out.slice(style);
   if (!/\/\* groups: fit \*\//.test(out)) {
     const fit = base.match(/\n    \/\* groups: fit \*\/[\s\S]*?\/\* groups: fit end \*\//)[0], after = out.indexOf("/* about: fit end */");

@@ -2115,7 +2115,16 @@ test("a round's versions take a group of their own, its box clear of the first r
   assert.deepEqual(boxes.map((b) => b[0]), ["Kanban views v1", "Kanban views v2"]);
   const [v1, v2] = boxes.map(([, x, y, w, h]) => ({ x: x + +block[2], y: y + +block[3], w, h }));
   assert.ok(v1.y + v1.h + 64 < v2.y, "v2's box and name start under v1's box");
-  assert.ok(page.indexOf(block[0]) < page.indexOf('<div class="no-print" data-round-lines'), "the boxes come before the lines, so the lines are drawn over them");
+  assert.ok(page.indexOf(block[0]) > page.indexOf('<div class="no-print" data-round-lines'), "the boxes come after the lines, so the names are drawn over them");
+  // A page whose boxes came before the lines, with the boxes' rules from then: a push puts the boxes after the lines,
+  // the names on the canvas's ground, and a second push changes nothing.
+  const lines = page.match(/<div class="no-print" data-round-lines[\s\S]*?<\/div>\n/)[0], rules = BASE.match(/  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\//)[0];
+  const before = page.replace(block[0], "").replace(lines, block[0] + lines).replace(rules, rules.replace(/ z-index: 1;[^]*?overflow: hidden;/, " left: 0; bottom: 100%; overflow: hidden;"));
+  assert.notEqual(before, page);
+  fs.writeFileSync(file, before);
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "boxes after the lines, the rules as the starter's");
+  assert.match(rules, /\[data-ss-groups\] > span > span \{[^}]*z-index: 1;[^}]*background: light-dark\(#f1f1f4, #151519\)/, "the name on the canvas's own ground, over every box's line");
   assert.equal(page.match(/<div class="no-print" data-round-lines[\s\S]*?<\/div>/)[0], rounded.match(/<div class="no-print" data-round-lines[\s\S]*?<\/div>/)[0], "the lines run as before");
 });
 
@@ -2147,6 +2156,29 @@ test("two groups that cross with no frame under the other's box: the later one's
   assert.deepEqual(boxes.map((b) => b.name), ["Row", "Col"]);
   const [row, col] = boxes;
   assert.equal(row.x + row.w + 64, col.x, "the boxes, names included, 64 px apart");
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
+});
+
+test("two groups whose frames sit among each other: the later one moves down as one, under the earlier box, in a few moves", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  // A on the diagonal, B on the other one: each group's box takes in a frame of the other's.
+  const was = { first: [0, 0], second: [1600, 0], third: [0, 2000], fourth: [1600, 2000] };
+  fs.writeFileSync(file, grouping(withFourth(BASE), { first: "A", fourth: "A", second: "B", third: "B" }, was));
+  const t = Date.now();
+  assert.equal(fold(["push"]).status, 0);
+  assert.ok(Date.now() - t < 20000);
+  const page = fs.readFileSync(file, "utf8"), at = placesOf(page), block = page.match(GROUPS_BLOCK);
+  assert.deepEqual([at.first, at.fourth], [was.first, was.fourth], "A, first in reading order, stays");
+  assert.deepEqual([at.second[0], at.third[0]], [1600, 0], "B keeps its columns: nothing goes right");
+  assert.equal(at.third[1] - at.second[1], 2000, "B moves as one");
+  const boxes = boxesOf(block[6]).map(([name, x, y, w, h]) => ({ name, x: x + +block[2], y: y + +block[3] - 64, w, h: h + 64 }));
+  assert.deepEqual(boxes.map((b) => b.name), ["A", "B"]);
+  const [a, b] = boxes;
+  // B's name keeps 64 + 270 px over it, clear of A's box: at a 5% Fit the name takes 283 px over its box line.
+  assert.equal(a.y + a.h + 64 + 270, b.y, "B's box, name included, starts 334 px under A's");
   assert.equal(fold(["push"]).status, 0);
   assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
 });
