@@ -1283,7 +1283,8 @@ function withLines(page) {
 // data-ss-groups, behind the frames, as it draws the rounds' lines. Before it draws them, the frames move so no box
 // covers a frame outside it: a group's frames in a row come together, a frame under another group's box moves right
 // past it (the rest of its row with it), a row too close under a box moves down with every row under it, two groups
-// with frames among each other's part (the later one, in reading order, moves down as one, under the earlier box),
+// with frames among each other's part (the later one, in reading order, moves down as one, under the earlier box,
+// with room for its name to show at Fit),
 // and a group whose box crosses an earlier one's with no frame under it moves right past that box. A page
 // with no group is left as it is (and loses its boxes' block, if it had one).
 const GROUPS = /<div\b[^>]*\sdata-ss-groups(?=[\s=>])[^>]*>(?:(?!<\/?div\b)[\s\S])*<\/div>\n?/i;
@@ -1383,8 +1384,10 @@ function arrange(page, dirs) {
     };
     // That way leaves part of the frame's own group behind (two groups' frames among each other): its box would only
     // stretch over the other's, and so on with no end. Of the pairs that meet so, the one whose later group (by its
-    // first frame, in reading order) starts highest is parted: that group moves down as one, 2 * GROUP_PAD under the
-    // earlier one's box, with everything at or under its top but the earlier group's frames.
+    // first frame, in reading order) starts highest is parted: that group moves down as one, with everything at or
+    // under its top but the earlier group's frames, its name's room 2 * GROUP_PAD + LABEL_ROW under the earlier box:
+    // the name takes up to 283 px over its box at a 5% Fit (130 px type and 6 px on screen under it), and frames are
+    // drawn over boxes, so a name with less room hides behind the earlier group's frames when zoomed out.
     const splits = (g, d) => { const h = d.group && groups.find((q) => q.name === d.group), f = way(g, d).frames; return h && h.slugs.some((s) => !f.includes(at.get(s))); };
     const { g, d } = hit;
     if (splits(g, d)) {
@@ -1396,7 +1399,7 @@ function arrange(page, dirs) {
         pairs.push(before(a, b) ? [a, b] : [b, a]);
       }
       const [early, late] = pairs.reduce((p, q) => (before(q[1], p[1]) ? q : p));
-      const top = first(late).y, dy = early.zone.y + early.zone.h + 2 * GROUP_PAD - late.zone.y;
+      const top = first(late).y, dy = early.zone.y + early.zone.h + 2 * GROUP_PAD + LABEL_ROW - late.zone.y;
       for (const e of now) if (e.y >= top && !early.slugs.includes(e.slug)) e.y += dy;
       for (const o of others) if (o.y >= top) o.y += dy;
       continue;

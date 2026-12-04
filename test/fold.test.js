@@ -2168,7 +2168,8 @@ test("two groups whose frames sit among each other: the later one moves down as 
   const boxes = boxesOf(block[6]).map(([name, x, y, w, h]) => ({ name, x: x + +block[2], y: y + +block[3] - 64, w, h: h + 64 }));
   assert.deepEqual(boxes.map((b) => b.name), ["A", "B"]);
   const [a, b] = boxes;
-  assert.equal(a.y + a.h + 64, b.y, "B's box, name included, starts 64 px under A's");
+  // B's name keeps 64 + 270 px over it, clear of A's box: at a 5% Fit the name takes 283 px over its box line.
+  assert.equal(a.y + a.h + 64 + 270, b.y, "B's box, name included, starts 334 px under A's");
   assert.equal(fold(["push"]).status, 0);
   assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
 });
