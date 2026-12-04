@@ -1225,8 +1225,10 @@ function detour(boxes, ax, ay, bx, by, mid) {
 // gaps between the boxes, LINE_CLEAR off each, from the parent's bottom middle or the middle of one of its sides to the
 // version's top (its about block's, at vTop) or the middle of one of its sides. Its corners, from the version's end to
 // the parent's; null when no way is clear.
-function route(boxes, p, v, vTop) {
-  const C = LINE_CLEAR, TURN = 4 * ROW_GAP;
+function route(boxes, p, v, vTop, borders = []) {
+  const C = LINE_CLEAR, TURN = 4 * ROW_GAP, SNUG = 2;
+  // A frame's label row (its number, name and menu, 27 px on screen down to 10% zoom) is over it, and part of it here.
+  boxes = boxes.map((b) => (b.frame ? { ...b, y: b.y - LABEL_ROW, h: b.h + LABEL_ROW } : b));
   const grown = boxes.map((b) => [b.x - C, b.y - C, b.x + b.w + C, b.y + b.h + C]);
   const inside = (x, y) => grown.some(([l, t, r, b]) => x > l && x < r && y > t && y < b);
   // Each end leaves its frame straight out, LINE_CLEAR long, before it may turn.
@@ -1235,14 +1237,15 @@ function route(boxes, p, v, vTop) {
   const from = ports(p, p.y + p.h), to = ports(v, vTop);
   if (!from.length || !to.length) return null;
   // The lanes: every grown box's edges, the middle of each gap between them, and the ends' own lines.
-  const lanes = (edges, own) => {
+  // A lane within LINE_CLEAR of a box's grown edge, or of the border of a group an end is in, runs snug against it.
+  const lanes = (edges, own, lines) => {
     const e = [...new Set(edges)].sort((a, b) => a - b), mids = e.slice(1).map((q, i) => (e[i] + q) / 2);
     const all = [...new Set([...e, ...mids, ...own, e[0] - ROW_GAP, e.at(-1) + ROW_GAP])].sort((a, b) => a - b);
-    return { all, edge: new Set(e.filter((q) => !own.includes(q))) };
+    return { all, snug: new Set(all.filter((q) => e.concat(lines).some((f) => Math.abs(q - f) <= C))) };
   };
   const ends = [...from, ...to];
-  const X = lanes(grown.flatMap((g) => [g[0], g[2]]), ends.map((q) => q.out[0]));
-  const Y = lanes(grown.flatMap((g) => [g[1], g[3]]), ends.map((q) => q.out[1]));
+  const X = lanes(grown.flatMap((g) => [g[0], g[2]]), ends.map((q) => q.out[0]), borders.flatMap((b) => [b.x, b.x + b.w]));
+  const Y = lanes(grown.flatMap((g) => [g[1], g[3]]), ends.map((q) => q.out[1]), borders.flatMap((b) => [b.y, b.y + b.h]));
   const W = X.all.length, key = (i, j, k) => (j * W + i) * 4 + k, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const dirOf = (dx, dy) => DIRS.findIndex(([a, b]) => a === dx && b === dy);
   const cost = new Map(), back = new Map(), heap = [];
@@ -1264,8 +1267,8 @@ function route(boxes, p, v, vTop) {
       if (i2 < 0 || j2 < 0 || i2 >= W || j2 >= Y.all.length) return;
       const x2 = X.all[i2], y2 = Y.all[j2];
       if (inside(x2, y2) || crosses(boxes, x, y, x2, y2)) return;
-      // A lane on a box's edge, LINE_CLEAR off it, costs a little more than one down the middle of a gap.
-      const hug = dx ? Y.edge.has(y) : X.edge.has(x), c2 = c + (Math.abs(x2 - x) + Math.abs(y2 - y)) * (hug ? 1.25 : 1) + (k2 === k ? 0 : TURN), s2 = key(i2, j2, k2);
+      // A snug lane costs twice one down the middle of a gap, so a line takes it only for a short way.
+      const hug = dx ? Y.snug.has(y) : X.snug.has(x), c2 = c + (Math.abs(x2 - x) + Math.abs(y2 - y)) * (hug ? SNUG : 1) + (k2 === k ? 0 : TURN), s2 = key(i2, j2, k2);
       if (c2 < (cost.get(s2) ?? Infinity)) { cost.set(s2, c2); back.set(s2, s); push(c2, s2); }
     });
   }
@@ -1302,7 +1305,7 @@ function withLines(page) {
   // A version with an about block above it is joined at the block's top, so the line never crosses its words.
   const blocks = aboutsOf(page), abouts = new Map(blocks.map((a) => [a.of, liftOf(a.block.match(/^<aside\b[^>]*>/)[0])]));
   // What a line must not cross: every frame on the canvas and every about block, but its own two ends'.
-  const boxes = all.filter((d) => [d.x, d.y, d.w, d.h].every((v) => v !== null)).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, of: d.slug }))
+  const boxes = all.filter((d) => [d.x, d.y, d.w, d.h].every((v) => v !== null)).map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, of: d.slug, frame: true }))
     .concat(blocks.map((a) => {
       const tag = a.block.match(/^<aside\b[^>]*>/)[0], w = ((attrOf(tag, "style") || "").match(/width:\s*([\d.]+)px/) || [])[1];
       return { x: num(attrOf(tag, "data-ss-x")), y: num(attrOf(tag, "data-ss-y")), w: w ? +w : null, h: aboutH(tag), of: a.of };
@@ -1317,8 +1320,11 @@ function withLines(page) {
     // boxes, as one does whose plain route and detour both cross a frame, a group or an about block's words.
     const below = by - ay >= 2 * LINE_CLEAR, near = boxes.filter(clear);
     let via = below ? detour(near, ax, ay, bx, by, mid) : null;
-    if (!via && (!below || crosses(near, ax, mid, bx, mid) || crosses(near, ax, ay, ax, mid) || crosses(near, bx, mid, bx, by)))
-      via = route(boxes.filter((b) => !b.slugs || !(b.slugs.has(p.slug) || b.slugs.has(v.slug))), p, v, by) || "none";
+    if (!via && (!below || crosses(near, ax, mid, bx, mid) || crosses(near, ax, ay, ax, mid) || crosses(near, bx, mid, bx, by))) {
+      // It may cross into the group either end is in, but not through that group's name, over its box.
+      const theirs = boxes.filter((b) => b.slugs && !clear(b)), names = theirs.map((g) => ({ x: g.x, y: g.y, w: g.w, h: GROUP_NAME }));
+      via = route(boxes.filter((b) => !theirs.includes(b)).concat(names), p, v, by, theirs) || "none";
+    }
     return { ax, ay, bx, by, mid, via };
   }).filter((l) => l.via !== "none");
   if (!lines.length) return found ? put("") : page;
