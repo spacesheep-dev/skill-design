@@ -311,7 +311,7 @@
     .switcher.switcher .tweaks.tweaks:not([open]) > summary::after { margin-left: 0; transform: rotate(45deg); }
     .tweaks:not([open]) .tweaks-sum { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--bar-muted); font-size: 13px; font-weight: 500;
       letter-spacing: 0; text-transform: none; white-space: nowrap; text-overflow: ellipsis; }
-    .switcher.switcher .tweaks :is(.seg > button, [data-tweaks-keep]) { min-height: 44px; }
+    .switcher.switcher .tweaks :is(.seg > button, [data-tweaks-keep]) { min-height: 44px;  .tweaks input:is([type="range"], [type="color"]) { height: 44px; }
     .switcher.switcher .tweaks .tw-toggle::before { content: ""; position: absolute; inset: -12px -4px; } }
 
   /* shared: what every direction uses */
@@ -845,7 +845,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     addEventListener('keydown', (e) => {
       const t = e.target, c = window.ss && window.ss.canvas, b = document.querySelector('.frame-back');
       if (e.key !== 'Escape' || !canvas() || !c || !c.open || !b || !t.closest || !t.closest('button,a,summary,[role=button]')
-        || t.closest('[data-ss-canvas-area] :is([role=tab],[data-ss-canvas-chip])') || document.querySelector('.export .menu:not([hidden]), .pager-menu:not([hidden])')) return;
+        || t.closest('[data-ss-canvas-area] :is([role=tab],[data-ss-canvas-chip])') || t.closest('.tweaks-body') || document.querySelector('.export .menu:not([hidden]), .pager-menu:not([hidden])')) return;
       e.preventDefault();
       b.click();
     }, true);

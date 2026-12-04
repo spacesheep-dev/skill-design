@@ -461,6 +461,16 @@ test("Esc in the pager's menu closes it, not the frame, even with an Esc listene
   }
 });
 
+test("Esc on a control in the Prototype panel stays in the panel, with a frame open; on the panel's head it goes Back", () => {
+  const page = pagerPage(PAGER_FRAMES), body = page.doc.createElement("div"), seg = page.doc.createElement("button"), head = page.doc.createElement("summary");
+  body.className = "tweaks-body"; body.append(seg); page.bar.append(head, body);
+  page.location.hash = "#direction-ledger"; page.canvas("direction-ledger");
+  page.fire("keydown", seg, "Escape");
+  assert.equal(page.backs(), 0, "a segment's Esc is the panel's");
+  page.fire("keydown", head, "Escape");
+  assert.equal(page.backs(), 1, "the head's Esc goes Back");
+});
+
 test("a frame moved to another group redraws the pager's menu under it", () => {
   const page = pagerPage(PAGER_FRAMES);
   page.canvas(null);

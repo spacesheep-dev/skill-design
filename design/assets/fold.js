@@ -1006,7 +1006,7 @@ function areaed(page) {
 // styles' in a <style>, the script's in a <script>), the script's in a <script> of its own when the page has
 // none (one design, whose script was dropped), the device buttons' row (before the switcher's line, else at
 // the end of the switcher, else in a nav of its own, shown only when it has buttons), and container queries
-// for the kit's phone rules in the starter's own <style> (and its stat row's rule without :has), and the starter's layout check (/* check: start */ …
+// for the kit's phone rules in the starter's own <style> (and its stat row's rule without :has), the Prototype panel's styles and script, and the starter's layout check (/* check: start */ …
 // /* check: end */) for the page's marked one, or in a <script> of its own on a page with none, and Export last in the
 // bar's row (a bar with no row gets none) with the page's end mark. It changes work/index.html and the writer's frame,
 // if there is one, and pushes nothing: the view's own Edits come next.
@@ -1053,6 +1053,10 @@ function kitted(page) {
   const check = /\/\* check: start \*\/[\s\S]*?\/\* check: end \*\//, nowCheck = base.match(check)[0];
   if (check.test(out)) out = out.replace(check, () => nowCheck);
   else if (!out.includes("ss-fault/")) atEnd(`<script>\n${nowCheck}\n</script>\n`);
+  // The Prototype panel's styles and script (each from its /* controls: comment to the next block's) are the
+  // starter's too, so a page made with the black strip draws the panel.
+  for (const re of [/  \/\* controls: the Prototype [\s\S]*?(?=  \/\* shared:)/, /\/\* controls: the inputs in \.tweaks[\s\S]*?(?=\/\* kit: the filters)/])
+    if (re.test(out)) out = out.replace(re, () => base.match(re)[0]);
   // Each direction's ⋯ menu gains Design review, last in its list, as the starter's has it; whatever else it holds
   // stays as it is.
   out = out.replace(/(<section\b[^>]*data-ss-label="([^"]*)"[^>]*>)([\s\S]*?)(?=<\/section>)/g, (m, open, label, body) => open + withReview(body, label));
