@@ -1328,7 +1328,7 @@ const keepsOff = (runs, boxes) => {
         `the run ${[x1, y1, x2, y2]} keeps off the box at ${[x, y]}`);
 };
 test("a round's line goes round the frames and about blocks between a parent and its version, through the gap between columns", () => {
-  const { withLines } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast"]);
+  const { withLines } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast"]);
   const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
   const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px"><p>About</p></aside>\n`;
   // Task's version sits two rows below it, and Public stands between them in Task's column, as on a real page.
@@ -1864,7 +1864,7 @@ test("a word broken mid-word is a layout fault, and a face the pictures lack is 
 });
 
 test("the about blocks fit the words the pictures measure, and rows come up to 320 px under what is above, never down", () => {
-  const { fitAbouts } = foldFns(["FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "eachAbout", "placeAbout", "isFlow", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast", "FIT_Z", "fitAbouts"]);
+  const { fitAbouts } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "eachAbout", "placeAbout", "isFlow", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "bends", "withLines", "afterLast", "FIT_Z", "fitAbouts"]);
   const sec = (slug, x, y, more = "", frame = "desktop") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="${frame}" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
   const about = (slug, x, y) => `<aside class="about no-print" data-about-of="${slug}" data-ss-id="${slug}-about" data-ss-x="${x}" data-ss-y="${y}" style="width:1280px">\n  <!-- part:${slug}-about --><p>About ${slug}</p><!-- /part:${slug}-about -->\n</aside>\n`;
   // Two rows 2,700 px apart as a design laid them, a phone view 96 px under the second, and a round under it.
@@ -2025,4 +2025,106 @@ test("start --new makes its folder when it isn't there yet; another step in a mi
   assert.equal(missing.status, 2);
   assert.match(missing.stderr, /fold\.js: no folder/);
   assert.ok(!fs.existsSync(path.join(root, "nowhere")));
+});
+
+// Groups: a named dotted box behind a set of frames, from data-ss-group on their sections.
+const grouping = (page, groups, places = {}) => page.replace(/<section class="direction"[^>]*data-ss-id="direction-([a-z0-9-]+)"[^>]*>/g, (tag, slug) => {
+  let t = groups[slug] ? tag.replace(/>$/, ` data-ss-group="${groups[slug]}">`) : tag;
+  if (places[slug]) t = t.replace(/data-ss-x="[^"]*" data-ss-y="[^"]*"/, `data-ss-x="${places[slug][0]}" data-ss-y="${places[slug][1]}"`);
+  return t;
+});
+const GROUPS_BLOCK = /<div class="no-print" data-ss-groups data-ss-id="([^"]*)" data-ss-x="([-\d.]+)" data-ss-y="([-\d.]+)" style="width:([\d.]+)px!important;height:([\d.]+)px!important">((?:<span data-group="[^"]*" style="[^"]*"><span>[^<]*<\/span><\/span>)*)<\/div>\n/;
+const boxesOf = (block) => [...block.matchAll(/<span data-group="([^"]*)" style="left:([-\d.]+)px;top:([-\d.]+)px;width:([\d.]+)px;height:([\d.]+)px"><span>([^<]*)<\/span><\/span>/g)].map((m) => [m[1], ...m.slice(2, 6).map(Number), m[6]]);
+const placesOf = (page) => Object.fromEntries(sectionsOf(page).map((s) => [attr(s, "data-ss-id").replace("direction-", ""), [+attr(s, "data-ss-x"), +attr(s, "data-ss-y")]]));
+const aboutPlaces = (page) => Object.fromEntries([...page.matchAll(/<aside class="about[^>]*>/g)].map((m) => [attr(m[0], "data-about-of"), [+attr(m[0], "data-ss-x"), +attr(m[0], "data-ss-y")]]));
+
+test("push draws a group's dotted box 32 px round its frames and about blocks, behind them, named, and moves nothing that is clear of it", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  fs.writeFileSync(file, grouping(BASE, { first: "Icon design", second: "Icon design" }));
+  assert.equal(fold(["push"]).status, 0);
+  const page = fs.readFileSync(file, "utf8"), block = page.match(GROUPS_BLOCK);
+  assert.ok(block, "one boxes block");
+  assert.deepEqual(placesOf(page), { first: [0, 0], second: [1600, 0], third: [3200, 0] }, "no frame moves");
+  // First and Second with their about blocks (680 px over them): x 0 to 2880, y -680 to 800, and 32 px round that;
+  // the block starts 64 px higher, for the name.
+  assert.deepEqual(block.slice(1, 6), ["groups", "-32", "-776", "2944", "1608"]);
+  assert.deepEqual(boxesOf(block[6]), [["Icon design", 0, 64, 2944, 1544, "Icon design"]]);
+  assert.equal(page.indexOf(block[0]), page.indexOf("\n", page.indexOf("</section>", page.search(/<section[^>]*data-ss-id="direction-third"/))) + 1, "on the line after the last direction, inside the canvas area");
+  assert.match(page, /\/\* groups: start \*\/[\s\S]*\[data-ss-groups\] \{ z-index: -1;[\s\S]*\/\* groups: end \*\//, "its rules, behind the frames");
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
+  // Without a group the block goes, and nothing else changes.
+  fs.writeFileSync(file, page.replace(/ data-ss-group="Icon design"/g, ""));
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page.replace(/ data-ss-group="Icon design"/g, "").replace(block[0], ""));
+});
+
+test("a page with no group is pushed exactly as it was laid", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html"), page = fs.readFileSync(file, "utf8");
+  assert.equal(fold(["round", "second", "Bolder", "Quieter"]).status, 0);
+  const rounded = fs.readFileSync(file, "utf8");
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), rounded);
+  assert.doesNotMatch(rounded, /<div[^>]*data-ss-groups/);
+  assert.notEqual(page, rounded);
+});
+
+test("a group's frames in a row come together, and a frame under another group's box moves out of it, its about block with it", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  // First and Third are one group, Second between them: Third takes Second's place, Second goes after it.
+  fs.writeFileSync(file, grouping(BASE, { first: "Kanban views v1", third: "Kanban views v1" }));
+  assert.equal(fold(["push"]).status, 0);
+  let page = fs.readFileSync(file, "utf8");
+  assert.deepEqual(placesOf(page), { first: [0, 0], second: [3200, 0], third: [1600, 0] });
+  assert.deepEqual(aboutPlaces(page), { first: [0, -680], second: [3200, -680], third: [1600, -680] });
+  assert.deepEqual(boxesOf(page.match(GROUPS_BLOCK)[6]).map((b) => b.slice(0, 5)), [["Kanban views v1", 0, 64, 2944, 1544]]);
+  // A frame 600 px under a group's frame, its about block inside the box: it moves down, clear of the box.
+  fs.writeFileSync(file, grouping(BASE, { first: "Icons" }, { third: [0, 1400] }));
+  assert.equal(fold(["push"]).status, 0);
+  page = fs.readFileSync(file, "utf8");
+  // The box ends 32 px under First (832); Third's about block starts 16 px under that: 848 + 680.
+  assert.deepEqual(placesOf(page), { first: [0, 0], second: [1600, 0], third: [0, 1528] });
+  assert.deepEqual(aboutPlaces(page).third, [0, 848]);
+  // Two groups side by side whose boxes would meet: the right one moves right, clear of the left one's box.
+  fs.writeFileSync(file, grouping(BASE, { first: "A", second: "B" }, { second: [1320, 0], third: [2920, 0] }));
+  assert.equal(fold(["push"]).status, 0);
+  page = fs.readFileSync(file, "utf8");
+  // A's box ends at 1312; B's starts 16 px after that, 32 px left of Second: 1360. Third keeps its gap after Second.
+  assert.deepEqual(placesOf(page), { first: [0, 0], second: [1360, 0], third: [2960, 0] });
+  const boxes = boxesOf(page.match(GROUPS_BLOCK)[6]);
+  assert.deepEqual(boxes.map((b) => [b[0], b[1], b[3]]), [["A", 0, 1344], ["B", 1360, 1344]]);
+});
+
+test("a round's versions take a group of their own, its box clear of the first round's, the lines drawn again past it", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  assert.equal(fold(["round", "second", "Bolder", "Quieter"]).status, 0);
+  const rounded = fs.readFileSync(file, "utf8");
+  fs.writeFileSync(file, grouping(rounded, { first: "Kanban views v1", second: "Kanban views v1", third: "Kanban views v1", bolder: "Kanban views v2", quieter: "Kanban views v2" }));
+  assert.equal(fold(["push"]).status, 0);
+  const page = fs.readFileSync(file, "utf8");
+  assert.deepEqual(placesOf(page), placesOf(rounded), "rows 320 px apart leave room for both boxes: nothing moves");
+  const block = page.match(GROUPS_BLOCK), boxes = boxesOf(block[6]);
+  assert.deepEqual(boxes.map((b) => b[0]), ["Kanban views v1", "Kanban views v2"]);
+  const [v1, v2] = boxes.map(([, x, y, w, h]) => ({ x: x + +block[2], y: y + +block[3], w, h }));
+  assert.ok(v1.y + v1.h + 64 < v2.y, "v2's box and name start under v1's box");
+  assert.ok(page.indexOf(block[0]) < page.indexOf('<div class="no-print" data-round-lines'), "the boxes come before the lines, so the lines are drawn over them");
+  assert.equal(page.match(/<div class="no-print" data-round-lines[\s\S]*?<\/div>/)[0], rounded.match(/<div class="no-print" data-round-lines[\s\S]*?<\/div>/)[0], "the lines run as before");
+});
+
+test("a group's name is written once, escaped, in its box", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  fs.writeFileSync(file, grouping(BASE, { first: "Icons &amp; &quot;marks&quot; &lt;v1&gt;", second: "Icons &amp; &quot;marks&quot; &lt;v1&gt;" }));
+  assert.equal(fold(["push"]).status, 0);
+  const page = fs.readFileSync(file, "utf8");
+  assert.deepEqual(boxesOf(page.match(GROUPS_BLOCK)[6]).map((b) => [b[0], b[5]]), [["Icons &amp; &quot;marks&quot; &lt;v1&gt;", "Icons &amp; &quot;marks&quot; &lt;v1&gt;"]]);
 });

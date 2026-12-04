@@ -698,7 +698,8 @@ function fold() {
     return `<!-- part:${slug} -->${g === undefined ? inner : shownChars(g) >= 40 ? g : g + inner}<!-- /part:${slug} -->`;
   });
   const dirs = [...frame.matchAll(/data-ss-id="direction-([a-z0-9-]+)"/g)].map((m) => m[1]);
-  return { html, status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
+  // The groups' boxes, as the frames stand in the frame: so a fold never takes them off the page.
+  return { html: grouped(html), status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
 }
 // Agent cursors, sent to the space's agent door (POST /api/space/<id>/agents): one per helper drawing now, at the
 // top-left of the first block of the part it wrote last, saying that part's status line. A helper's parts are its
@@ -813,6 +814,8 @@ function nameParts() {
       .replace(new RegExp(`<!-- (/?)part:${old}-about -->`, "g"), `<!-- $1part:${to.slug}-about -->`)
       .replace(`data-ss-id="${old}-about-drawing"`, `data-ss-id="${to.slug}-about-drawing"`).replace(/What .*? is for and how to try it/, () => `What ${to.label} is for and how to try it`);
   }));
+  // Then the groups' boxes, round their frames as they now stand.
+  named = grouped(named);
   if (named !== page) rework(named);
 }
 // A new build drawn straight into work/index.html, not as parts: no part marker is left, so no part's status
@@ -1171,7 +1174,7 @@ function directionsOf(html) {
     const frame = attrOf(m[0], "data-ss-frame"), raw = /^(\d{1,5})x(\d{1,5})$/i.exec(frame || "");
     const size = FRAME_SIZES[frame] || (raw ? [+raw[1], +raw[2]] : [null, null]);
     out.push({ slug: (m[0].match(/data-ss-id="direction-([a-z0-9-]+)"/) || [])[1], start: m.index, end, frame,
-      view: attrOf(m[0], "data-view-of"), of: attrOf(m[0], "data-version-of"), object: /\sdata-object(?=[\s=>])/i.test(m[0]), round: num(attrOf(m[0], "data-round")), label: attrOf(m[0], "data-ss-label"),
+      view: attrOf(m[0], "data-view-of"), of: attrOf(m[0], "data-version-of"), object: /\sdata-object(?=[\s=>])/i.test(m[0]), round: num(attrOf(m[0], "data-round")), label: attrOf(m[0], "data-ss-label"), group: attrOf(m[0], "data-ss-group"),
       x: num(attrOf(m[0], "data-ss-x")), y: num(attrOf(m[0], "data-ss-y")), w: size[0], h: size[1] });
     open.lastIndex = end;
   }
@@ -1248,11 +1251,14 @@ function withLines(page) {
     .concat(blocks.map((a) => {
       const tag = a.block.match(/^<aside\b[^>]*>/)[0], w = ((attrOf(tag, "style") || "").match(/width:\s*([\d.]+)px/) || [])[1];
       return { x: num(attrOf(tag, "data-ss-x")), y: num(attrOf(tag, "data-ss-y")), w: w ? +w : null, h: aboutH(tag), of: a.of };
-    }).filter((b) => [b.x, b.y, b.w].every((v) => v !== null)));
+    }).filter((b) => [b.x, b.y, b.w].every((v) => v !== null)))
+    // and every group's box, with its name, but those its two ends are in.
+    .concat(groupsOf(page, all.filter(placed)).map((g) => ({ ...g.zone, slugs: g.slugs })));
   const lines = pairs.map(([p, v]) => {
     const ax = p.x + p.w / 2, ay = p.y + p.h, bx = v.x + v.w / 2, by = v.y - (abouts.get(v.slug) || 0);
     const mid = by - ROW_GAP * 0.7 > ay + 24 ? by - ROW_GAP * 0.7 : (ay + by) / 2;
-    return { ax, ay, bx, by, mid, via: detour(boxes.filter((b) => b.of !== p.slug && b.of !== v.slug), ax, ay, bx, by, mid) };
+    const clear = (b) => (b.slugs ? !b.slugs.has(p.slug) && !b.slugs.has(v.slug) : b.of !== p.slug && b.of !== v.slug);
+    return { ax, ay, bx, by, mid, via: detour(boxes.filter(clear), ax, ay, bx, by, mid) };
   });
   const xs = lines.flatMap((l) => [l.ax, l.bx].concat(l.via ? l.via.map((q) => q[0]) : []));
   const x0 = Math.min(...xs) - 2, x1 = Math.max(...xs) + 2;
@@ -1270,6 +1276,147 @@ function withLines(page) {
   if (found) return put(html);
   const { at, lead } = afterLast(page, all);
   return page.slice(0, at) + lead + html + page.slice(at);
+}
+// Groups: a named dotted box behind a set of frames ("Icon design", "Kanban views v1"). Each frame in one carries
+// data-ss-group="<name>" on its section's opening tag; fold.js draws every group's box, 32 px round its frames and
+// their about blocks, with its name over its top-left corner, in one block of its own, the <div> marked
+// data-ss-groups, behind the frames, as it draws the rounds' lines. Before it draws them, the frames move so no box
+// covers a frame outside it: a group's frames in a row come together, a frame under another group's box moves right
+// past it (the rest of its row with it), and a row too close under a box moves down with every row under it. A page
+// with no group is left as it is (and loses its boxes' block, if it had one).
+const GROUPS = /<div\b[^>]*\sdata-ss-groups(?=[\s=>])[^>]*>(?:(?!<\/?div\b)[\s\S])*<\/div>\n?/i;
+// The box's room round its frames, the room over it its name takes (13 px on screen, to about 20% zoom), the least
+// gap between a box and anything outside it, and the room a frame with no about block keeps over it for its label row.
+const GROUP_PAD = 32, GROUP_NAME = 64, GROUP_CLEAR = 16, LABEL_ROW = 120;
+const placed = (d) => [d.x, d.y, d.w, d.h].every((v) => v !== null);
+const unesc = (s) => s.replace(/&quot;/g, '"').replace(/&#0*39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+// What each frame takes on the canvas: its frame, and over it its about block (where placeAbout stands it), else its
+// label row.
+function footprints(page, dirs) {
+  const lifts = new Map(aboutsOf(page).map((a) => [a.of, liftOf(a.block.match(/^<aside\b[^>]*>/)[0])]));
+  return new Map(dirs.map((d) => {
+    const top = d.y - Math.max(LABEL_ROW, (!d.view && lifts.get(d.slug)) || 0);
+    return [d.slug, { x: d.x, y: top, w: d.w, h: d.y + d.h - top }];
+  }));
+}
+// Each group, in the page's order: its name, its frames' slugs and its box (with the room for its name over it, zone).
+function groupsOf(page, dirs) {
+  const feet = footprints(page, dirs), out = new Map();
+  for (const d of dirs) if (d.group !== null && d.group.trim()) {
+    if (!out.has(d.group)) out.set(d.group, { name: d.group, slugs: new Set() });
+    out.get(d.group).slugs.add(d.slug);
+  }
+  for (const g of out.values()) {
+    const f = [...g.slugs].map((s) => feet.get(s));
+    const x0 = Math.min(...f.map((b) => b.x)) - GROUP_PAD, y0 = Math.min(...f.map((b) => b.y)) - GROUP_PAD;
+    g.box = { x: x0, y: y0, w: Math.max(...f.map((b) => b.x + b.w)) + GROUP_PAD - x0, h: Math.max(...f.map((b) => b.y + b.h)) + GROUP_PAD - y0 };
+    g.zone = { x: g.box.x, y: g.box.y - GROUP_NAME, w: g.box.w, h: g.box.h + GROUP_NAME };
+  }
+  return [...out.values()];
+}
+const meet = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+// The frames placed again so no group's box (and its name) comes within GROUP_CLEAR of a frame outside it, or of the
+// box round it: the page's positions, as a Map of slug to { x, y }, and other placed blocks' new y, by their offset.
+function arrange(page, dirs) {
+  const at = new Map(dirs.map((d) => [d.slug, { ...d }]));
+  const rowsOf = () => {
+    const rows = [];
+    for (const d of [...at.values()].sort((a, b) => a.y - b.y)) {
+      const r = rows.at(-1);
+      if (r && d.y < r.bottom) { r.dirs.push(d); r.bottom = Math.max(r.bottom, d.y + d.h); } else rows.push({ top: d.y, bottom: d.y + d.h, dirs: [d] });
+    }
+    return rows;
+  };
+  // A group's frames in a row stand together, where its first one is: the row is laid again from its left, FRAME_GAP apart.
+  for (const r of rowsOf()) {
+    const line = [...r.dirs].sort((a, b) => a.x - b.x), order = [];
+    for (const d of line) if (!order.includes(d)) order.push(...(d.group ? line.filter((e) => e.group === d.group) : [d]));
+    if (order.every((d, i) => d === line[i])) continue;
+    let x = line[0].x;
+    for (const d of order) { d.x = x; x += d.w + FRAME_GAP; }
+  }
+  // The blocks placed on the canvas that are none of fold.js's own: a row moving down takes those at or under its top.
+  const flat = blanked(page), area = /<div\b[^>]*\sdata-ss-canvas-area(?=[\s=>])[^>]*>/i.exec(flat), from = area ? area.index + area[0].length : 0;
+  const others = [...flat.slice(from).matchAll(/<([a-z][a-z0-9-]*)\b[^>]*\sdata-ss-y="(-?[\d.]+)"[^>]*>/gi)]
+    .filter((m) => !/\sdata-about-of=|\sdata-round-lines(?=[\s=>])|\sdata-ss-groups(?=[\s=>])|\sdata-ss-id="direction-/.test(m[0])).map((m) => ({ at: from + m.index, tag: m[0], y: +m[2] }));
+  // Each frame's footprint keeps its about block's lift over it as it moves.
+  const base = new Map([...footprints(page, dirs)].map(([slug, f]) => [slug, { ...f, lift: dirs.find((d) => d.slug === slug).y - f.y }]));
+  for (let i = 0; i < 200; i++) {
+    const now = [...at.values()];
+    const feet = new Map(now.map((d) => { const f = base.get(d.slug); return [d.slug, { x: d.x, y: d.y - f.lift, w: f.w, h: f.h }]; }));
+    const groups = [];
+    for (const d of now) if (d.group) { let g = groups.find((q) => q.name === d.group); if (!g) groups.push(g = { name: d.group, slugs: [] }); g.slugs.push(d.slug); }
+    for (const g of groups) {
+      const f = g.slugs.map((s) => feet.get(s)), x0 = Math.min(...f.map((b) => b.x)) - GROUP_PAD, y0 = Math.min(...f.map((b) => b.y)) - GROUP_PAD - GROUP_NAME;
+      g.zone = { x: x0, y: y0, w: Math.max(...f.map((b) => b.x + b.w)) + GROUP_PAD - x0, h: Math.max(...f.map((b) => b.y + b.h)) + GROUP_PAD - y0 };
+      g.top = Math.min(...g.slugs.map((s) => at.get(s).y)); g.bottom = Math.max(...g.slugs.map((s) => at.get(s).y + at.get(s).h));
+    }
+    // What a frame outside a group keeps clear of its box: itself, and its own group's box when it is in one.
+    const keep = (d) => { const f = feet.get(d.slug), p = d.group ? GROUP_PAD : 0, n = d.group ? GROUP_NAME : 0;
+      return { x: f.x - p - GROUP_CLEAR, y: f.y - p - n - GROUP_CLEAR, w: f.w + 2 * (p + GROUP_CLEAR), h: f.h + 2 * (p + GROUP_CLEAR) + n }; };
+    let hit = null;
+    for (const g of groups) { for (const d of now) if (!g.slugs.includes(d.slug) && meet(g.zone, keep(d))) { hit = { g, d }; break; } if (hit) break; }
+    if (!hit) break;
+    const { g, d } = hit, k = keep(d);
+    if (d.y < g.bottom && d.y + d.h > g.top) {
+      // Beside the group's frames: it and what is right of it in its row move right, past the box.
+      const dx = g.zone.x + g.zone.w - k.x, row = rowsOf().find((r) => r.dirs.includes(d));
+      for (const e of row.dirs) if (e === d || (e.x > d.x && !g.slugs.includes(e.slug))) e.x += dx;
+    } else {
+      // Over or under it: the lower of the two, and every row under it, move down.
+      const low = d.y > g.top ? d : at.get(g.slugs.reduce((a, s) => (at.get(s).y < at.get(a).y ? s : a))), rows = rowsOf();
+      const dy = low === d ? g.zone.y + g.zone.h - k.y : k.y + k.h - g.zone.y, cut = rows.find((r) => r.dirs.includes(low)).top;
+      for (const e of now) if (e.y >= cut) e.y += dy;
+      for (const o of others) if (o.y >= cut) o.y += dy;
+    }
+  }
+  return { at, others };
+}
+// The page with its frames where arrange put them and its other placed blocks moved with their rows.
+function moved(page, dirs, at, others) {
+  const edits = [];
+  const set = (tag, k, v) => (attrOf(tag, k) === null ? tag.replace(/>$/, ` ${k}="${v}">`) : tag.replace(new RegExp(`\\s${k}="[^"]*"`), ` ${k}="${v}"`));
+  for (const d of dirs) {
+    const n = at.get(d.slug);
+    if (n.x === d.x && n.y === d.y) continue;
+    const tag = page.slice(d.start, page.indexOf(">", d.start) + 1);
+    edits.push([d.start, tag, set(set(tag, "data-ss-x", +n.x.toFixed(1)), "data-ss-y", +n.y.toFixed(1))]);
+  }
+  for (const o of others) if (o.y !== +attrOf(o.tag, "data-ss-y")) edits.push([o.at, o.tag, o.tag.replace(/\sdata-ss-y="[^"]*"/, ` data-ss-y="${+o.y.toFixed(1)}"`)]);
+  for (const [at_, was, now] of edits.sort((a, b) => b[0] - a[0])) page = page.slice(0, at_) + now + page.slice(at_ + was.length);
+  return page;
+}
+// The page with its groups' boxes drawn, its frames placed so none is under a box it isn't in, and its about blocks
+// and lines placed again with them; a page with no group, as it is (without a boxes' block it had).
+function grouped(page) {
+  const found = GROUPS.exec(blanked(page)), drop = (p) => { const f = GROUPS.exec(blanked(p)); return f ? p.slice(0, f.index) + p.slice(f.index + f[0].length) : p; };
+  const dirs = directionsOf(page).filter(placed);
+  if (!dirs.some((d) => d.group !== null && d.group.trim())) return found ? drop(page) : page;
+  const { at, others } = arrange(page, dirs);
+  let out = withLines(placeAbout(moved(page, dirs, at, others)));
+  const now = directionsOf(out).filter(placed), groups = groupsOf(out, now);
+  const n = (v) => +v.toFixed(1);
+  const x0 = Math.min(...groups.map((g) => g.zone.x)), y0 = Math.min(...groups.map((g) => g.zone.y));
+  const x1 = Math.max(...groups.map((g) => g.zone.x + g.zone.w)), y1 = Math.max(...groups.map((g) => g.zone.y + g.zone.h));
+  const boxes = groups.map((g) => `<span data-group="${esc(unesc(g.name))}" style="left:${n(g.box.x - x0)}px;top:${n(g.box.y - y0)}px;width:${n(g.box.w)}px;height:${n(g.box.h)}px"><span>${esc(unesc(g.name))}</span></span>`).join("");
+  const rest = drop(out), ids = new Set([...rest.matchAll(/data-ss-id="([^"]+)"/g)].map((m) => m[1]));
+  const f = GROUPS.exec(blanked(out));
+  let id = f ? attrOf(f[0].match(/^<div\b[^>]*>/)[0], "data-ss-id") : null;
+  if (!id || ids.has(id)) { id = "groups"; for (let k = 2; ids.has(id); k++) id = `groups-${k}`; }
+  const html = `<div class="no-print" data-ss-groups data-ss-id="${id}" data-ss-x="${n(x0)}" data-ss-y="${n(y0)}" style="width:${n(x1 - x0)}px!important;height:${n(y1 - y0)}px!important">${boxes}</div>\n`;
+  if (f) out = out.slice(0, f.index) + html + out.slice(f.index + f[0].length);
+  else {
+    // Before the lines, so they are drawn over the boxes; else after the last direction, inside the canvas area.
+    const lines = LINES.exec(blanked(out));
+    if (lines) out = out.slice(0, lines.index) + html + out.slice(lines.index);
+    else { const { at: a, lead } = afterLast(out, directionsOf(out)); out = out.slice(0, a) + lead + html + out.slice(a); }
+  }
+  // The boxes' rules, from the starter, in a page made before them.
+  if (!/\/\* groups: start \*\//.test(out)) {
+    const head = out.search(/<\/head>/i), style = out.indexOf("</style>");
+    if (style >= 0 && (head < 0 || style < head)) out = out.slice(0, style) + baseHtml().match(/  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\//)[0] + "\n" + out.slice(style);
+  }
+  return out;
 }
 // Each about block fitted to its words, from the save's pictures: words is a Map of slug to the height its words
 // take at the most type the canvas gives them (36 px, under 36% zoom). The block takes that height, plus the room
@@ -1337,7 +1484,7 @@ function fitAbouts(page, words, tight) {
       : open.replace(/\sstyle="[^"]*"/, () => ` style="${/(?:^|;)\s*height:\s*[\d.]+px/.test(st) ? st.replace(/((?:^|;)\s*)height:\s*[\d.]+px/, `$1${h}`) : `${st.replace(/;?\s*$/, "")};${h}`}"`);
     return tag + block.slice(open.length);
   });
-  return withLines(placeAbout(out));
+  return grouped(withLines(placeAbout(out)));
 }
 // Where something goes after the last direction: the start of the next line when nothing else is on the rest of
 // its line, else right after its </section> on a line of its own (lead), so a page that closes the canvas area
@@ -1404,7 +1551,7 @@ function rounded(page, parent, names) {
     if (style < 0 || (head >= 0 && style > head)) return { error: "round: the page has no <style> in its <head> for the lines' rules" };
     out = out.slice(0, style) + baseHtml().match(/  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//)[0] + "\n" + out.slice(style);
   }
-  const focused = withFocus(withLines(out), "all");
+  const focused = withFocus(grouped(withLines(out)), "all");
   if (focused === null) return { error: "round: the page has no <head> to put the canvas's focus in" };
   return { page: focused, parent: p, versions, tokens: home !== null };
 }

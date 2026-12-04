@@ -98,6 +98,18 @@
     stroke-dasharray: 0 min(calc(24px / var(--ss-cz, 1)), 200px) 100000; }
   html:not(:has([data-ss-canvas-area])) [data-round-lines] { display: none; }
   /* rounds: end */
+  /* groups: start */
+  /* a group is a named dotted box behind a set of frames: data-ss-group="<name>" on each one's section. fold.js draws
+     every group's box in one block, [data-ss-groups], behind the frames, 32 px round them and their about blocks. Its
+     line is 1 px on screen at any zoom, and its name, over its top-left corner, 13 px on screen down to 10% zoom.
+     Only the canvas shows it. */
+  [data-ss-groups] { z-index: -1; pointer-events: none; outline: none; }
+  [data-ss-groups] > span { position: absolute; box-sizing: border-box; border: calc(1px / var(--ss-cz, 1)) dotted light-dark(#9a9aa6, #6b6b78); border-radius: calc(8px / var(--ss-cz, 1)); }
+  [data-ss-groups] > span > span { position: absolute; left: 0; bottom: 100%; max-width: 100%; margin-bottom: calc(6px / var(--ss-cz, 1));
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: light-dark(#55555f, #a6a6b0);
+    font: 600 min(calc(13px / var(--ss-cz, 1)), 130px)/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html:not(:has([data-ss-canvas-area])) [data-ss-groups] { display: none; }
+  /* groups: end */
   /* about: start */
   /* Each direction's about block (data-about-of="<slug>"): what it is for and how to try it, its spec row, and a
      numbered caption for each of its frames. It sits on the canvas 120 px above its direction, as wide as it, its
@@ -752,7 +764,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   function file(html, d) {
     const x = new DOMParser().parseFromString(html, 'text/html'), w = x.createTreeWalker(x.body, NodeFilter.SHOW_COMMENT);
     for (let n; (n = w.nextNode()); ) if (n.data.trim() === 'design: end') { while (n.nextSibling) n.nextSibling.remove(); break; }
-    x.querySelectorAll('[data-ss-chrome], nav.switcher, .card-menu, .use-this, [data-round-lines], .about, meta[name^="ss-"]').forEach((e) => e.remove());
+    x.querySelectorAll('[data-ss-chrome], nav.switcher, .card-menu, .use-this, [data-round-lines], [data-ss-groups], .about, meta[name^="ss-"]').forEach((e) => e.remove());
     x.querySelectorAll('section.direction').forEach((e) => { if (e.dataset.ssId !== d.dataset.ssId) e.remove(); });
     const s = x.querySelector('section.direction');
     if (!s) throw new Error('it isn’t in the saved page yet');
