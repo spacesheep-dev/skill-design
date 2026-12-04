@@ -2,6 +2,11 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.65
+
+- The frame pager's ‹ and › no longer move as you step through frames. The name and the place (`9 of 13`) each keep one width, the longest they can say, with the name centred in it, so the arrows stay put whichever frame is open. A name over 24ch ends in … and the name's tooltip holds it whole. The place uses even-width figures, so `10 of 13` is as wide as `13 of 13`. On a 13-frame page in Chromium, › sat at one position for every frame at 1440 and at 390, also after a resize; before, it had 13.
+- h or k steps to the previous frame, l or j to the next, beside ← →. The keys are skipped while typing in a field, in a menu that shows, in the Prototype panel, with a modifier held, or when a frame's own script already took the key. The arrows' tooltips name them.
+
 ## v1.2.64
 
 - The Prototype bar becomes a side panel: an inspector at the page's right, under the bar, with one row per state (its name on the left, its value on the right). At desktop width it is 280 px wide, and its head folds it to a 44 px rail. The page's content gives up that width, so nothing sits under it, and on the canvas the zoom controls move left with it. A choice is drawn as segments (two or three in a line, four as a 2×2 grid), a colour choice (`data-swatches`) as a palette of named swatches, a switch as a toggle, and sliders run the full width. Keep these and the Sample note sit at the foot. On a phone (bar under 40rem) the panel is one line at the top: folded, it shows the values ("Beige · Dark · The owner"); tapped, it opens and pushes the design down, with 44 px targets. The arrow keys move and pick within a choice, and Esc on a control returns focus to the panel's head (Esc on the head still goes Back). It reuses `wire()`'s controls. With `?ss-check` the layout check hides the bar, so each direction is measured at full width.
