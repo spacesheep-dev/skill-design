@@ -75,6 +75,7 @@
     max-height: min(60vh, 480px); overflow: auto; padding: 4px; background: var(--bar-bg); color: var(--bar-ink);
     border: 1px solid var(--bar-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.16); font: 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; }
   .pager-menu[hidden], .pager-menu > [hidden] { display: none; }
+  .pager-menu:popover-open { position: fixed; inset: auto; margin: 0; } /* the top layer, over all a frame draws; place() sets top and left */
   .pager-filter { margin: 2px 2px 6px; padding: 6px 8px; border: 1px solid var(--bar-line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
   .pager-group { margin: 8px 10px 2px; color: var(--bar-muted); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
   .pager-item { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent;
@@ -586,6 +587,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     const caret = el('span', 'pager-caret', '\u25be'); caret.setAttribute('aria-hidden', 'true');
     now.append(el('span', 'pager-name'), el('span', 'pager-of'), caret);
     const menu = el('div', 'pager-menu menu'); menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Frames'); menu.hidden = true;
+    if ('popover' in menu) menu.popover = 'manual'; // opened in the top layer: a frame's own fixed bar or nav can't draw over it
     if (all().length > 8) { const f = el('input', 'pager-filter'); f.type = 'search'; f.placeholder = 'Filter frames'; f.setAttribute('aria-label', 'Filter frames'); menu.append(f); }
     for (const r of rows()) {
       if (r.group) { menu.append(el('p', 'pager-group', r.group)); continue; }
@@ -612,6 +614,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     const f = m.querySelector('.pager-filter');
     if (f) { f.value = ''; filterMenu(f); }
     m.hidden = false; p.querySelector('.pager-now').setAttribute('aria-expanded', 'true');
+    if (m.showPopover) { m.showPopover(); place(); }
     const on = m.querySelector('.pager-item[aria-checked="true"]') || m.querySelector('.pager-item');
     if (on) on.scrollIntoView({ block: 'nearest' });
     (f || on).focus();
@@ -619,8 +622,17 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   function shutMenu(focus) {
     const p = pagerNow(), m = p && p.querySelector('.pager-menu');
     if (!m || m.hidden) return;
+    if (m.hidePopover && m.matches(':popover-open')) m.hidePopover();
     m.hidden = true; p.querySelector('.pager-now').setAttribute('aria-expanded', 'false');
     if (focus) p.querySelector('.pager-now').focus();
+  }
+  // In the top layer the menu is placed by hand: 6 px under the pager, kept 12 px inside the window.
+  function place() {
+    const p = pagerNow(), m = p && p.querySelector('.pager-menu');
+    if (!m || !m.matches || !m.matches(':popover-open')) return;
+    const r = p.getBoundingClientRect();
+    m.style.top = r.bottom + 6 + 'px';
+    m.style.left = Math.max(12, Math.min(r.left, window.innerWidth - m.offsetWidth - 12)) + 'px';
   }
   // The filter keeps the frames whose number or name holds its words, and the names of groups that keep one.
   function filterMenu(f) {
@@ -658,12 +670,14 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     } else if (e.key === 'Enter' && t.matches('.pager-filter') && l[0]) { e.preventDefault(); l[0].click(); }
     else if (e.key === 'Tab') shutMenu(false);
   }
-  window.ssPager = { click: pagerClick, key: pagerKey, filter: (e) => { if (e.target.matches && e.target.matches('.pager-filter')) filterMenu(e.target); }, rows };
+  window.ssPager = { click: pagerClick, key: pagerKey, filter: (e) => { if (e.target.matches && e.target.matches('.pager-filter')) filterMenu(e.target); }, place, rows };
   if (!window.ssPagerHeard) {
     window.ssPagerHeard = true;
     document.addEventListener('click', (e) => window.ssPager.click(e), true);
     document.addEventListener('keydown', (e) => window.ssPager.key(e), true);
     document.addEventListener('input', (e) => window.ssPager.filter(e));
+    document.addEventListener('scroll', () => window.ssPager.place(), true); // the menu follows the pager
+    window.addEventListener('resize', () => window.ssPager.place());
   }
   // The bar's line: the direction's data-line, or, while a direction (or one of its views) is open full page, the
   // intro of its about block, so a phone, where the blocks hide, still says what it is for and how to try it.

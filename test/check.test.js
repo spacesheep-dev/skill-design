@@ -247,7 +247,7 @@ function switcherListeners(already) {
 
 test("the frame's listeners go in on a page an older starter set up, whose tab already has the number keys", () => {
   const menu = ["document click", "document keydown"], exp = ["document click", "document keydown", "document ss:pdf-result", "window message"];
-  const pager = ["document click", "document input", "document keydown"]; // the frame pager's menu, over 3 frames
+  const pager = ["document click", "document input", "document keydown", "document scroll", "window resize"]; // the frame pager's menu, over 3 frames
   const put = (l) => [...l, ...menu, ...exp, ...pager].sort();
   const fresh = switcherListeners({});
   assert.deepEqual(fresh, put(["document click", "document ss:canvas", "window hashchange", "window keydown", "window keydown"]));
