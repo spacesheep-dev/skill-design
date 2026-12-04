@@ -1062,20 +1062,57 @@ test("an object is marked data-object: its frames skip the phone's width rules, 
   }
 });
 
-// The layout check's cut fault: words past the box that clips them, unless that box shows the cut on purpose.
-test("words truncated on purpose (an ellipsis on their own lines, or a line clamp) are no cut fault; words clipped without a sign still are", () => {
-  const src = BASE.slice(BASE.indexOf("      const cuts = ("), BASE.indexOf("      for (const el of sec.querySelectorAll('*')) {", BASE.indexOf("      const cuts = (")));
-  const cuts = require("vm").runInNewContext(`const k = 1;\n${src}\ncuts`);
-  const box = { left: 0, right: 140, top: 0, bottom: 44 }, wide = [{ left: 0, right: 400, top: 0, bottom: 22 }], tall = [{ left: 0, right: 120, top: 0, bottom: 22 }, { left: 0, right: 120, top: 66, bottom: 88 }];
-  const style = (o) => ({ overflowX: "hidden", overflowY: "hidden", textOverflow: "clip", webkitLineClamp: "none", ...o });
-  assert.equal(cuts(style({}), box, wide, 5, true), true, "one line past the side, nothing to say so");
-  assert.equal(cuts(style({ textOverflow: "ellipsis" }), box, wide, 5, true), false, "an ellipsis ends it");
-  assert.equal(cuts(style({ textOverflow: "ellipsis" }), box, wide, 5, false), true, "the ellipsis is on the box's lines, not a block inside it");
-  assert.equal(cuts(style({}), box, tall, 5, true), true, "lines past the end, nothing to say so");
-  assert.equal(cuts(style({ webkitLineClamp: "2" }), box, tall, 5, true), false, "a line clamp ends them");
-  assert.equal(cuts(style({ webkitLineClamp: "none", lineClamp: "2" }), box, tall, 5, true), false, "unprefixed line-clamp too");
-  assert.equal(cuts(style({ webkitLineClamp: "2" }), box, wide, 5, true), true, "a clamp says nothing of a line cut at the side");
-  assert.equal(cuts(style({ overflowX: "visible", overflowY: "visible" }), box, wide.concat(tall), 5, true), false, "a box that clips nothing");
+// The layout check's cut fault: words past the box that hides them, unless the browser draws a sign of the cut.
+test("words a box hides are a cut fault, unless they are a scroll away or the box draws an ellipsis or a clamp's marker there", () => {
+  const src = BASE.slice(BASE.indexOf("      const cuts = ("), BASE.indexOf("      // A line clamp draws its marker"));
+  const { cuts, marked } = require("vm").runInNewContext(`const k = 1;\n${src}\n({ cuts, marked })`);
+  const box = { left: 0, right: 140, top: 0, bottom: 44 }, wide = [{ left: 0, right: 400, top: 0, bottom: 22 }], before = [{ left: -200, right: 120, top: 0, bottom: 22 }];
+  const tall = [{ left: 0, right: 120, top: 0, bottom: 22 }, { left: 0, right: 120, top: 66, bottom: 88 }];
+  const style = (o) => ({ overflowX: "hidden", overflowY: "hidden", textOverflow: "clip", display: "block", direction: "ltr", ...o });
+  const dots = style({ textOverflow: "ellipsis" });
+  assert.equal(cuts(style({}), box, wide, 5, {}, false), true, "one line past the side, no sign of it");
+  assert.equal(cuts(dots, box, wide, 5, marked(dots, true), false), false, "an ellipsis at the lines' end");
+  assert.equal(cuts(dots, box, before, 5, marked(dots, true), false), true, "but not at their start");
+  assert.equal(cuts(dots, box, wide, 5, marked(dots, false), false), true, "nor on a block inside the box");
+  for (const display of ["flex", "inline-flex", "grid"]) assert.equal(cuts(dots, box, wide, 5, marked({ ...dots, display }, true), false), true, `nor on a ${display} box, which draws none`);
+  assert.equal(cuts(dots, box, before, 5, marked({ ...dots, direction: "rtl" }, true), false), false, "right to left, the end is the left");
+  assert.equal(cuts(dots, box, before, 5, marked({ ...dots, textOverflow: "ellipsis clip" }, true), false), false, "two values: left, then right");
+  assert.equal(cuts(style({}), box, tall, 5, {}, false), true, "lines past the end, no sign of it");
+  assert.equal(cuts(style({}), box, tall, 5, {}, true), false, "a clamp's marker on the last line kept");
+  assert.equal(cuts(style({}), box, [{ left: 0, right: 120, top: -30, bottom: -8 }], 5, {}, true), true, "a clamp says nothing of words above the box");
+  assert.equal(cuts(style({ overflowX: "auto", overflowY: "auto" }), box, wide.concat(tall), 5, {}, false), false, "a box that scrolls: its words are a scroll away");
+  assert.equal(cuts(style({ overflowX: "scroll", overflowY: "hidden" }), box, wide, 5, {}, false), false, "scrolled to at the side");
+  assert.equal(cuts(style({ overflowX: "scroll", overflowY: "hidden" }), box, tall, 5, {}, false), true, "but hidden at the end");
+  assert.equal(cuts(style({ overflowX: "clip", overflowY: "clip" }), box, wide, 5, {}, false), true, "clip loses them as hidden does");
+  assert.equal(cuts(style({ overflowX: "visible", overflowY: "visible" }), box, wide.concat(tall), 5, {}, false), false, "a box that clips nothing");
   const STARTER = fs.readFileSync(path.join(__dirname, "..", "design", "assets", "starter.html"), "utf8");
-  for (const page of [BASE, STARTER]) assert.ok(page.includes("if (cuts(o, x.getBoundingClientRect(), spans, over, own)) fault('cut'"), "the check uses it, in base and starter");
+  for (const page of [BASE, STARTER]) assert.ok(page.includes("if (cuts(o, c, spans, over, marked(o, own), clamps(x, o, c, spans, over))) fault('cut'"), "the check uses them, in base and starter");
+});
+
+// The same in a browser, as the save's pictures run it: a page of truncated and cut words, opened with ?ss-check.
+test("in Chromium the check calls only the cuts with no sign of them cut off", { skip: !process.env.SS_PLAYWRIGHT && "set SS_PLAYWRIGHT to a playwright-core folder" }, async () => {
+  const { chromium } = require(process.env.SS_PLAYWRIGHT);
+  const T = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen";
+  const one = "width:140px;white-space:nowrap;overflow:hidden", clamp = "width:200px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden";
+  const rows = {
+    dots: [`${one};text-overflow:ellipsis`, false], clamp: [clamp, false], "scroll-x": ["width:140px;white-space:nowrap;overflow-x:auto", false],
+    "scroll-y": ["width:200px;height:40px;overflow-y:scroll", false], side: [one, true], clipped: ["width:140px;white-space:nowrap;overflow:clip", true],
+    end: ["width:200px;height:40px;overflow:hidden", true], "flex-dots": [`${one};display:flex;text-overflow:ellipsis`, true],
+    "idle-clamp": ["width:200px;height:40px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2", true],
+    "flow-clamp": ["width:200px;height:40px;display:flow-root;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2", true],
+    "short-clamp": [`${clamp};height:20px`, true],
+  };
+  const body = Object.entries(rows).map(([id, [css]]) => `<p id="${id}" style="margin:0 0 20px;font:16px/20px sans-serif;${css}">${T}</p>`).join("\n")
+    + `\n<span style="display:inline-block;max-width:90px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"><b id="pill">Personal account of a long name</b></span>`;
+  const STARTER = fs.readFileSync(path.join(__dirname, "..", "design", "assets", "starter.html"), "utf8"), at = "<div data-ss-canvas-area>\n\n";
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "ss-cut-")), file = path.join(dir, "index.html");
+  fs.writeFileSync(file, STARTER.replace(at, `${at}<section class="direction" data-ss-id="direction-cuts" data-ss-label="Cuts"><div style="padding:24px">${body}</div></section>\n\n`));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } }), cut = new Set();
+    page.on("request", (r) => { const m = decodeURIComponent(r.url()).match(/ss-fault\/cuts\/cut\/[a-z]+#([\w-]+)/); if (m) cut.add(m[1]); });
+    await page.goto(require("url").pathToFileURL(file).href + "?ss-check");
+    await page.waitForTimeout(3000);
+    assert.deepEqual([...cut].sort(), Object.keys(rows).filter((id) => rows[id][1]).sort(), "cut: only words hidden with no sign");
+  } finally { await browser.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
