@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.62
+
+- A page with more than 3 frames no longer wraps its frame tabs over several rows of the header (four or more on a phone). One compact pager takes their place: `‹ name · n of N ▾ ›`. ‹ and › step to the previous and next frame; on the canvas with none open it reads "All N frames" and › opens the first. The name opens a menu of every frame, numbered in the page's order, under its `data-ss-group` name, with frames that have no group under "Other frames" (no headings when the page has no groups). The open frame is checked, and over 8 frames the menu gets a filter. Keys: ↓ opens the menu and ← → step; in it ↑ ↓ Home End move, Enter or Space opens a frame, Enter in the filter opens the first match, and Esc or Tab closes it with focus back on the name. The menu opens in the top layer, so a frame's own fixed bar or nav can't draw over it. On a phone with a frame open the pager takes its own row. 3 frames or fewer keep their tabs. The pager is part of the switcher, so `fold.js kit` brings it to an older page.
+
 ## v1.2.61
 
 - A choice of colours on the Prototype bar (a background, an accent) shows each option's colour as a chip before its name, like a palette. The page gives the colours with `data-swatches="#f8f7f4|#ffffff|…"` on the choice, one per option, in the order of its `data-options`; the starter's bar comment shows how. Each chip is 20 by 12 px with a 1 px grey ring, so a white or near-black option stays visible on the bar's black and on the chosen segment's white. The option's name stays the button's words and its accessible name; a value the browser can't read as a colour gets no chip. check.js flags a choice whose `data-swatches` count differs from its options, or that has a blank entry. A page made before this release keeps its own bar script, so it shows chips once that script is written again. shepherd.html may be 33,000 characters (was 32,500).
