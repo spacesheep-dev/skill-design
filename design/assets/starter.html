@@ -567,6 +567,8 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   // The tabs stay in the page, hidden: the bar still keeps them, and the number keys. The menu's listeners are added
   // once and call this script's functions.
   const groupOf = (d) => (d.dataset.ssGroup || '').trim();
+  const groups = () => all().map(groupOf).join('\n'); // what the pager's menu was drawn from
+  let grouped = null;
   const rows = () => {
     const dirs = all(), names = [...new Set(dirs.map(groupOf))], heads = names.some(Boolean);
     return names.flatMap((g) => [...(heads ? [{ group: g || 'Other frames' }] : []), ...dirs.filter((d) => groupOf(d) === g).map((d) => ({ d, n: dirs.indexOf(d) + 1 }))]);
@@ -591,13 +593,15 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     if (all().length > 8) { const f = el('input', 'pager-filter'); f.type = 'search'; f.placeholder = 'Filter frames'; f.setAttribute('aria-label', 'Filter frames'); menu.append(f); }
     for (const r of rows()) {
       if (r.group) { menu.append(el('p', 'pager-group', r.group)); continue; }
-      const b = key('pager-item'); b.setAttribute('role', 'menuitemradio'); b.dataset.for = r.d.dataset.ssId;
+      // Not a button: an Esc listener from an older script in this tab goes Back from a focused button; these it leaves alone.
+      const b = el('div', 'pager-item'); b.setAttribute('role', 'menuitemradio'); b.tabIndex = -1; b.dataset.for = r.d.dataset.ssId;
       b.append(el('span', '', String(r.n)), el('span', '', label(r.d)));
       if (r.d.hasAttribute('data-chosen')) b.dataset.chosen = '';
       goes(b, () => r.d); menu.append(b);
     }
     goes(prev, () => step(-1)); goes(next, () => step(1));
     p.replaceChildren(prev, now, next, menu); // show() fills it in
+    grouped = groups();
   }
   // What the pager says: the frame the tabs show and its place, or, on the canvas with none open, All <N> frames.
   function pager() {
@@ -668,6 +672,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
       e.preventDefault();
       l[e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1 : i < 0 ? (e.key === 'ArrowDown' ? 0 : l.length - 1) : (i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus();
     } else if (e.key === 'Enter' && t.matches('.pager-filter') && l[0]) { e.preventDefault(); l[0].click(); }
+    else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); shutMenu(true); t.click(); }
     else if (e.key === 'Tab') shutMenu(false);
   }
   window.ssPager = { click: pagerClick, key: pagerKey, filter: (e) => { if (e.target.matches && e.target.matches('.pager-filter')) filterMenu(e.target); }, place, rows };
@@ -759,7 +764,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     if (tabs !== drawn || (tabs && (tabs.children.length !== dirs.length || dirs.some((d, i) => tabs.children[i].textContent !== label(d)
       || tabs.children[i].hasAttribute('data-chosen') !== d.hasAttribute('data-chosen') || tabs.children[i].hasAttribute('data-older') !== older(d, keep))))
       || !document.contains(cur) || (view && !document.contains(view)) || (line && line.textContent !== lineOf())
-      || (tabs && (dirs.length > 3) !== !!pagerNow())) return true;
+      || (tabs && (dirs.length > 3) !== !!pagerNow()) || (pagerNow() && grouped !== groups())) return true;
     const n = viewsOf(cur).length;
     return box !== devices || (box && box.children.length !== (n ? n + 1 : 0));
   };
@@ -987,7 +992,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   }
   // A live push puts fresh pills on the page (the canvas lifts them again): their chosen mark follows.
   const watch = new MutationObserver(() => { if (stale()) draw(); else pills(); });
-  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-name', 'data-line', 'data-ss-id', 'data-view-of', 'data-ss-frame', 'data-chosen', 'data-version-of', 'data-round'] });
+  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-name', 'data-line', 'data-ss-id', 'data-view-of', 'data-ss-frame', 'data-chosen', 'data-version-of', 'data-round', 'data-ss-group'] });
   addEventListener('hashchange', () => show(...pick()));
   draw();
 })();
