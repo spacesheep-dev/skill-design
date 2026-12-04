@@ -248,7 +248,8 @@ function switcherListeners(already) {
 test("the frame's listeners go in on a page an older starter set up, whose tab already has the number keys", () => {
   const menu = ["document click", "document keydown"], exp = ["document click", "document keydown", "document ss:pdf-result", "window message"];
   const pager = ["document click", "document input", "document keydown", "document scroll", "window resize"]; // the frame pager's menu, over 3 frames
-  const put = (l) => [...l, ...menu, ...exp, ...pager].sort();
+  const hops = ["document keydown"]; // h j k l, through the pager
+  const put = (l) => [...l, ...menu, ...exp, ...pager, ...hops].sort();
   const fresh = switcherListeners({});
   assert.deepEqual(fresh, put(["document click", "document ss:canvas", "window hashchange", "window keydown", "window keydown"]));
   // An older starter's tab: its number-key listener is in, so only the frame's are added on the push.
@@ -260,11 +261,13 @@ test("the frame's listeners go in on a page an older starter set up, whose tab a
   // A tab from before the cards' menus: the menu's tap and keys go in on the push.
   assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true }), put(["window hashchange"]));
   // A tab from before Export: its menu's tap and keys, and Spacesheep's answer to a PDF, go in on the push.
-  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true }), [...exp, ...pager, "window hashchange"].sort());
+  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true }), [...exp, ...pager, ...hops, "window hashchange"].sort());
   // A tab from before the pager: its menu's tap, keys and filter go in on the push.
-  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true, ssExportHeard: true }), [...pager, "window hashchange"].sort());
+  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true, ssExportHeard: true }), [...pager, ...hops, "window hashchange"].sort());
+  // A tab from before h j k l: their listener goes in on the push.
+  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true, ssExportHeard: true, ssPagerHeard: true }), [...hops, "window hashchange"].sort());
   // This starter's tab, pushed again: nothing twice.
-  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true, ssExportHeard: true, ssPagerHeard: true }), ["window hashchange"]);
+  assert.deepEqual(switcherListeners({ ssViewKeys: true, ssFrameKeys: true, ssFrameHeard: true, ssPillTaps: true, ssMenus: true, ssExportHeard: true, ssPagerHeard: true, ssPagerHops: true }), ["window hashchange"]);
 });
 
 // The switcher's script on a stand-in page with three directions: what its bar's pill and tabs show.
@@ -396,11 +399,11 @@ function pagerPage(frames, older) {
   for (const src of older ? [older, BASE] : [BASE]) vm.runInContext(script(src), win); // a live update runs the newer script in the same tab
   const canvas = (open) => { win.ss = { canvas: { zoom: open ? 1 : 0.2, open } }; (heard["ss:canvas"] || []).forEach((f) => f()); };
   // The window's listeners first, as the capture phase reaches the window before the document.
-  const fire = (n, target, key) => { let stop = false; const e = { target, key, detail: 1, preventDefault() {}, stopPropagation() { stop = true; } };
+  const fire = (n, target, key, mods = {}) => { let stop = false; const e = { target, key, detail: 1, ...mods, preventDefault() {}, stopPropagation() { stop = true; } };
     for (const f of [...(winHeard[n] || []), ...(heard[n] || [])]) if (!stop) f(e); };
   const pager = () => bar.querySelector(".pager");
   return { bar, tabs, dirs, pager, canvas, fire, location, doc, win, backs: () => backs, mutate: () => watchers.forEach((f) => f([])),
-    says: () => pager().querySelector(".pager-now").textContent.replace("▾", "").trim(),
+    says: () => pager().querySelector(".pager-name").textContent + pager().querySelector(".pager-of").textContent,
     menu: () => pager().querySelector(".pager-menu").children.filter((x) => !x.hidden).map((x) => (x.matches(".pager-group") ? `# ${x.textContent}` : x.matches(".pager-filter") ? "filter" : x.textContent)) };
 }
 
@@ -469,6 +472,34 @@ test("Esc on a control in the Prototype panel stays in the panel, with a frame o
   assert.equal(page.backs(), 0, "a segment's Esc is the panel's");
   page.fire("keydown", head, "Escape");
   assert.equal(page.backs(), 1, "the head's Esc goes Back");
+});
+
+test("the pager's name and place keep one width, the longest they can say, so its arrows stay put; h k and l j step it, but not in a field or a menu, or with a modifier", () => {
+  const page = pagerPage(PAGER_FRAMES), now = page.pager().querySelector(".pager-now");
+  const cells = now.children.filter((x) => x.className === "pager-cell");
+  assert.deepEqual(cells.map((c) => c.children.map((x) => x.className)), [["pager-name", "pager-fit"], ["pager-of", "pager-fit"]], "each cell has a hidden twin under it");
+  assert.deepEqual(cells[0].children[1].textContent.split("\n"), ["All 13 frames", ...PAGER_FRAMES.map(([, name]) => name)], "which holds every name the pager can say");
+  assert.equal(cells[1].children[1].textContent, "13 of 13", "and the longest place");
+  assert.ok(cells.every((c) => c.children[1].getAttribute("aria-hidden") === "true"), "neither is read out");
+  assert.match(BASE, /\.pager-cell > \* \{ grid-area: 1 \/ 1;[^}]*text-align: center; \}/, "laid over one another, the name centred in the widest");
+  assert.match(BASE, /\.pager-cell:first-child \{ max-width: 24ch; \}/);
+  assert.match(BASE, /\.pager-of, \.pager-of \+ \.pager-fit \{ font-variant-numeric: tabular-nums; \}/, "the place and its twin in even figures: 10 of 13 is as wide as 13 of 13");
+  page.location.hash = "#direction-ledger"; page.canvas("direction-ledger");
+  page.pager().querySelector('.pager-item[data-for="direction-ledger"]').click();
+  assert.equal(now.title, "Ledger", "the name's title holds it whole");
+  const next = page.pager().querySelector(".pager-next"), prev = page.pager().querySelector(".pager-prev");
+  assert.deepEqual([prev.title, next.title], ["Previous frame (←, h or k)", "Next frame (→, l or j)"], "the arrows name their keys");
+  const body = new next.constructor("main"), at = () => page.location.hash;
+  page.fire("keydown", body, "l"); assert.equal(at(), "#direction-ask-first", "l: the next");
+  page.fire("keydown", body, "j"); assert.equal(at(), "#direction-header-import", "j: the next");
+  page.fire("keydown", body, "k"); page.fire("keydown", body, "h"); assert.equal(at(), "#direction-ledger", "k, h: the one before");
+  page.fire("keydown", next, "l"); assert.equal(at(), "#direction-ask-first", "from the › just clicked too");
+  for (const tag of ["input", "textarea", "select"]) { const f = new next.constructor(tag); page.fire("keydown", f, "l"); assert.equal(at(), "#direction-ask-first", `typing in a ${tag}`); }
+  const tweaks = new next.constructor("details"), field = new next.constructor("button"); tweaks.className = "tweaks"; tweaks.append(field);
+  page.fire("keydown", field, "l"); assert.equal(at(), "#direction-ask-first", "in the Prototype bar");
+  for (const m of ["metaKey", "ctrlKey", "altKey", "shiftKey"]) { page.fire("keydown", body, "l", { [m]: true }); assert.equal(at(), "#direction-ask-first", m); }
+  page.fire("keydown", body, "l", { defaultPrevented: true }); assert.equal(at(), "#direction-ask-first", "a key the frame took");
+  page.fire("click", now); page.fire("keydown", body, "l"); assert.equal(at(), "#direction-ask-first", "with the menu open");
 });
 
 test("a frame moved to another group redraws the pager's menu under it", () => {
