@@ -145,6 +145,7 @@ section.direction :is(.use-this,.card-menu),html:has(.frame-back:not([hidden])) 
 :is(.sample-note b,.k-sample){margin-right:6px;padding:1px 5px;border:1px solid;border-radius:4px;font-size:10px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;}
 .sample-note b{color:var(--bar-ink);}
 .k-sample{display:inline-block;vertical-align:.15em;margin-left:6px;color:var(--brand-muted,currentColor);white-space:nowrap;}
+@container (max-width:40rem){.tweaks,.tweaks:not([open]){position:static;width:auto;height:auto;margin:8px -12px 0;border:0;border-top:1px solid var(--bar-line);}.switcher.switcher .tweaks.tweaks:not([open]) > summary{flex-direction:row;height:auto;padding:0 14px;writing-mode:horizontal-tb;}.switcher.switcher .tweaks.tweaks > summary::after{order:0;margin:0 4px 0 auto;transform:rotate(-135deg);}.switcher.switcher .tweaks.tweaks:not([open]) > summary::after{margin-left:0;transform:rotate(45deg);}.tweaks:not([open]) .tweaks-sum{display:block;flex:1 1 0;min-width:0;overflow:hidden;color:var(--bar-muted);font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;white-space:nowrap;text-overflow:ellipsis;}.switcher.switcher .tweaks :is(.seg > button,[data-tweaks-keep]){min-height:44px;}.tweaks input:is([type="range"],[type="color"]){height:44px;}.switcher.switcher .tweaks .tw-toggle::before{content:"";position:absolute;inset:-12px -4px;}}
 </style>
 
 <nav class="switcher no-print" aria-label="Design directions" data-ss-react="off">

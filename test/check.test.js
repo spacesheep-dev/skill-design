@@ -1129,3 +1129,10 @@ test("in Chromium the check calls only the cuts with no sign of them cut off", {
     assert.deepEqual([...cut].sort(), Object.keys(rows).filter((id) => rows[id][1]).sort(), "cut: only words hidden with no sign");
   } finally { await browser.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("each <style> in base.html closes every rule it opens, so no block swallows the rules after it", () => {
+  for (const [, css] of BASE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.equal(bare.split("{").length, bare.split("}").length);
+  }
+});
