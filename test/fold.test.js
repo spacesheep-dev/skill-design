@@ -2115,7 +2115,16 @@ test("a round's versions take a group of their own, its box clear of the first r
   assert.deepEqual(boxes.map((b) => b[0]), ["Kanban views v1", "Kanban views v2"]);
   const [v1, v2] = boxes.map(([, x, y, w, h]) => ({ x: x + +block[2], y: y + +block[3], w, h }));
   assert.ok(v1.y + v1.h + 64 < v2.y, "v2's box and name start under v1's box");
-  assert.ok(page.indexOf(block[0]) < page.indexOf('<div class="no-print" data-round-lines'), "the boxes come before the lines, so the lines are drawn over them");
+  assert.ok(page.indexOf(block[0]) > page.indexOf('<div class="no-print" data-round-lines'), "the boxes come after the lines, so the names are drawn over them");
+  // A page whose boxes came before the lines, with the boxes' rules from then: a push puts the boxes after the lines,
+  // the names on the canvas's ground, and a second push changes nothing.
+  const lines = page.match(/<div class="no-print" data-round-lines[\s\S]*?<\/div>\n/)[0], rules = BASE.match(/  \/\* groups: start \*\/[\s\S]*?\/\* groups: end \*\//)[0];
+  const before = page.replace(block[0], "").replace(lines, block[0] + lines).replace(rules, rules.replace(/ z-index: 1;[^]*?overflow: hidden;/, " left: 0; bottom: 100%; overflow: hidden;"));
+  assert.notEqual(before, page);
+  fs.writeFileSync(file, before);
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "boxes after the lines, the rules as the starter's");
+  assert.match(rules, /\[data-ss-groups\] > span > span \{[^}]*z-index: 1;[^}]*background: light-dark\(#f1f1f4, #151519\)/, "the name on the canvas's own ground, over every box's line");
   assert.equal(page.match(/<div class="no-print" data-round-lines[\s\S]*?<\/div>/)[0], rounded.match(/<div class="no-print" data-round-lines[\s\S]*?<\/div>/)[0], "the lines run as before");
 });
 
