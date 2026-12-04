@@ -125,6 +125,7 @@ section.direction :is(.use-this,.card-menu),html:has(.frame-back:not([hidden])) 
 .tweaks .seg{display:inline-flex;padding:2px;border-radius:7px;background:#26262e;}
 .switcher.switcher .tweaks :is(.seg > button,[data-tweaks-keep]){min-height:22px;padding:2px 9px;border:0;border-radius:5px;background:none;box-shadow:none;color:inherit;font:inherit;&:hover{background:#33333d;color:#fff;}&:focus-visible{outline-color:#fff;}}
 .switcher.switcher .tweaks .seg > button[aria-checked="true"]{background:#fff;color:#111;}
+.tweaks .seg i{display:inline-block;padding:6px 10px;margin-right:7px;border-radius:3px;box-shadow:0 0 0 1px #8a8a94;}
 .switcher.switcher .tweaks.tweaks [data-tweaks-keep]{order:8;box-shadow:inset 0 0 0 1px #6b6b75;color:#fff;&:disabled{opacity:.45;}}
 .switcher.switcher .tweaks.tweaks:not(:has(input[data-var]:not([data-kind="switch"],[data-kind="choice"]))) [data-tweaks-keep]{display:none;}
 .sample-note{order:9;margin:0 0 0 auto;}
@@ -358,6 +359,7 @@ const seg = ssStep(i) && document.createElement('span');
 if (seg) {
 seg.className = 'seg'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', name(i));
 opts(i).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = o;
+const s = document.createElement('i'); s.style.backgroundColor = i.dataset.swatches?.split('|')[k] || ''; if (s.style.backgroundColor) b.prepend(s);
 b.addEventListener('click', () => { i.ssTouched = at(); i.value = k; i.dispatchEvent(new Event('input')); }); seg.append(b); });
 i.after(seg); i.closest('label')?.setAttribute('data-seg', '');
 }

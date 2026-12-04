@@ -504,19 +504,21 @@ test("Keep these names a change only where it was made: one direction's edit isn
 
 // The Prototype bar's script with one choice (Viewer) and a named switch (Activity), on a canvas of two directions
 // or with First open.
-function barStates(canvas) {
+function barStates(canvas, swatches) {
   const vm = require("vm");
   const src = BASE.slice(BASE.indexOf("/* controls: the inputs"), BASE.indexOf("/* kit: the filters' fold button"));
   const el = (tag) => { const e = { tag, children: [], attrs: {}, on: {}, dataset: {}, isConnected: false, textContent: "" };
     e.setAttribute = (k, v) => { e.attrs[k] = String(v); }; e.getAttribute = (k) => e.attrs[k] ?? null;
-    e.addEventListener = (n, f) => { e.on[n] = f; }; e.append = (c) => e.children.push(c); return e; };
+    e.addEventListener = (n, f) => { e.on[n] = f; }; e.append = (c) => e.children.push(c); e.prepend = (c) => e.children.unshift(c);
+    // as a browser's style: a colour it can't read leaves backgroundColor empty
+    let bg = ""; e.style = { get backgroundColor() { return bg; }, set backgroundColor(v) { bg = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(v) ? v : ""; } }; return e; };
   const attrs = (o) => Object.assign(o, { a: {}, getAttribute: (k) => o.a[k] ?? null, hasAttribute: (k) => k in o.a, setAttribute: (k, v) => { o.a[k] = String(v); }, removeAttribute: (k) => { delete o.a[k]; } });
   const dir = (name) => { const vals = {}; return attrs({ dataset: { ssLabel: name }, vals, style: { setProperty: (k, v) => { vals[k] = v; } } }); };
   const first = dir("First"), second = dir("Second");
   const input = (label, attrs) => { const lab = el("label"), out = el("output"); out.isConnected = true; lab.firstChild = { textContent: label + " " }; lab.querySelector = () => out;
     const i = { ...attrs, after: (n) => { i.seg = n; }, closest: (q) => (q === "label" ? lab : null), lab, setAttribute() {}, addEventListener: (n, f) => { i.on = f; },
       dispatchEvent: (ev) => i.on(ev) }; return i; };
-  const controls = [input("Viewer", { type: "range", value: "0", dataset: { var: "--viewer", kind: "choice", options: "Someone else|The owner" } }),
+  const controls = [input("Viewer", { type: "range", value: "0", dataset: { var: "--viewer", kind: "choice", options: "Someone else|The owner", ...(swatches && { swatches }) } }),
     input("Activity", { type: "range", value: "0", dataset: { var: "--activity", kind: "switch", options: "Shown|Hidden" } })];
   const keep = { dataset: { ssSay: "" }, title: "" };
   keep.closest = (q) => (q === "[data-tweaks-keep]" ? keep : null);
@@ -553,6 +555,17 @@ test("the Prototype bar draws a choice or a named switch as labelled segments, a
   assert.equal(open.keep.dataset.ssSay, "Keep these for First: Activity Hidden");
 });
 
+test("a choice of colours shows each option's colour as a ringed swatch before its name, which stays its label", () => {
+  const rule = BASE.match(/^  \.tweaks \.seg i \{[^}]*\}$/m);
+  assert.ok(rule && /border-radius: 3px/.test(rule[0]) && /box-shadow: 0 0 0 1px #8a8a94/.test(rule[0]), "a square chip with a grey ring, seen on the bar's black and on the chosen segment's white");
+  const [viewer] = barStates(true, "#f8f7f4|#ffffff").controls;
+  assert.deepEqual(viewer.seg.children.map((b) => [b.children[0].tag, b.children[0].style.backgroundColor, b.textContent]), [["i", "#f8f7f4", "Someone else"], ["i", "#ffffff", "The owner"]]);
+  const [plain] = barStates(true).controls;
+  assert.deepEqual(plain.seg.children.map((b) => b.children.length), [0, 0], "a choice with no data-swatches has words alone");
+  for (const [sw, why] of [["#f8f7f4", "past the colours given"], ["#f8f7f4|", "given a blank"], ["#f8f7f4|nope", "given what isn't a colour"]])
+    assert.deepEqual(barStates(true, sw).controls[0].seg.children.map((b) => b.children.length), [1, 0], `an option ${why} has no chip`);
+});
+
 function barLines(page, brief) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
   try {
@@ -565,6 +578,24 @@ function barLines(page, brief) {
     fs.rmSync(folder, { recursive: true, force: true });
   }
 }
+test("a choice's data-swatches gives one colour per option", () => {
+  const lines = (sw) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
+    try {
+      fs.mkdirSync(path.join(folder, "work")); fs.mkdirSync(path.join(folder, "draw"));
+      const choice = `<label>Background <input type="range" data-var="--bg" min="0" max="1" step="1" data-kind="choice" data-options="Beige|White" data-swatches="${sw}"></label>`;
+      fs.writeFileSync(path.join(folder, "work", "index.html"), ABOUT_FILLED.replace('<div class="tweaks-body">', `<div class="tweaks-body">\n${choice}`));
+      fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), "ask: x\n<!-- end brief -->\n");
+      const r = spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8", timeout: 20000 });
+      return r.stdout.split("\n").filter((l) => l.includes("data-swatches"));
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  };
+  for (const sw of ["#f8f7f4", "#f8f7f4|", "|#ffffff", ""]) assert.match(lines(sw).join("\n"), /data-swatches gives each of the 2 options its colour, in order/, `"${sw}" is flagged`);
+  assert.deepEqual(lines("#f8f7f4|#ffffff"), []);
+});
+
 test("a sample: line needs a Sample tag in every direction and the bar's note naming it; the bar holds 8 states at most", () => {
   const brief = "ask: a profile\nsample: 41 actions in 20 weeks\n<!-- end brief -->\n";
   const bare = barLines(ABOUT_FILLED, brief);
