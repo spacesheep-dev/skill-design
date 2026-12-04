@@ -2151,6 +2151,28 @@ test("two groups that cross with no frame under the other's box: the later one's
   assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
 });
 
+test("two groups whose frames sit among each other: the later one moves down as one, under the earlier box, in a few moves", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html");
+  // A on the diagonal, B on the other one: each group's box takes in a frame of the other's.
+  const was = { first: [0, 0], second: [1600, 0], third: [0, 2000], fourth: [1600, 2000] };
+  fs.writeFileSync(file, grouping(withFourth(BASE), { first: "A", fourth: "A", second: "B", third: "B" }, was));
+  const t = Date.now();
+  assert.equal(fold(["push"]).status, 0);
+  assert.ok(Date.now() - t < 20000);
+  const page = fs.readFileSync(file, "utf8"), at = placesOf(page), block = page.match(GROUPS_BLOCK);
+  assert.deepEqual([at.first, at.fourth], [was.first, was.fourth], "A, first in reading order, stays");
+  assert.deepEqual([at.second[0], at.third[0]], [1600, 0], "B keeps its columns: nothing goes right");
+  assert.equal(at.third[1] - at.second[1], 2000, "B moves as one");
+  const boxes = boxesOf(block[6]).map(([name, x, y, w, h]) => ({ name, x: x + +block[2], y: y + +block[3] - 64, w, h: h + 64 }));
+  assert.deepEqual(boxes.map((b) => b.name), ["A", "B"]);
+  const [a, b] = boxes;
+  assert.equal(a.y + a.h + 64, b.y, "B's box, name included, starts 64 px under A's");
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
+});
+
 test("a frame with no about block keeps room over it for its label row at 10% zoom (27 px on screen) inside its group's box", () => {
   const { folder, fold } = setup();
   assert.equal(fold(["start", "--new", "Poster"]).status, 0);
