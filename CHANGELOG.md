@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.61
+
+- A choice of colours on the Prototype bar (a background, an accent) shows each option's colour as a chip before its name, like a palette. The page gives the colours with `data-swatches="#f8f7f4|#ffffff|…"` on the choice, one per option, in the order of its `data-options`; the starter's bar comment shows how. Each chip is 20 by 12 px with a 1 px grey ring, so a white or near-black option stays visible on the bar's black and on the chosen segment's white. The option's name stays the button's words and its accessible name; a value the browser can't read as a colour gets no chip. check.js flags a choice whose `data-swatches` count differs from its options, or that has a blank entry. A page made before this release keeps its own bar script, so it shows chips once that script is written again. shepherd.html may be 33,000 characters (was 32,500).
+
 ## v1.2.60
 
 - A round's line no longer cuts across frames, their label rows or about blocks' words when a version sits beside its parent's row or above it. Before, `fold.js` drew every line as if the version sat below: up to a turn, across, and up into the parent, so a version moved up beside its parent got a line through the row's frames and words. Now such a line, and any line whose plain route and detour are both blocked, takes the shortest way with the fewest turns along the gaps between frames, about blocks and group names, 24 px clear of each, from the parent's bottom or side to the version's top or side; a line with no clear way is left out. The plain route and its detour also keep off other frames' label rows now. Lines end square, so no dot shows at a line's start; an older page gets the square ends at its next push or save. references/directions.md (Groups, Rounds) says a version can be moved anywhere and its line follows.
