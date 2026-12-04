@@ -1340,19 +1340,16 @@ test("a round's line goes round the frames and about blocks between a parent and
   assert.deepEqual(end, [2240, 800], "it ends at Task's bottom middle");
   assert.ok(runs.some(([[x1], [x2]]) => x1 === x2 && x1 > 1280 && x1 < 1600), "it runs down the gap between Command's and Public's columns");
   assert.equal(withLines(out), out, "drawn again, the same");
-  // A frame only 50 px under the parent: the turn moves into that 50 px, so the line still goes round.
-  const near = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, 850) + sec("public", 1600, 850) + sec("empty", 3200, 850) +
-    sec("panel", 1600, 2400, ' data-version-of="task" data-round="2"') + `</div>\n`;
-  const close = roundRuns(withLines(near));
-  keepsOff(close.runs, [[1600, 850, 1280, 800], [0, 850, 1280, 800], [3200, 850, 1280, 800]]);
-  assert.deepEqual(close.end, [2240, 800]);
-  assert.ok(close.runs.some(([[x1, y1], [x2, y2]]) => y1 === y2 && y1 > 800 && y1 < 850), "it turns between Task and the frame under it");
-  // 36 px under the parent, and 36 px over the version: each turn keeps LINE_CLEAR off the frame it passes.
-  const tight = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, 836) + sec("public", 1600, 836) + sec("empty", 3200, 836) +
-    sec("panel", 1600, 1672, ' data-version-of="task" data-round="2"') + `</div>\n`;
-  const snug = roundRuns(withLines(tight));
-  keepsOff(snug.runs, [[1600 - 24, 836 - 24, 1280 + 48, 800 + 48], [0 - 24, 836 - 24, 1280 + 48, 800 + 48], [3200 - 24, 836 - 24, 1280 + 48, 800 + 48]]);
-  assert.deepEqual(snug.end, [2240, 800]);
+  // A row only 50 px (or 36 px) under the parent: its label rows fill the gap under Task, so the line leaves by
+  // Task's side and comes down the gap between columns to the version's side, off every frame and label row.
+  for (const [row, version] of [[850, 2400], [836, 1672]]) {
+    const near = `<div data-ss-canvas-area>\n` + sec("home", 0, 0) + sec("task", 1600, 0) + sec("cmd", 0, row) + sec("public", 1600, row) + sec("empty", 3200, row) +
+      sec("panel", 1600, version, ' data-version-of="task" data-round="2"') + `</div>\n`;
+    const close = roundRuns(withLines(near));
+    keepsOff(close.runs, [0, 1600, 3200].map((x) => [x - 24, row - 270 - 24, 1280 + 48, 800 + 270 + 48]));
+    assert.deepEqual([close.runs[0][0], close.end], [[2880, version + 400], [2880, 400]], `a row ${row - 800} px under: from the version's side to Task's`);
+    assert.ok(close.runs.some(([[x1], [x2]]) => x1 === x2 && x1 > 2880 && x1 < 3200), `a row ${row - 800} px under: down the gap between Public's and Empty's columns`);
+  }
 });
 
 test("a round's line never crosses a frame or an about block's words, its version beside its parent's row or over it", () => {
@@ -1372,6 +1369,20 @@ test("a round's line never crosses a frame or an about block's words, its versio
     assert.ok((sx === x || sx === x + 1280) && sy === y + 400 || sx === x + 640 && sy === y - 680, `${where}: it starts at the version's side or its about block's top`);
     assert.ok(end[0] === 0 || end[0] === 1280 || end[1] === 800 && end[0] === 640, `${where}: it ends at Home's side or bottom middle`);
     assert.equal(withLines(out), out, `${where}: drawn again, the same`);
+  }
+});
+
+test("a round's line to a version below its parent keeps off a third frame's label row", () => {
+  const { withLines } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "route", "bends", "withLines", "afterLast"]);
+  const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
+  // No about blocks: the version under Home, two columns over, and Task in the column between, on its row or above it.
+  for (const [task, version] of [[1120, 1120], [2050, 2244]]) {
+    const page = `<div data-ss-canvas-area>\n${sec("home", 0, 0)}${sec("task", 1600, task)}${sec("panel", 3200, version, ' data-version-of="home" data-round="2"')}</div>\n`;
+    const out = withLines(page), { runs, end } = roundRuns(out);
+    keepsOff(runs, [[0, 0, 1280, 800], [1600, task - 270, 1280, 800 + 270], [3200, version, 1280, 800]]);
+    assert.deepEqual(runs[0][0], [3840, version], `Task at ${task}: it starts at the version's top middle`);
+    assert.deepEqual(end, [640, 800], `Task at ${task}: and ends at Home's bottom middle`);
+    assert.equal(withLines(out), out, `Task at ${task}: drawn again, the same`);
   }
 });
 

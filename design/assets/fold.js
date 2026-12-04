@@ -1318,7 +1318,8 @@ function withLines(page) {
     const clear = (b) => (b.slugs ? !b.slugs.has(p.slug) && !b.slugs.has(v.slug) : b.of !== p.slug && b.of !== v.slug);
     // A version beside its parent (or above it) has no plain route: the line goes round by the lanes between the
     // boxes, as one does whose plain route and detour both cross a frame, a group or an about block's words.
-    const below = by - ay >= 2 * LINE_CLEAR, near = boxes.filter(clear);
+    // A frame's label row is over it, as the lane router takes it, so no route here crosses one either.
+    const below = by - ay >= 2 * LINE_CLEAR, near = boxes.filter(clear).map((b) => (b.frame ? { ...b, y: b.y - LABEL_ROW, h: b.h + LABEL_ROW } : b));
     let via = below ? detour(near, ax, ay, bx, by, mid) : null;
     if (!via && (!below || crosses(near, ax, mid, bx, mid) || crosses(near, ax, ay, ax, mid) || crosses(near, bx, mid, bx, by))) {
       // It may cross into the group either end is in, but not through that group's name, over its box.
