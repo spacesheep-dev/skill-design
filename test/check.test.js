@@ -461,6 +461,16 @@ test("Esc in the pager's menu closes it, not the frame, even with an Esc listene
   }
 });
 
+test("Esc on a control in the Prototype panel stays in the panel, with a frame open; on the panel's head it goes Back", () => {
+  const page = pagerPage(PAGER_FRAMES), body = page.doc.createElement("div"), seg = page.doc.createElement("button"), head = page.doc.createElement("summary");
+  body.className = "tweaks-body"; body.append(seg); page.bar.append(head, body);
+  page.location.hash = "#direction-ledger"; page.canvas("direction-ledger");
+  page.fire("keydown", seg, "Escape");
+  assert.equal(page.backs(), 0, "a segment's Esc is the panel's");
+  page.fire("keydown", head, "Escape");
+  assert.equal(page.backs(), 1, "the head's Esc goes Back");
+});
+
 test("a frame moved to another group redraws the pager's menu under it", () => {
   const page = pagerPage(PAGER_FRAMES);
   page.canvas(null);
@@ -663,12 +673,13 @@ function barStates(canvas, swatches) {
   return { controls, first, second, keep, tap: () => win.ssKeep({ target: keep }) };
 }
 
-test("the Prototype bar draws a choice or a named switch as labelled segments, and a tap sets every direction on the canvas, or the open one", async () => {
+test("the Prototype panel draws a choice as labelled segments and a switch as a toggle, and a tap sets every direction on the canvas, or the open one", async () => {
   assert.match(BASE, /<details class="tweaks" open>\n    <summary>Prototype<\/summary>/, "the bar is open from the start, titled Prototype");
   assert.ok(BASE.indexOf('<details class="tweaks"') > BASE.indexOf('<div class="export no-print">'), "it sits under the tabs' row, after Export");
   const bar = barStates(true), [viewer, activity] = bar.controls;
   assert.deepEqual(viewer.seg.children.map((b) => b.textContent), ["Someone else", "The owner"]);
-  assert.deepEqual(activity.seg.children.map((b) => b.textContent), ["Shown", "Hidden"], "a switch's data-options name its two segments");
+  assert.equal(activity.seg.tag, "button", "a switch is one toggle"); assert.equal(activity.seg.attrs.role, "switch"); assert.equal(activity.seg.attrs["aria-label"], "Activity");
+  assert.equal(activity.seg.attrs["aria-checked"], "false");
   assert.equal(viewer.seg.attrs.role, "radiogroup"); assert.equal(viewer.seg.attrs["aria-label"], "Viewer");
   assert.equal(viewer.lab.attrs["data-seg"], "", "its label hides the slider and its number");
   assert.deepEqual(viewer.seg.children.map((b) => b.attrs["aria-checked"]), ["true", "false"]);
@@ -678,7 +689,8 @@ test("the Prototype bar draws a choice or a named switch as labelled segments, a
   await bar.tap();
   assert.equal(bar.keep.dataset.ssSay, "Keep these for every direction: Viewer The owner", "Activity, untouched, isn't named");
   const open = barStates(false);
-  open.controls[1].seg.children[1].on.click();
+  open.controls[1].seg.on.click();
+  assert.equal(open.controls[1].seg.attrs["aria-checked"], "true", "the toggle turns on");
   assert.deepEqual([open.first.vals["--activity"], open.second.vals["--activity"]], ["1", undefined], "with First open, only First");
   await open.tap();
   assert.equal(open.keep.dataset.ssSay, "Keep these for First: Activity Hidden");
@@ -686,7 +698,7 @@ test("the Prototype bar draws a choice or a named switch as labelled segments, a
 
 test("a choice of colours shows each option's colour as a ringed swatch before its name, which stays its label", () => {
   const rule = BASE.match(/^  \.tweaks \.seg i \{[^}]*\}$/m);
-  assert.ok(rule && /border-radius: 3px/.test(rule[0]) && /box-shadow: 0 0 0 1px #8a8a94/.test(rule[0]), "a square chip with a grey ring, seen on the bar's black and on the chosen segment's white");
+  assert.ok(rule && /height: 32px/.test(rule[0]) && /box-shadow: inset 0 0 0 1px var\(--tw-off\)/.test(rule[0]), "a tile with a ring at 3:1, so white or near-black shows on the panel");
   const [viewer] = barStates(true, "#f8f7f4|#ffffff").controls;
   assert.deepEqual(viewer.seg.children.map((b) => [b.children[0].tag, b.children[0].style.backgroundColor, b.textContent]), [["i", "#f8f7f4", "Someone else"], ["i", "#ffffff", "The owner"]]);
   const [plain] = barStates(true).controls;
@@ -766,7 +778,8 @@ test("a chat button's show-direction opens the direction its id names, as its #d
 });
 
 test("the starter's kit lays out at its frame's width, and its switcher makes no tab of a view", () => {
-  const head = BASE.slice(0, BASE.indexOf("</head>"));
+  // The Prototype panel is the page's own, beside the frames, so the room it takes follows the window: only its block may ask.
+  const head = BASE.slice(0, BASE.indexOf("</head>")).replace(/\/\* controls: the Prototype panel[\s\S]*?\/\* shared:/, "");
   assert.doesNotMatch(head, /@media[^{]*width/, "a kit rule still asks the window's width");
   assert.match(head, /\.direction, \[data-ss-frame\] \{ container-type: inline-size; \}/);
   assert.match(BASE, /<div class="switcher-views" role="group" aria-label="Device views"><\/div>/);
@@ -1115,4 +1128,11 @@ test("in Chromium the check calls only the cuts with no sign of them cut off", {
     await page.waitForTimeout(3000);
     assert.deepEqual([...cut].sort(), Object.keys(rows).filter((id) => rows[id][1]).sort(), "cut: only words hidden with no sign");
   } finally { await browser.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("each <style> in base.html closes every rule it opens, so no block swallows the rules after it", () => {
+  for (const [, css] of BASE.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.equal(bare.split("{").length, bare.split("}").length);
+  }
 });
