@@ -912,7 +912,7 @@ function ssMirror() {
       if (seg) {
         seg.className = 'seg'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-label', name(i));
         opts(i).forEach((o, k) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = o;
-          const c = i.dataset.swatches?.split('|')[k]; if (c) { const s = document.createElement('i'); s.style.background = c; b.prepend(s); }
+          const s = document.createElement('i'); s.style.backgroundColor = i.dataset.swatches?.split('|')[k] || ''; if (s.style.backgroundColor) b.prepend(s); // a colour the browser takes, or none
           b.addEventListener('click', () => { i.ssTouched = at(); i.value = k; i.dispatchEvent(new Event('input')); }); seg.append(b); });
         i.after(seg); i.closest('label')?.setAttribute('data-seg', '');
       }

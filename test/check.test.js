@@ -509,7 +509,9 @@ function barStates(canvas, swatches) {
   const src = BASE.slice(BASE.indexOf("/* controls: the inputs"), BASE.indexOf("/* kit: the filters' fold button"));
   const el = (tag) => { const e = { tag, children: [], attrs: {}, on: {}, dataset: {}, isConnected: false, textContent: "" };
     e.setAttribute = (k, v) => { e.attrs[k] = String(v); }; e.getAttribute = (k) => e.attrs[k] ?? null;
-    e.addEventListener = (n, f) => { e.on[n] = f; }; e.append = (c) => e.children.push(c); e.prepend = (c) => e.children.unshift(c); e.style = {}; return e; };
+    e.addEventListener = (n, f) => { e.on[n] = f; }; e.append = (c) => e.children.push(c); e.prepend = (c) => e.children.unshift(c);
+    // as a browser's style: a colour it can't read leaves backgroundColor empty
+    let bg = ""; e.style = { get backgroundColor() { return bg; }, set backgroundColor(v) { bg = /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(v) ? v : ""; } }; return e; };
   const attrs = (o) => Object.assign(o, { a: {}, getAttribute: (k) => o.a[k] ?? null, hasAttribute: (k) => k in o.a, setAttribute: (k, v) => { o.a[k] = String(v); }, removeAttribute: (k) => { delete o.a[k]; } });
   const dir = (name) => { const vals = {}; return attrs({ dataset: { ssLabel: name }, vals, style: { setProperty: (k, v) => { vals[k] = v; } } }); };
   const first = dir("First"), second = dir("Second");
@@ -557,11 +559,11 @@ test("a choice of colours shows each option's colour as a ringed swatch before i
   const rule = BASE.match(/^  \.tweaks \.seg i \{[^}]*\}$/m);
   assert.ok(rule && /border-radius: 3px/.test(rule[0]) && /box-shadow: 0 0 0 1px #8a8a94/.test(rule[0]), "a square chip with a grey ring, seen on the bar's black and on the chosen segment's white");
   const [viewer] = barStates(true, "#f8f7f4|#ffffff").controls;
-  assert.deepEqual(viewer.seg.children.map((b) => [b.children[0].tag, b.children[0].style.background, b.textContent]), [["i", "#f8f7f4", "Someone else"], ["i", "#ffffff", "The owner"]]);
+  assert.deepEqual(viewer.seg.children.map((b) => [b.children[0].tag, b.children[0].style.backgroundColor, b.textContent]), [["i", "#f8f7f4", "Someone else"], ["i", "#ffffff", "The owner"]]);
   const [plain] = barStates(true).controls;
   assert.deepEqual(plain.seg.children.map((b) => b.children.length), [0, 0], "a choice with no data-swatches has words alone");
-  const short = barStates(true, "#f8f7f4").controls[0];
-  assert.deepEqual(short.seg.children.map((b) => b.children.length), [1, 0], "an option past the colours given has none");
+  for (const [sw, why] of [["#f8f7f4", "past the colours given"], ["#f8f7f4|", "given a blank"], ["#f8f7f4|nope", "given what isn't a colour"]])
+    assert.deepEqual(barStates(true, sw).controls[0].seg.children.map((b) => b.children.length), [1, 0], `an option ${why} has no chip`);
 });
 
 function barLines(page, brief) {
@@ -590,7 +592,7 @@ test("a choice's data-swatches gives one colour per option", () => {
       fs.rmSync(folder, { recursive: true, force: true });
     }
   };
-  assert.match(lines("#f8f7f4").join("\n"), /data-swatches gives each of the 2 options its colour, in order/);
+  for (const sw of ["#f8f7f4", "#f8f7f4|", "|#ffffff", ""]) assert.match(lines(sw).join("\n"), /data-swatches gives each of the 2 options its colour, in order/, `"${sw}" is flagged`);
   assert.deepEqual(lines("#f8f7f4|#ffffff"), []);
 });
 
