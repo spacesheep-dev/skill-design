@@ -2132,7 +2132,7 @@ test("a group's name is written once, escaped, in its box", () => {
 // A fourth direction, Third's copy with no about block, after Third.
 const withFourth = (page) => page.replace(/(\n<section class="direction"[^>]*data-ss-id="direction-third"[\s\S]*?<\/section>\n)/, (m) => m + m.replace(/third/g, "fourth").replace(/Third/g, "Fourth"));
 
-test("two groups that cross with no frame under the other's box: the later one's frames move right, clear of the earlier box", () => {
+test("two groups that cross with no frame under the other's box: the later one's frames move right, 64 px clear of the earlier box", () => {
   const { folder, fold } = setup();
   assert.equal(fold(["start", "--new", "Poster"]).status, 0);
   const file = path.join(folder, "work", "index.html");
@@ -2140,13 +2140,13 @@ test("two groups that cross with no frame under the other's box: the later one's
   fs.writeFileSync(file, grouping(withFourth(BASE), { first: "Row", third: "Row", second: "Col", fourth: "Col" }, { first: [0, 2000], third: [3200, 2000], second: [1600, 0], fourth: [1600, 4000] }));
   assert.equal(fold(["push"]).status, 0);
   const page = fs.readFileSync(file, "utf8"), block = page.match(GROUPS_BLOCK);
-  // Row's box ends at 3200 + 1280 + 32 = 4512; Col's starts 16 px after it, 32 px left of its frames: 4560.
-  assert.deepEqual(placesOf(page), { first: [0, 2000], second: [4560, 0], third: [3200, 2000], fourth: [4560, 4000] });
-  assert.deepEqual(aboutPlaces(page).second, [4560, -680], "Second's about block moves with it");
+  // Row's box ends at 3200 + 1280 + 32 = 4512; Col's starts 64 px after it, 32 px left of its frames: 4608.
+  assert.deepEqual(placesOf(page), { first: [0, 2000], second: [4608, 0], third: [3200, 2000], fourth: [4608, 4000] });
+  assert.deepEqual(aboutPlaces(page).second, [4608, -680], "Second's about block moves with it");
   const boxes = boxesOf(block[6]).map(([name, x, y, w, h]) => ({ name, x: x + +block[2], y: y + +block[3] - 64, w, h: h + 64 }));
   assert.deepEqual(boxes.map((b) => b.name), ["Row", "Col"]);
   const [row, col] = boxes;
-  assert.ok(row.x + row.w + 16 <= col.x, "the boxes, names included, never meet");
+  assert.equal(row.x + row.w + 64, col.x, "the boxes, names included, 64 px apart");
   assert.equal(fold(["push"]).status, 0);
   assert.equal(fs.readFileSync(file, "utf8"), page, "a second push changes nothing");
 });

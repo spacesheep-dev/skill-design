@@ -1360,11 +1360,11 @@ function arrange(page, dirs) {
     for (const g of groups) { for (const d of now) if (!g.slugs.includes(d.slug) && meet(g.zone, keep(d))) { hit = { g, d }; break; } if (hit) break; }
     if (!hit) {
       // Two boxes that meet with no frame of either under the other (one group's frames across the other's, as a
-      // cross): the later group's frames move right, GROUP_CLEAR past the earlier one's box.
+      // cross): the later group's frames move right, 2 * GROUP_PAD past the earlier one's box, so they read as two.
       const near = (z) => ({ x: z.x - GROUP_CLEAR, y: z.y - GROUP_CLEAR, w: z.w + 2 * GROUP_CLEAR, h: z.h + 2 * GROUP_CLEAR });
       const a = groups.find((g, i) => groups.slice(i + 1).some((b) => meet(near(g.zone), b.zone)));
       if (!a) break;
-      const b = groups.slice(groups.indexOf(a) + 1).find((q) => meet(near(a.zone), q.zone)), dx = a.zone.x + a.zone.w + GROUP_CLEAR - b.zone.x;
+      const b = groups.slice(groups.indexOf(a) + 1).find((q) => meet(near(a.zone), q.zone)), dx = a.zone.x + a.zone.w + 2 * GROUP_PAD - b.zone.x;
       for (const s of b.slugs) at.get(s).x += dx;
       continue;
     }
