@@ -773,7 +773,7 @@ function barLines(page, brief) {
     fs.rmSync(folder, { recursive: true, force: true });
   }
 }
-test("a choice's data-swatches gives one colour per option", () => {
+test("a choice's data-swatches gives one colour per option, and a choice of colours is told to give them", () => {
   const lines = (sw) => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
     try {
@@ -789,6 +789,21 @@ test("a choice's data-swatches gives one colour per option", () => {
   };
   for (const sw of ["#f8f7f4", "#f8f7f4|", "|#ffffff", ""]) assert.match(lines(sw).join("\n"), /data-swatches gives each of the 2 options its colour, in order/, `"${sw}" is flagged`);
   assert.deepEqual(lines("#f8f7f4|#ffffff"), []);
+  const nudge = (label, v) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "check-test-"));
+    try {
+      fs.mkdirSync(path.join(folder, "work")); fs.mkdirSync(path.join(folder, "draw"));
+      const choice = `<label>${label} <input type="range" data-var="${v}" min="0" max="1" step="1" data-kind="choice" data-options="Beige|White"></label>`;
+      fs.writeFileSync(path.join(folder, "work", "index.html"), ABOUT_FILLED.replace('<div class="tweaks-body">', `<div class="tweaks-body">\n${choice}`));
+      fs.writeFileSync(path.join(folder, "draw", "BRIEF.md"), "ask: x\n<!-- end brief -->\n");
+      return spawnSync(process.execPath, [CHECK, "-C", folder], { encoding: "utf8", timeout: 20000 }).stdout.includes("a choice of colours shows them as a palette");
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  };
+  assert.equal(nudge("Background", "--bg"), true, "a Background choice with no data-swatches is told to add them");
+  assert.equal(nudge("Accent", "--brand-accent"), true, "so is an accent");
+  assert.equal(nudge("Viewer", "--viewer"), false, "a choice that isn't of colours isn't");
 });
 
 test("a sample: line needs a Sample tag in every direction and the bar's note naming it; the bar holds 8 states at most", () => {

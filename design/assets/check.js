@@ -659,6 +659,7 @@ if (!only) {
       if (o.length < 2 || o.length > 4 || o.some((x) => !x.trim() || x.length > 14)) said(m, 'a choice has 2 to 4 options of at most 14 characters, in data-options="A|B|C"');
       else if (n("min") !== 0 || n("max") !== o.length - 1 || n("step") !== 1) said(m, `a choice of ${o.length} is min="0" max="${o.length - 1}" step="1"`);
       else if (at(m[3], "data-swatches") !== undefined && (at(m[3], "data-swatches").split("|").length !== o.length || at(m[3], "data-swatches").split("|").some((c) => !c.trim()))) said(m, `data-swatches gives each of the ${o.length} options its colour, in order: "#f8f7f4|#ffffff"`);
+      else if (at(m[3], "data-swatches") === undefined && /\b(background|ground|colou?rs?|accent|tint|palette|bg)\b/i.test(`${m[2]} ${v.slice(2).replace(/-/g, " ")}`)) said(m, `a choice of colours shows them as a palette: data-swatches="#f8f7f4|#ffffff" gives each of the ${o.length} options its colour, in order`);
       else values = o.length - 1;
     } else if (kind) said(m, `data-kind="${kind}": a control's kind is switch or choice`);
     else if (!(n("max") > n("min")) || !(n("step") > 0) || !["", "px", "rem", "em", "%"].includes(at(m[3], "data-unit") || "")) said(m, "a slider needs min below max, a step above 0, and data-unit px, rem, em, % or none");
