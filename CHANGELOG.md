@@ -2,6 +2,11 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.67
+
+- A choice of colours on the Prototype panel (a Background, an Accent) now has to name its colours. check.js flags a choice whose label or token says background, ground, colour, accent, tint, palette or bg and has no `data-swatches`, so the panel draws a palette of swatches instead of word buttons. SKILL.md's States paragraph says colours go in `data-swatches`.
+- Pages made before this keep word buttons until `data-swatches` is added to their colour choice by hand.
+
 ## v1.2.66
 
 - On a phone the Prototype panel loads folded to its one line at the top, with its values ("Beige · Dark · The owner"), instead of open with its rows above the design. The starter's markup no longer opens it; the panel's script opens it on a window wider than 41.5rem, the same edge where it moves to the side, so a phone never shows it open first. It does this once for each panel, so a panel someone folded or opened stays that way as the page changes. In Chromium, fresh loads at 390 and 664 px start folded (a 45 px line at 390) and 680 and 1440 px start open at 280 px.
