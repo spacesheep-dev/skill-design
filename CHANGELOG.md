@@ -2,6 +2,10 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.68
+
+- The skill's page shows its explainer: spacesheep.yaml names the space, `space: "@james/design-skill"`. It has three live directions made with the skill, the same request without it, and a comment turned into a change. Nothing in the skill's words or scripts changes.
+
 ## v1.2.67
 
 - A choice of colours on the Prototype panel (a Background, an Accent) now has to name its colours. check.js flags a choice whose label or token says background, ground, colour, accent, tint, palette or bg and has no `data-swatches`, so the panel draws a palette of swatches instead of word buttons. SKILL.md's States paragraph says colours go in `data-swatches`.
