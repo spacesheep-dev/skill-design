@@ -699,7 +699,7 @@ function fold() {
   });
   const dirs = [...frame.matchAll(/data-ss-id="direction-([a-z0-9-]+)"/g)].map((m) => m[1]);
   // The groups' boxes, as the frames stand in the frame: so a fold never takes them off the page.
-  return { html: roundKit(grouped(html)), status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
+  return { html: roundKit(grouped(coded(html))), status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
 }
 // Agent cursors, sent to the space's agent door (POST /api/space/<id>/agents): one per helper drawing now, at the
 // top-left of the first block of the part it wrote last, saying that part's status line. A helper's parts are its
@@ -783,12 +783,12 @@ function retire() {
   return `the last build's frame and parts are put aside in ${to}: edit work/index.html, and a save sends it as it is`;
 }
 // A direction card's ⋯ menu, for a name as it is written in the section's data-ss-label: Use this ("Use <name>"),
-// Another round ("Another round of <name>") and Design review ("Design review of <name>": a review of that frame
+// Another round ("Another round of <name>: 3 more below it") and Design review ("Design review of <name>": a review of that frame
 // against the design laws, references/laws.md), each said in the chat as the person.
 function cardMenu(n) {
   return `<div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for ${n}">⋯</button>` +
   `<div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use ${n}" title="Use ${n}"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button>` +
-  `<button type="button" class="round" role="menuitem" data-ss-say="Another round of ${n}" title="Another round of ${n}">Another round</button>` +
+  `<button type="button" class="round" role="menuitem" data-ss-say="Another round of ${n}: 3 more below it" title="Another round of ${n}: 3 more below it">Another round</button>` +
   `<button type="button" class="review" role="menuitem" data-ss-say="Design review of ${n}" title="Design review of ${n}">Design review</button></div></div>`;
 }
 // The starter's placeholders keep its names (part:first, part:second, part:third) until fold.js renames each
@@ -815,7 +815,7 @@ function nameParts() {
       .replace(`data-ss-id="${old}-about-drawing"`, `data-ss-id="${to.slug}-about-drawing"`).replace(/What .*? is for and how to try it/, () => `What ${to.label} is for and how to try it`);
   }));
   // Then the groups' boxes, round their frames as they now stand.
-  named = roundKit(grouped(named));
+  named = roundKit(grouped(coded(named)));
   if (named !== page) rework(named);
 }
 // A new build drawn straight into work/index.html, not as parts: no part marker is left, so no part's status
@@ -1174,9 +1174,38 @@ function directionsOf(html) {
     const frame = attrOf(m[0], "data-ss-frame"), raw = /^(\d{1,5})x(\d{1,5})$/i.exec(frame || "");
     const size = FRAME_SIZES[frame] || (raw ? [+raw[1], +raw[2]] : [null, null]);
     out.push({ slug: (m[0].match(/data-ss-id="direction-([a-z0-9-]+)"/) || [])[1], start: m.index, end, frame,
-      view: attrOf(m[0], "data-view-of"), of: attrOf(m[0], "data-version-of"), object: /\sdata-object(?=[\s=>])/i.test(m[0]), round: num(attrOf(m[0], "data-round")), label: attrOf(m[0], "data-ss-label"), group: attrOf(m[0], "data-ss-group"),
+      view: attrOf(m[0], "data-view-of"), of: attrOf(m[0], "data-version-of"), object: /\sdata-object(?=[\s=>])/i.test(m[0]), round: num(attrOf(m[0], "data-round")), label: attrOf(m[0], "data-ss-label"), code: (attrOf(m[0], "data-ss-code") || "").trim(), group: attrOf(m[0], "data-ss-group"),
       x: num(attrOf(m[0], "data-ss-x")), y: num(attrOf(m[0], "data-ss-y")), w: size[0], h: size[1] });
     open.lastIndex = end;
+  }
+  return out;
+}
+// Each direction's code, data-ss-code, which the canvas shows in the box beside it, and the person says ("make B2
+// bolder"): A, B, C for the directions, then their parent's and a count for a round's versions: B1, B2, B3 of B, and
+// B2a, B2b of B2. A code is given once and kept, so none moves when a direction comes or goes, and another round of B
+// goes on at B4. A copy of a code already on the page is given its own; a view has its direction's.
+const letters = (n) => (n > 26 ? letters(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + ((n - 1) % 26));
+const lettersAt = (s) => [...s.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+function coded(page) {
+  const all = directionsOf(page), dirs = all.filter((d) => !d.view), used = new Set(), of = new Map();
+  for (const d of dirs) if (/^[A-Za-z0-9]{1,6}$/.test(d.code) && !used.has(d.code)) { used.add(d.code); of.set(d, d.code); }
+  const last = (re, count) => Math.max(0, ...[...used].map((c) => { const m = re.exec(c); return m ? count(m[1]) : 0; }));
+  const give = (d, seen) => {
+    if (of.has(d)) return of.get(d);
+    const p = d.of && dirs.find((x) => x.slug === d.of), up = p && !seen.includes(p) ? give(p, [...seen, d]) : null;
+    const code = !up ? letters(last(/^([A-Z]+)$/, lettersAt) + 1)
+      : /\d$/.test(up) ? up + letters(last(new RegExp(`^${up}([a-z]+)$`), lettersAt) + 1).toLowerCase()
+      : up + (last(new RegExp(`^${up}(\\d+)$`), Number) + 1);
+    used.add(code); of.set(d, code);
+    return code;
+  };
+  for (const d of [...dirs.filter((x) => !x.of), ...dirs.filter((x) => x.of)]) give(d, [d]);
+  let out = page;
+  for (const d of all.slice().reverse()) {
+    const p = d.view ? dirs.find((x) => x.slug === d.view) : d, code = p && of.get(p);
+    if (!code || code === d.code) continue;
+    const tag = out.slice(d.start).match(/^<section\b[^>]*>/)[0], bare = tag.replace(/\sdata-ss-code(?:="[^"]*")?(?=[\s>])/, "");
+    out = out.slice(0, d.start) + bare.replace(/>$/, ` data-ss-code="${code}">`) + out.slice(d.start + tag.length);
   }
   return out;
 }
@@ -1687,9 +1716,11 @@ function rounded(page, parent, names) {
     if (style < 0 || (head >= 0 && style > head)) return { error: "round: the page has no <style> in its <head> for the lines' rules" };
     out = out.slice(0, style) + baseHtml().match(/  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//)[0] + "\n" + out.slice(style);
   } else out = roundKit(out);
-  const focused = withFocus(grouped(withLines(out)), "all");
+  const focused = withFocus(grouped(withLines(coded(out))), "all");
   if (focused === null) return { error: "round: the page has no <head> to put the canvas's focus in" };
-  return { page: focused, parent: p, versions, tokens: home !== null };
+  const codes = new Map(directionsOf(focused).map((d) => [d.slug, d.code]));
+  for (const v of versions) v.code = codes.get(v.slug);
+  return { page: focused, parent: { ...p, code: codes.get(p.slug) }, versions, tokens: home !== null };
 }
 if (cmd === "round") {
   const parent = plain("parent", argv[1]) || "", names = argv.slice(2).map((n) => plain("name", n).trim());
@@ -1701,9 +1732,9 @@ if (cmd === "round") {
   const frame = read("draw/frame.html"), framed = frame === null ? null : rounded(frame, made.parent.slug, names);
   if (framed && framed.error) { console.error(`${framed.error} (in draw/frame.html, the writer's frame)`); process.exit(2); }
   if (!rework(made.page) || (framed && !swap("draw/frame.html", framed.page))) process.exit(2);
-  const list = made.versions.map((v) => v.name);
+  const list = made.versions.map((v) => `${v.code} ${v.name}`);
   const said = list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0];
-  console.log(`round: ${said} under ${made.parent.label || made.parent.slug}, in a new row joined to it by lines (${made.versions.map((v) => v.slug).join(", ")}), ${made.tokens ? "each with its tokens" : `with no tokens: the page has no rule for [data-ss-id="direction-${made.parent.slug}"], so set each version's`}; the canvas shows every direction; nothing pushed`);
+  console.log(`round: ${said} under ${made.parent.code} ${made.parent.label || made.parent.slug}, in a new row joined to it by lines (${made.versions.map((v) => v.slug).join(", ")}), ${made.tokens ? "each with its tokens" : `with no tokens: the page has no rule for [data-ss-id="direction-${made.parent.slug}"], so set each version's`}; the canvas shows every direction; nothing pushed`);
   process.exit(0);
 }
 // Its own space, only when the person asks for one in words: the page with that direction alone (its views with it),

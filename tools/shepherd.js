@@ -12,12 +12,14 @@ const path = require("path");
 const ASSETS = path.join(__dirname, "..", "design", "assets");
 const OUT = path.join(ASSETS, "shepherd.html");
 
-// The slim switcher. Each run of the page's scripts (a live push runs them again) replaces the last run's
+// The slim switcher (on the bar, Esc goes Back and a tab's number opens its direction). Each run of the page's scripts (a live push runs them again) replaces the last run's
 // functions; the document's listeners go in once and call the newest.
 const SWITCHER_JS = `(() => {
   const q = (s) => document.querySelector(s), ch = (x) => x.hasAttribute('data-chosen');
   const all = () => [...document.querySelectorAll('section.direction:not([data-view-of])')];
   const label = (d) => d.dataset.ssLabel || d.dataset.ssId || '';
+  const called = (d) => (d.dataset.ssCode ? d.dataset.ssCode + ' · ' : '') + label(d);
+  const cv = () => (window.ss && window.ss.canvas) || {};
   const byId = (id) => !!id && (document.getElementById(id) || q('[data-ss-id="' + CSS.escape(id) + '"]'));
   const dirAt = (at) => at && all().find((d) => d === at || d.contains(at));
   const canvas = () => !!q('[data-ss-canvas-area]');
@@ -28,9 +30,10 @@ const SWITCHER_JS = `(() => {
     const dirs = all();
     return dirAt(byId(id)) || dirs.find((d) => d.hasAttribute('data-default')) || dirs[0];
   }
+  const pillOf = window.ssPillOf = (u) => all().find((x) => 'Use ' + label(x) === u.dataset.ssSay);
   function pills() {
     document.querySelectorAll('.use-this').forEach((u) => {
-      const d = all().find((x) => 'Use ' + label(x) === u.dataset.ssSay), on = !!d && ch(d);
+      const d = pillOf(u), on = !!d && ch(d);
       u.toggleAttribute('data-chosen', on);
       u.disabled = on;
       const m = u.closest('.card-menu');
@@ -38,12 +41,12 @@ const SWITCHER_JS = `(() => {
     });
   }
   const lineOf = (d) => {
-    const c = (window.ss && window.ss.canvas) || {}, o = c.open && dirAt(byId(c.open));
+    const c = cv(), o = c.open && dirAt(byId(c.open));
     const p = o && q('.about[data-about-of="' + CSS.escape(o.dataset.ssId.slice(10)) + '"] .about-intro');
     return (p && p.textContent.replace(/\\s+/g, ' ').trim()) || (d && d.dataset.line) || '';
   };
   function frame() {
-    const c = (window.ss && window.ss.canvas) || {};
+    const c = cv();
     const ln = q('.switcher-line'), t = lineOf(pick());
     if (ln && ln.textContent !== t) ln.textContent = t;
     const back = q('.frame-back'), bar = q('.switcher'), use = q('.frame-use'), round = q('.frame-round');
@@ -54,7 +57,7 @@ const SWITCHER_JS = `(() => {
       use.hidden = !on;
       if (on) { use.dataset.ssSay = use.title = 'Use ' + label(d); use.toggleAttribute('data-chosen', ch(d)); use.disabled = ch(d); }
     }
-    if (round) { round.hidden = !on; if (on) round.dataset.ssSay = round.title = 'Another round of ' + label(d); }
+    if (round) { round.hidden = !on; if (on) round.dataset.ssSay = round.title = 'Another round of ' + label(d) + ': 3 more below it'; }
     pills();
   }
   function show() {
@@ -71,7 +74,7 @@ const SWITCHER_JS = `(() => {
       const b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('role', 'tab');
-      b.textContent = label(d);
+      b.textContent = called(d);
       if (ch(d)) b.dataset.chosen = '';
       b.addEventListener('click', () => open(d));
       return b;
@@ -80,12 +83,11 @@ const SWITCHER_JS = `(() => {
   }
   const stale = () => {
     const t = q('.switcher-tabs'), dirs = all();
-    return !!t && (t.children.length !== dirs.length || dirs.some((d, i) => t.children[i].textContent !== label(d)
+    return !!t && (t.children.length !== dirs.length || dirs.some((d, i) => t.children[i].textContent !== called(d)
       || ch(t.children[i]) !== ch(d)));
   };
   window.ssFrame = frame;
   window.ssShow = show;
-  window.ssPillOf = (u) => all().find((x) => 'Use ' + label(x) === u.dataset.ssSay);
   if (!window.ssSlimHeard) {
     window.ssSlimHeard = true;
     document.addEventListener('ss:canvas', () => window.ssFrame());
@@ -100,19 +102,18 @@ const SWITCHER_JS = `(() => {
       if (d) open(d);
     }, true);
   }
-  // On the bar: Esc goes Back, a tab's number opens its direction.
   if (!window.ssSlimKeys) {
     window.ssSlimKeys = true;
     addEventListener('keydown', (e) => {
-      const t = e.target, k = e.key, c = window.ss && window.ss.canvas, d = all()[k - 1], b = q('.frame-back');
+      const t = e.target, k = e.key, c = cv(), d = all()[k - 1], b = q('.frame-back');
       if (!t.closest || !t.closest('.switcher') || !canvas() || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (k === 'Escape' && c && c.open && b && t.closest('button,a,summary')) { e.preventDefault(); b.click(); }
+      if (k === 'Escape' && c.open && b && t.closest('button,a,summary')) { e.preventDefault(); b.click(); }
       else if (/^[1-9]$/.test(k) && d && t.closest('[role=tab]')) { e.preventDefault(); open(d); }
     }, true);
   }
   if (window.ssSlimWatch) window.ssSlimWatch.disconnect();
   window.ssSlimWatch = new MutationObserver(() => { if (stale()) draw(); else pills(); });
-  window.ssSlimWatch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-line', 'data-ss-id', 'data-chosen'] });
+  window.ssSlimWatch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-ss-code', 'data-line', 'data-ss-id', 'data-chosen'] });
   draw();
 })();`;
 

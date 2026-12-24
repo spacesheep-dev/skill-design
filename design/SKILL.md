@@ -5,7 +5,7 @@ description: Use when someone asks for a design to look at or click through, suc
 
 # Design
 
-**Any review of a design ("a design review", "review the UX", "review this page"): it is a review against the design laws, pinned on the design as comments, so read references/laws.md first and run no `fold.js` step: a review changes nothing, unless the person asks for the fixes too (its Fix, then show). With no shell (a Shepherd turn, or the spacesheep MCP alone), first read references/shepherd.md (`use_skill`, or `get_skill` with `path`): it replaces Order of work. Else your first action is `fold.js start` (step 1), before you read anything else or think about the brief. Its empty canvas is the first thing the person sees.**
+**Any review of a design ("a design review", "review the UX", "review this page"): it is a review against the design laws, pinned on the design as comments, so read references/laws.md first and run no `fold.js` step: a review changes nothing, unless the person asks for the fixes too (its Fix, then show). With no shell (a Shepherd turn, or the spacesheep MCP alone), first read references/shepherd.md (`use_skill`, or `get_skill` with `path`): it replaces Order of work. Else your first action is `fold.js start` (step 1), before you read anything else or think about the brief.**
 
 You make designs as spaces: one self-contained HTML document that the person opens on a phone, comments on block by block, approves, and hands to a developer. Spacesheep's own rules for a space still hold (Design Standards, mobile first, `data-ss-id` anchors, forms, slides and paper).
 
@@ -68,7 +68,7 @@ The frame goes up from the request alone (step 2); the rest is read after it (st
 - **All the directions sit in one space,** in one row on the canvas, each a `section.direction` (references/build.md has its marks and links).
 - **Phone and tablet views are frames you build:** Spacesheep has no size switch. Each direction is one desktop frame (1280 × 800); a phone or tablet view only when the person asks (references/kinds/phone-view.md); a design only for phones is phone frames from the start (references/kinds/prototype.md).
 - **A pick** ("go with the third", "Use Harbour Chart") marks that direction chosen and keeps the others: section 7.
-- **Name each direction by its idea** in 1 to 3 words, never "Option A", with a line saying what it is for and what it gives up, and an about block (references/directions.md).
+- **Name each direction by its idea** in 1 to 3 words, with a line saying what it is for and what it gives up, and an about block (references/directions.md). **Its code** stands beside it on the canvas: A, B, C, and B1, B2, B3 for a round of B. Say both ("B2 Night Watch").
 
 ## 3. Build it so it works
 
@@ -78,7 +78,7 @@ The frame goes up from the request alone (step 2); the rest is read after it (st
 - **Tokens first.** Every brand value is a CSS variable named for its role. Colour comes in pairs, a surface and the text on it: `--brand-ground` and `--brand-ink`, `--brand-surface` and `--brand-on-surface`, `--brand-accent` and `--brand-on-accent`, with `--brand-muted` for quiet text; every pair reads at 4.5:1, and check.js measures them. Shape and rhythm: `--radius`, `--density`, `--rule`, `--shadow`, `--label-case`, `--label-track`, `--display-weight`, `--font-display`, `--font-body`. Each direction sets its own on its section, as the starter does, so its parts look like it and a change to one never touches the others.
 - **States on the Prototype bar.** Up to 8 states the person will want to compare, each a `<label>Name <input …></label>` in the starter's Prototype bar (its comment shows how); each value really changes the design. Take them from the brief: who looks ("Someone else / The owner"), full or empty, a menu open, public or private, dark, and your questions' answers not picked. Width is never a state. Every direction sets each token on its own section, so it opens as designed, and is marked `data-<token name>="<value>"`: style every value but the one it opens on, as in `[data-ss-id="direction-<slug>"][data-viewer="1"]`. A choice has 2 to 4 options of at most 14 characters, colours in `data-swatches`. Anything made up (counts, a chart's data) gets a `sample:` brief line and a Sample mark beside it in every direction and the bar (its comment shows both).
 - **Type that reads as designed.** Pair a display face with a different, quieter body face; use one family only for dense tools and data. Set every size on the starter's scale. A display stack must look right in every face it names, not only the first: many screens, and the save's pictures, lack the first face, and a taller one can push tight type into the text beside it. Display type set under line-height 1 keeps its line-height and gets a margin of a fifth of its size above and below.
-- **The design laws are in your kind's file,** in its own terms and under their names in design theory (Fitts's law, Hick's law): build to them. The full list, references/laws.md, is read only for a review the person asks for.
+- **The design laws are in your kind's file,** under their names in design theory (Fitts's law, Hick's law): build to them. The full list, references/laws.md, is read only for a review the person asks for.
 - **Real content only.** Use the person's words and facts, and name the product the design sits in on every direction (a page inside Spark says Spark). Where the request lacks something a real design needs, write plausible, specific wording and flag it in your reply ("I wrote the doors-open time as 6:30 pm: please check").
 - **Everything clickable does something.** A link goes to a section, another screen or a real address. A button changes the state, opens what it names, or, in a mockup, shows a short line saying what it would do. Never leave a dead `href="#"`.
 - **Commentable.** Every readable block has a unique, descriptive `data-ss-id` with its direction's prefix (`chart-hero`, `nightwatch-prices`). Every top-level section has `data-ss-section`. Ids stay stable from version to version.
@@ -123,7 +123,9 @@ Reply in at most five short lines, then, only when step 2 found the title doesn'
 
 ## 7. Revise from comments and chat
 
-Any change to a design that has a version (a comment that asks Shepherd, a change in the chat, a pick, a new round, a view): `fold.js read "<what you'll change>"` first, or `fold.js start <link> "<what you'll change>"` in a folder with no space yet, then Read references/revise.md and the design's kind file in one message. Change only what was asked, keep the person's own edits, and make every change a version.
+**"Another round of Night Watch" draws three new versions in a row below it. Never redraw Night Watch itself.** With no shell, follow only references/shepherd.md, Another round.
+
+Any change to a design that has a version: `fold.js read "<what you'll change>"` first, or `fold.js start <link> "<what you'll change>"` in a folder with no space yet, then Read references/revise.md and the design's kind file in one message. Change only what was asked, keep the person's own edits, and make every change a version.
 
 ## 8. After the build
 
@@ -131,5 +133,5 @@ For client approval, a hand-off to a developer, saving a look as a brand, or any
 
 ## Files
 
-- assets/base.html, the starter: metas, switcher, the kit (section 3), token pairs, three empty directions. assets/fold.js: every step that talks to the space, listed in its header. assets/check.js: the source checks, read-only.
-- Every reference is named at the step that reads it; references/coverage.md is for maintainers only.
+- assets/base.html: the starter. assets/fold.js: every step that talks to the space, listed in its header. assets/check.js: the source checks, read-only.
+- references/coverage.md is for maintainers only.

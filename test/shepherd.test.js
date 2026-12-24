@@ -213,6 +213,40 @@ test("each section runs from its opening tag to the </section> after its own par
   }
 });
 
+// 24 Dec 2026: "Another round of Warm Editorial" in a Shepherd turn redrew Warm Editorial in place, since shepherd.md
+// had no round of its own and revise.md's is fold.js's.
+test("a Shepherd turn's round adds a row where fold.js round puts one, and never touches the direction it came from", () => {
+  const read = (p) => fs.readFileSync(path.join(__dirname, "..", "design", p), "utf8");
+  const md = read("references/shepherd.md"), fold = read("assets/fold.js");
+  const round = md.slice(md.indexOf("## Another round"), md.indexOf("## Through the MCP"));
+  assert.match(round, /never redraw it in place/);
+  assert.match(round, /Three, or the number they name \(1 to 5\)/);
+  // The same places as fold.js: the gap under the lowest frame, the about block's lift, the gap between frames.
+  const [, row, frame] = fold.match(/const ROW_GAP = (\d+), FRAME_GAP = (\d+);/).map(Number), lift = +fold.match(/const ABOUT_LIFT = (\d+);/)[1];
+  assert.ok(round.includes(`plus ${row + lift}. On a page with no about blocks, plus ${row}.`), "the row's y");
+  assert.ok(round.includes(`width + ${frame} (${1280 + frame} on desktop)`), "the step across");
+  assert.ok(round.includes(`its y − ${lift}`), "the about block's y");
+  assert.ok(round.includes(`at x 0, 1600 and 3200, y ${800 + row + lift}, and their about blocks at y ${800 + row}`), "the example");
+  for (const mark of ["data-version-of=", "data-round=", "data-ss-canvas-area", "<!-- /part:"]) assert.ok(round.includes(mark), mark);
+  // SKILL.md, the words every turn has, says it too, and sends a turn with no shell here.
+  assert.match(read("SKILL.md"), /"Another round of Night Watch" draws three new versions in a row below it\. Never redraw Night Watch itself\.\*\* With no shell, follow only references\/shepherd\.md, Another round\./);
+  assert.match(read("references/revise.md"), /With no shell: references\/shepherd\.md, Another round\./);
+});
+
+test("each design keeps the code the canvas shows, and the tabs say it before the name", () => {
+  assert.deepEqual([...PAGE.matchAll(/data-ss-label="(\w+)" data-ss-code="(\w+)"/g)].map((m) => [m[1], m[2]]), [["First", "A"], ["Second", "B"], ["Third", "C"]]);
+  assert.ok(PAGE.includes("b.textContent = called(d);") && PAGE.includes("textContent !== called(d)"), "drawn and compared the same way");
+  const md = fs.readFileSync(path.join(__dirname, "..", "design", "references", "shepherd.md"), "utf8");
+  assert.match(md, /Versions of B are B1, B2, B3, and the next round of B goes on at B4; versions of B2 are B2a, B2b, B2c\./);
+});
+
+test("Another round says what it does, on the button's title as in the chat, in every menu and on the bar", () => {
+  const menus = [...PAGE.matchAll(/class="round" role="menuitem" data-ss-say="([^"]*)" title="([^"]*)"/g)];
+  assert.deepEqual(menus.map((m) => m[1]), ["First", "Second", "Third"].map((n) => `Another round of ${n}: 3 more below it`));
+  for (const m of menus) assert.equal(m[2], m[1], "the viewer sends only a line the button shows");
+  assert.ok(PAGE.includes("round.dataset.ssSay = round.title = 'Another round of ' + label(d) + ': 3 more below it'"));
+});
+
 test("on the slim bar, which sits outside the canvas area, Esc on a tab goes Back and a tab's number opens its direction", () => {
   const js = scripts(PAGE)[0].match(/\/\* switcher: start \*\/[\s\S]*?\/\* switcher: end \*\//)[0];
   class El {
