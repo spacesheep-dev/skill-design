@@ -2,6 +2,14 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.69
+
+- Every design has a code, shown beside it on the canvas in place of its number: A, B, C, then B1, B2, B3 for a round of B and B2a, B2b, B2c for a round of B2. It is written in the space as `data-ss-code`, so it never changes when a design is added or taken away, and "make B2 bolder" names one design. The tabs and the frames menu show it too. `fold.js` gives a space made before this its codes on the next save. The canvas needs Spacesheep's side of this; until that is live it shows numbers as before.
+- Another round draws three new versions in a Shepherd turn too. They stand in a row of their own below everything on the canvas, the middle one right under the design they came from, and that design stays as it was. Before, a turn with no shell had no steps for a round, and Shepherd redrew the design in place. references/shepherd.md now has them, with the same places `fold.js round` uses; SKILL.md and revise.md say never to redraw the design itself.
+- The menu item and the bar's button say what they do: "Another round of Night Watch: 3 more below it", in the tooltip and in the chat. The button's label is still Another round.
+- Pages made before this keep the shorter line until `fold.js push` or `kit` brings them up to date. Shepherd reads the shorter line the same way.
+- A Shepherd turn's versions have no line drawn to the design they came from. `fold.js` draws it on its next save.
+
 ## v1.2.68
 
 - The skill's page shows its explainer: spacesheep.yaml names the space, `space: "@james/design-skill"`. It has three live directions made with the skill, the same request without it, and a comment turned into a change. Nothing in the skill's words or scripts changes.

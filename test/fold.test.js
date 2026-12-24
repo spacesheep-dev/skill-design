@@ -443,7 +443,7 @@ test("start says the next step, and push names the starter's placeholders after 
   // Only the first section and its about block change: its menu's name and lines, and its placeholders' markers, ids and
   // words. "second" keeps its names.
   const expected = edited.replace('aria-label="Menu for First"', 'aria-label="Menu for Night &amp; Watch"').replace('data-ss-say="Use First" title="Use First">', 'data-ss-say="Use Night &amp; Watch" title="Use Night &amp; Watch">')
-    .replace('data-ss-say="Another round of First" title="Another round of First">', 'data-ss-say="Another round of Night &amp; Watch" title="Another round of Night &amp; Watch">')
+    .replace('data-ss-say="Another round of First: 3 more below it" title="Another round of First: 3 more below it">', 'data-ss-say="Another round of Night &amp; Watch: 3 more below it" title="Another round of Night &amp; Watch: 3 more below it">')
     .replace('data-ss-say="Design review of First" title="Design review of First">', 'data-ss-say="Design review of Night &amp; Watch" title="Design review of Night &amp; Watch">').replace('<!-- part:first --><div class="drawing" data-ss-id="first-drawing"><h2>First</h2>', '<!-- part:night-watch --><div class="drawing" data-ss-id="night-watch-drawing"><h2>Night &amp; Watch</h2>').replace("<!-- /part:first -->", "<!-- /part:night-watch -->")
     // and its about block, which follows its slug and name
     .replace('data-about-of="first" data-ss-id="first-about"', 'data-about-of="night-watch" data-ss-id="night-watch-about"')
@@ -486,7 +486,7 @@ test("push names each pill after its section word for word, a name with $&, $` o
     const section = named.match(new RegExp(`<section\\b[^>]*data-ss-id="direction-${slug}"[\\s\\S]*?</section>`));
     assert.ok(section, `section ${slug}`);
     assert.ok(section[0].includes(`data-ss-say="Use ${name}" title="Use ${name}">`), `Use this of ${slug}: ${section[0].match(/<button[^>]*class="use-this[^>]*>/)}`);
-    assert.ok(section[0].includes(`data-ss-say="Another round of ${name}" title="Another round of ${name}">`) && section[0].includes(`aria-label="Menu for ${name}"`), `menu of ${slug}`);
+    assert.ok(section[0].includes(`data-ss-say="Another round of ${name}: 3 more below it" title="Another round of ${name}: 3 more below it">`) && section[0].includes(`aria-label="Menu for ${name}"`), `menu of ${slug}`);
     assert.ok(section[0].includes(`<h2>${name}</h2>`), `heading of ${slug}`);
   }
 });
@@ -1266,7 +1266,7 @@ test("round puts each version in a row of its own below everything, joined to it
   const file = path.join(folder, "work", "index.html"), before = fs.readFileSync(file, "utf8"), pushes = sent().length;
   const r = fold(["round", "second", "Bolder", "Quieter", "Wider"]);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /^round: Bolder, Quieter and Wider under Second, in a new row joined to it by lines \(bolder, quieter, wider\), each with its tokens; the canvas shows every direction; nothing pushed$/m);
+  assert.match(r.stdout, /^round: B1 Bolder, B2 Quieter and B3 Wider under B Second, in a new row joined to it by lines \(bolder, quieter, wider\), each with its tokens; the canvas shows every direction; nothing pushed$/m);
   const page = fs.readFileSync(file, "utf8"), all = sectionsOf(page);
   assert.deepEqual(all.slice(0, 3), sectionsOf(before), "the first round's sections are as they were");
   const versions = all.slice(3);
@@ -1279,7 +1279,7 @@ test("round puts each version in a row of its own below everything, joined to it
     const s = versions.find((x) => attr(x, "data-ss-id") === `direction-${v}`);
     const n = v[0].toUpperCase() + v.slice(1);
     assert.ok(s.includes(`<div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for ${n}">⋯</button>`) &&
-      s.includes(`data-ss-say="Use ${n}" title="Use ${n}"><span class="use">Use this</span>`) && s.includes(`data-ss-say="Another round of ${n}" title="Another round of ${n}">Another round</button>`), `${v} has its menu`);
+      s.includes(`data-ss-say="Use ${n}" title="Use ${n}"><span class="use">Use this</span>`) && s.includes(`data-ss-say="Another round of ${n}: 3 more below it" title="Another round of ${n}: 3 more below it">Another round</button>`), `${v} has its menu`);
     assert.match(s, new RegExp(`<!-- part:${v} --><div class="drawing" data-ss-id="${v}-drawing">[\\s\\S]*<!-- /part:${v} -->`), `${v} has its empty part`);
     assert.ok(page.includes(`  [data-ss-id="direction-${v}"] { --brand-ink: #f2efe8; --brand-ground: #15171c; --brand-accent: #ffb703; --font-display: "Avenir Next", Futura, "Gill Sans", sans-serif; --font-body: "Avenir Next", "Segoe UI", sans-serif; }\n`), `${v} starts from Second's tokens`);
   }
@@ -1327,6 +1327,33 @@ const keepsOff = (runs, boxes) => {
       assert.ok(Math.max(x1, x2) <= x || Math.min(x1, x2) >= x + w || Math.max(y1, y2) <= y || Math.min(y1, y2) >= y + h,
         `the run ${[x1, y1, x2, y2]} keeps off the box at ${[x, y]}`);
 };
+// 24 Dec 2026: the person asked for a letter on each design, A, B, C, and A1, A2, A3 for a round of A.
+test("every design has a code that stays its own: A, B, C, a round's from its parent's, and none moves when one goes", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html"), html = () => fs.readFileSync(file, "utf8");
+  const codes = () => Object.fromEntries([...html().replace(/<!--[\s\S]*?-->/g, "").matchAll(/<section class="direction"[^>]*data-ss-id="[^>]*>/g)].map(([t]) => [t.match(/data-ss-id="direction-([^"]*)"/)[1], (t.match(/data-ss-code="([^"]*)"/) || [])[1]]));
+  // A page from before codes: the next push gives them, in page order, and a view its direction's.
+  const view = '<section class="direction" data-view-of="second" data-ss-frame="phone" data-ss-section data-ss-id="direction-second-phone" data-ss-label="Second · Phone" data-ss-x="1600" data-ss-y="1120"><!-- part:second-phone --><!-- /part:second-phone --></section>\n';
+  fs.writeFileSync(file, BASE.replace(/ data-ss-code="[^"]*"/g, "").replace("</section>\n\n</div>", () => `</section>\n\n${view}</div>`));
+  assert.ok(html().includes(view), "the view is in the page");
+  assert.equal(fold(["push"]).status, 0);
+  assert.deepEqual(codes(), { first: "A", second: "B", third: "C", "second-phone": "B" });
+  const once = html();
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(html(), once, "a second push changes nothing");
+  // Rounds count on from their parent's: B1, B2, B3, then B4; and of B2, B2a, B2b.
+  assert.match(fold(["round", "second", "Bolder", "Quieter", "Wider"]).stdout, /B1 Bolder, B2 Quieter and B3 Wider under B Second/);
+  assert.match(fold(["round", "second", "Taller"]).stdout, /B4 Taller under B Second/);
+  assert.match(fold(["round", "quieter", "Calm", "Still"]).stdout, /B2a Calm and B2b Still under B2 Quieter/);
+  assert.match(fold(["round", "calm", "Hush"]).stdout, /B2a1 Hush under B2a Calm/);
+  // One taken off the page leaves the others' as they are; a copy with its code, and a new direction, get their own.
+  const third = html().match(/<section class="direction"[^>]*data-ss-id="direction-third"[\s\S]*?<\/section>\n/)[0];
+  fs.writeFileSync(file, html().replace(/<section class="direction"[^>]*data-ss-id="direction-first"[\s\S]*?<\/section>\n/, "").replace(third, () => third + third.replace(/third/g, "fourth").replace(/Third/g, "Fourth").replace('data-ss-x="3200"', 'data-ss-x="4800"')));
+  assert.equal(fold(["push"]).status, 0);
+  assert.deepEqual(codes(), { second: "B", third: "C", fourth: "D", bolder: "B1", quieter: "B2", wider: "B3", taller: "B4", calm: "B2a", still: "B2b", hush: "B2a1", "second-phone": "B" });
+});
+
 test("a round's line goes round the frames and about blocks between a parent and its version, through the gap between columns", () => {
   const { withLines } = foldFns(["GROUPS", "GROUP_PAD", "placed", "footprints", "groupsOf", "meet", "arrange", "moved", "grouped", "FRAME_SIZES", "ABOUT_LIFT", "ABOUT_H", "aboutH", "liftOf", "ABOUT", "aboutsOf", "ROW_GAP", "attrOf", "num", "blanked", "directionsOf", "LINES", "LINE_CLEAR", "crosses", "detour", "route", "bends", "withLines", "afterLast"]);
   const sec = (slug, x, y, more = "") => `<section class="direction" data-ss-id="direction-${slug}" data-ss-frame="desktop" data-ss-x="${x}" data-ss-y="${y}"${more}><p>${slug}</p></section>\n`;
@@ -1740,7 +1767,7 @@ test("a push holds an image back until a save has carried it, then sends it", ()
   assert.equal(fold(["start", "--new", "Bikes"]).status, 0);
   fs.writeFileSync(path.join(root, "photo.png"), photoPng(60, 40));
   assert.equal(fold(["image", "lift", path.join(root, "photo.png")]).status, 0);
-  const page = '<!DOCTYPE html><title>Bikes</title><section class="direction" data-ss-id="direction-lift"><img src="assets/lift-1.jpg" alt="A bike"><img src="assets/lift-2.jpg" alt="Not made yet"></section>';
+  const page = '<!DOCTYPE html><title>Bikes</title><section class="direction" data-ss-id="direction-lift" data-ss-code="A"><img src="assets/lift-1.jpg" alt="A bike"><img src="assets/lift-2.jpg" alt="Not made yet"></section>';
   fs.writeFileSync(path.join(folder, "work", "index.html"), page);
   assert.equal(fold(["push"]).status, 0);
   const before = sent().filter((s) => s.html).pop().html;
@@ -1999,7 +2026,7 @@ test("each direction's menu has Design review, which asks for a review of that f
   // A menu written by hand: its closing tags on lines of their own, and an item of its own, which stays.
   const own = '<button type="button" class="notes" role="menuitem" data-ss-say="Review notes on Second">Review notes</button>';
   const hand = page.replace(review, "").replace('Another round</button></div></div>', 'Another round</button>\n  </div>\n</div>')
-    .replace('title="Another round of Second">Another round</button>', (m) => m + own);
+    .replace('title="Another round of Second: 3 more below it">Another round</button>', (m) => m + own);
   assert.match(hand, /Another round<\/button>\n  <\/div>\n<\/div>/);
   fs.writeFileSync(file, hand);
   assert.equal(fold(["kit"]).status, 0);

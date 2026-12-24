@@ -177,7 +177,7 @@
   /* the frame's own controls: Back while a direction is open full page (Esc does the same); the canvas area draws its own zoom */
   .frame-back, .frame-use, .frame-round { flex: none; }
   /* Use this and Another round, at the bar's right end while a direction is open: the primary key, then a secondary
-     one beside it, each saying its line ("Use <name>", "Another round of <name>") in the chat. The direction the person
+     one beside it, each saying its line ("Use <name>", "Another round of <name>: 3 more below it") in the chat. The direction the person
      chose (data-chosen) has its card's edge and its tab marked, and Use this says Chosen, pressed in. */
   .frame-use { margin-left: auto; }
   /* on a phone the tabs take a row of their own under Back and the pill, never a squeezed column */
@@ -554,18 +554,18 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   <!-- part:third-about --><p data-ss-id="third-about-drawing">What Third is for and how to try it, once it is drawn.</p><!-- /part:third-about -->
 </aside>
 
-<section class="direction" data-ss-frame="desktop" data-ss-section data-ss-id="direction-first" data-ss-thing="direction/first" data-ss-label="First" data-line="One line on what it leads with." data-ss-x="0" data-ss-y="0">
-  <div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for First">⋯</button><div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use First" title="Use First"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button><button type="button" class="round" role="menuitem" data-ss-say="Another round of First" title="Another round of First">Another round</button><button type="button" class="review" role="menuitem" data-ss-say="Design review of First" title="Design review of First">Design review</button></div></div>
+<section class="direction" data-ss-frame="desktop" data-ss-section data-ss-id="direction-first" data-ss-thing="direction/first" data-ss-label="First" data-ss-code="A" data-line="One line on what it leads with." data-ss-x="0" data-ss-y="0">
+  <div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for First">⋯</button><div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use First" title="Use First"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button><button type="button" class="round" role="menuitem" data-ss-say="Another round of First: 3 more below it" title="Another round of First: 3 more below it">Another round</button><button type="button" class="review" role="menuitem" data-ss-say="Design review of First" title="Design review of First">Design review</button></div></div>
   <!-- part:first --><div class="drawing" data-ss-id="first-drawing"><h2>First</h2><p>Being drawn…</p><i></i><i></i><i></i></div><!-- /part:first -->
 </section>
 
-<section class="direction" data-ss-frame="desktop" data-ss-section data-ss-id="direction-second" data-ss-thing="direction/second" data-ss-label="Second" data-line="One line on what it leads with." data-ss-x="1600" data-ss-y="0">
-  <div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for Second">⋯</button><div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use Second" title="Use Second"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button><button type="button" class="round" role="menuitem" data-ss-say="Another round of Second" title="Another round of Second">Another round</button><button type="button" class="review" role="menuitem" data-ss-say="Design review of Second" title="Design review of Second">Design review</button></div></div>
+<section class="direction" data-ss-frame="desktop" data-ss-section data-ss-id="direction-second" data-ss-thing="direction/second" data-ss-label="Second" data-ss-code="B" data-line="One line on what it leads with." data-ss-x="1600" data-ss-y="0">
+  <div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for Second">⋯</button><div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use Second" title="Use Second"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button><button type="button" class="round" role="menuitem" data-ss-say="Another round of Second: 3 more below it" title="Another round of Second: 3 more below it">Another round</button><button type="button" class="review" role="menuitem" data-ss-say="Design review of Second" title="Design review of Second">Design review</button></div></div>
   <!-- part:second --><div class="drawing" data-ss-id="second-drawing"><h2>Second</h2><p>Being drawn…</p><i></i><i></i><i></i></div><!-- /part:second -->
 </section>
 
-<section class="direction" data-ss-frame="desktop" data-ss-section data-ss-id="direction-third" data-ss-thing="direction/third" data-ss-label="Third" data-line="One line on what it leads with." data-ss-x="3200" data-ss-y="0">
-  <div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for Third">⋯</button><div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use Third" title="Use Third"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button><button type="button" class="round" role="menuitem" data-ss-say="Another round of Third" title="Another round of Third">Another round</button><button type="button" class="review" role="menuitem" data-ss-say="Design review of Third" title="Design review of Third">Design review</button></div></div>
+<section class="direction" data-ss-frame="desktop" data-ss-section data-ss-id="direction-third" data-ss-thing="direction/third" data-ss-label="Third" data-ss-code="C" data-line="One line on what it leads with." data-ss-x="3200" data-ss-y="0">
+  <div class="card-menu no-print" data-ss-canvas="label"><button type="button" class="menu-open" aria-haspopup="menu" aria-expanded="false" aria-label="Menu for Third">⋯</button><div class="menu" role="menu" hidden><button type="button" class="use-this" role="menuitem" data-ss-say="Use Third" title="Use Third"><span class="use">Use this</span><span class="chosen">✓ Chosen</span></button><button type="button" class="round" role="menuitem" data-ss-say="Another round of Third: 3 more below it" title="Another round of Third: 3 more below it">Another round</button><button type="button" class="review" role="menuitem" data-ss-say="Design review of Third" title="Design review of Third">Design review</button></div></div>
   <!-- part:third --><div class="drawing" data-ss-id="third-drawing"><h2>Third</h2><p>Being drawn…</p><i></i><i></i><i></i></div><!-- /part:third -->
 </section>
 
@@ -589,6 +589,8 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   const dirOf = (v) => all().find((d) => slugOf(d) === v.dataset.viewOf);
   const viewsOf = (d) => views().filter((v) => v.dataset.viewOf === slugOf(d));
   const label = (d) => d.dataset.ssLabel || d.dataset.name || d.dataset.ssId || '';
+  // A direction's code (A, B2) before its name, as the canvas's box beside it says; the name alone without one.
+  const called = (d) => (d.dataset.ssCode ? d.dataset.ssCode + ' · ' : '') + label(d);
   const device = (x) => ({ desktop: 'Desktop', tablet: 'Tablet', phone: 'Phone' })[x.dataset.ssFrame] || (x.dataset.viewOf ? label(x) : 'Desktop');
   const hashOf = (d) => '#' + encodeURIComponent(d.dataset.ssId); // pick decodes it
   // Once a page has rounds (versions, data-version-of="<parent's slug>", each with its data-round), the newest
@@ -639,7 +641,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   // The tabs stay in the page, hidden: the bar still keeps them, and the number keys. The menu's listeners are added
   // once and call this script's functions.
   const groupOf = (d) => (d.dataset.ssGroup || '').trim();
-  const groups = () => all().map(groupOf).join('\n'); // what the pager's menu was drawn from
+  const groups = () => all().map((d) => groupOf(d) + '\t' + called(d)).join('\n'); // what the pager's menu was drawn from
   let grouped = null;
   const rows = () => {
     const dirs = all(), names = [...new Set(dirs.map(groupOf))], heads = names.some(Boolean);
@@ -662,7 +664,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     now.setAttribute('aria-haspopup', 'menu'); now.setAttribute('aria-expanded', 'false');
     const caret = el('span', 'pager-caret', '\u25be'); caret.setAttribute('aria-hidden', 'true');
     const n = all().length, cell = (cls, fit) => { const c = el('span', 'pager-cell'), f = el('span', 'pager-fit', fit.join('\n')); f.setAttribute('aria-hidden', 'true'); c.append(el('span', cls), f); return c; };
-    now.append(cell('pager-name', ['All ' + n + ' frames', ...all().map(label)]), cell('pager-of', [n + ' of ' + n]), caret);
+    now.append(cell('pager-name', ['All ' + n + ' frames', ...all().map(called)]), cell('pager-of', [n + ' of ' + n]), caret);
     const menu = el('div', 'pager-menu menu'); menu.setAttribute('role', 'menu'); menu.setAttribute('aria-label', 'Frames'); menu.hidden = true;
     if ('popover' in menu) menu.popover = 'manual'; // opened in the top layer: a frame's own fixed bar or nav can't draw over it
     if (all().length > 8) { const f = el('input', 'pager-filter'); f.type = 'search'; f.placeholder = 'Filter frames'; f.setAttribute('aria-label', 'Filter frames'); menu.append(f); }
@@ -670,7 +672,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
       if (r.group) { menu.append(el('p', 'pager-group', r.group)); continue; }
       // Not a button: an Esc listener from an older script in this tab goes Back from a focused button; these it leaves alone.
       const b = el('div', 'pager-item'); b.setAttribute('role', 'menuitemradio'); b.tabIndex = -1; b.dataset.for = r.d.dataset.ssId;
-      b.append(el('span', '', String(r.n)), el('span', '', label(r.d)));
+      b.append(el('span', '', r.d.dataset.ssCode || String(r.n)), el('span', '', label(r.d)));
       if (r.d.hasAttribute('data-chosen')) b.dataset.chosen = '';
       goes(b, () => r.d); menu.append(b);
     }
@@ -682,7 +684,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   function pager() {
     const p = pagerNow(), dirs = all(), all_ = overview();
     if (!p || !p.querySelector('.pager-now') || (!all_ && !cur)) return;
-    const name = all_ ? 'All ' + dirs.length + ' frames' : label(cur), of = all_ ? '' : (dirs.indexOf(cur) + 1) + ' of ' + dirs.length;
+    const name = all_ ? 'All ' + dirs.length + ' frames' : called(cur), of = all_ ? '' : (dirs.indexOf(cur) + 1) + ' of ' + dirs.length;
     const set = (x, t) => { if (x.textContent !== t) x.textContent = t; }; // unchanged: no mutation to answer
     set(p.querySelector('.pager-name'), name); set(p.querySelector('.pager-of'), of);
     const now = p.querySelector('.pager-now'); if (now.title !== name) now.title = name; // whole, where the name ends in …
@@ -714,7 +716,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
     m.style.top = r.bottom + 6 + 'px';
     m.style.left = Math.max(12, Math.min(r.left, window.innerWidth - m.offsetWidth - 12)) + 'px';
   }
-  // The filter keeps the frames whose number or name holds its words, and the names of groups that keep one.
+  // The filter keeps the frames whose code or name holds its words, and the names of groups that keep one.
   function filterMenu(f) {
     const q = f.value.trim().toLowerCase();
     let head = null, any = false;
@@ -798,7 +800,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
       use.hidden = !on;
       if (on) { use.dataset.ssSay = use.title = 'Use ' + label(d); use.toggleAttribute('data-chosen', d.hasAttribute('data-chosen')); use.disabled = d.hasAttribute('data-chosen'); }
     }
-    if (round) { round.hidden = !on; if (on) round.dataset.ssSay = round.title = 'Another round of ' + label(d); }
+    if (round) { round.hidden = !on; if (on) round.dataset.ssSay = round.title = 'Another round of ' + label(d) + ': 3 more below it'; }
     pills();
     pager();
   }
@@ -836,7 +838,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
       const b = document.createElement('button');
       b.type = 'button';
       b.setAttribute('role', 'tab');
-      b.textContent = label(d);
+      b.textContent = called(d);
       if (d.hasAttribute('data-chosen')) b.dataset.chosen = '';
       if (older(d, keep)) b.dataset.older = '';
       goes(b, () => d);
@@ -849,7 +851,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   // fresh copies of the tabs and line in place of these: draw them again, into the ones on the page now.
   const stale = () => {
     const dirs = all(), tabs = tabsNow(), line = lineNow(), box = viewsNow(), keep = newest();
-    if (tabs !== drawn || (tabs && (tabs.children.length !== dirs.length || dirs.some((d, i) => tabs.children[i].textContent !== label(d)
+    if (tabs !== drawn || (tabs && (tabs.children.length !== dirs.length || dirs.some((d, i) => tabs.children[i].textContent !== called(d)
       || tabs.children[i].hasAttribute('data-chosen') !== d.hasAttribute('data-chosen') || tabs.children[i].hasAttribute('data-older') !== older(d, keep))))
       || !document.contains(cur) || (view && !document.contains(view)) || (line && line.textContent !== lineOf())
       || (tabs && (dirs.length > 3) !== !!pagerNow()) || (pagerNow() && grouped !== groups())) return true;
@@ -1080,7 +1082,7 @@ function ssDraw(fn) { fn(); document.addEventListener('ss:live', () => fn()); }
   }
   // A live push puts fresh pills on the page (the canvas lifts them again): their chosen mark follows.
   const watch = new MutationObserver(() => { if (stale()) draw(); else pills(); });
-  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-name', 'data-line', 'data-ss-id', 'data-view-of', 'data-ss-frame', 'data-chosen', 'data-version-of', 'data-round', 'data-ss-group'] });
+  watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ss-label', 'data-ss-code', 'data-name', 'data-line', 'data-ss-id', 'data-view-of', 'data-ss-frame', 'data-chosen', 'data-version-of', 'data-round', 'data-ss-group'] });
   addEventListener('hashchange', () => show(...pick()));
   draw();
 })();

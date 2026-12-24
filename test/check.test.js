@@ -331,7 +331,7 @@ test("the bar's pill follows the open direction on a tab an older frame set up, 
   const page = barPage();
   page.canvas("direction-second");
   assert.equal(page.pill.disabled, false);
-  assert.deepEqual([page.round.hidden, page.round.dataset.ssSay, page.round.title], [false, "Another round of Second", "Another round of Second"], "Another round beside it says its line");
+  assert.deepEqual([page.round.hidden, page.round.dataset.ssSay, page.round.title], [false, "Another round of Second: 3 more below it", "Another round of Second: 3 more below it"], "Another round beside it says its line");
   page.canvas(null);
   assert.equal(page.round.hidden, true, "and goes with it on the canvas");
   assert.ok(page.bar.hasAttribute("data-canvas-view"), "on the canvas the bar says so, and no tab is filled");
