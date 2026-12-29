@@ -2,6 +2,11 @@
 
 Each release is a heading with its tag. The release workflow uses the words under it as the release's notes.
 
+## v1.2.70
+
+- A big canvas opens sooner. The script that keeps the about blocks tidy (their colour swatches, their type size) read and wrote one block at a time, which restyled the whole canvas each time. It now reads all the blocks, then writes them all. On a 15-frame canvas in Chromium the first picture comes at 0.26 s instead of 0.61 s, and the blocks look the same.
+- Pages made before this take the new script on their next save with `fold.js`.
+
 ## v1.2.69
 
 - Every design has a code, shown beside it on the canvas in place of its number: A, B, C, then B1, B2, B3 for a round of B and B2a, B2b, B2c for a round of B2. It is written in the space as `data-ss-code`, so it never changes when a design is added or taken away, and "make B2 bolder" names one design. The tabs and the frames menu show it too. `fold.js` gives a space made before this its codes on the next save. The canvas needs Spacesheep's side of this; until that is live it shows numbers as before.

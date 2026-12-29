@@ -2265,6 +2265,17 @@ test("a frame with no about block keeps room over it for its label row at 10% zo
   assert.equal(y + +block[3], -(270 + 32), "27 px / 10% over the frame, and the box's 32 px");
 });
 
+test("a page with an older starter's about script takes the starter's on its next save", () => {
+  const { folder, fold } = setup();
+  assert.equal(fold(["start", "--new", "Poster"]).status, 0);
+  const file = path.join(folder, "work", "index.html"), about = (p) => p.match(/\/\* about: each[\s\S]*?\/\* about: done \*\//)[0];
+  const old = BASE.replace(about(BASE), () => about(BASE).replace("sheet.replaceSync('');", "sheet.replaceSync(''); // as it was"));
+  assert.notEqual(old, BASE);
+  fs.writeFileSync(file, old);
+  assert.equal(fold(["push"]).status, 0);
+  assert.equal(about(fs.readFileSync(file, "utf8")), about(BASE));
+});
+
 test("a page made before groups gains, with its first group, the boxes' rules, the number boxes' ground and the about script's box fit", () => {
   const { folder, fold } = setup();
   assert.equal(fold(["start", "--new", "Poster"]).status, 0);

@@ -366,6 +366,25 @@ test("a long about text taller than its block is fitted inside it; a short one i
   assert.equal(fit("long-about"), 1, "measured again from full size: shorter words give the size back");
 });
 
+// A read after a write restyles the whole canvas, so the blocks are measured together: one write a step, however many.
+test("fitting many long about texts writes the sheet once a step, not once a block", () => {
+  const js = BASE.match(/\/\* about: each about block[\s\S]*?\/\* about: done \*\//)[0];
+  let writes = 0;
+  class Sheet { constructor() { this.text = ""; } replaceSync(t) { if (/--about-fit/.test(t)) writes++; this.text = t; } }
+  const document = { adoptedStyleSheets: [] };
+  const fit = (id) => +(document.adoptedStyleSheets.map((s) => s.text).join("").match(new RegExp(`"${id}"\\] \\{ --about-fit: ([\\d.]+)`)) || [0, 1])[1];
+  const blocks = Array.from({ length: 30 }, (_, i) => ({ dataset: { ssId: `b${i}-about` }, offsetHeight: 560, lastElementChild: {},
+    firstElementChild: { getBoundingClientRect: () => ({ top: 560 - 2000 * fit(`b${i}-about`) }) }, getBoundingClientRect: () => ({ top: 0 }) }));
+  const area = { clientWidth: 1280, hasAttribute: () => false, toggleAttribute() {}, querySelector: () => null, querySelectorAll: (s) => (s === ".about[data-ss-id]" ? blocks : []) };
+  document.querySelector = (s) => (s === "[data-ss-canvas-area]" ? area : null);
+  const win = { document, CSSStyleSheet: Sheet, CSS: { escape: (s) => s }, MutationObserver: class { observe() {} },
+    addEventListener() {}, requestAnimationFrame() {}, cancelAnimationFrame() {}, getComputedStyle: () => ({ getPropertyValue: () => "" }) };
+  win.window = win;
+  vm.runInNewContext(js, win);
+  assert.ok(blocks.every((b) => fit(b.dataset.ssId) === 0.6), "each goes down to 60%");
+  assert.equal(writes, 8, "100% to 60% in steps of 5%");
+});
+
 // The same script at the canvas's zooms: the words end 40 px on screen over the frame (680 canvas px under the
 // block's top, the CSS's margin taken from base.html), so their room is the block's 560 px plus or minus that lift.
 test("at 15% and 10% zoom the words stay 40 px on screen over the frame and fit; zoomed in, they get the room below", () => {
