@@ -1576,10 +1576,12 @@ function groupKit(out) {
   return out;
 }
 // A page whose about script fits both its words and its groups' boxes, but as an older starter did (it restyled the
-// canvas once per block, half a second of a big one's opening), takes the starter's. Any other is left as it is.
+// canvas once per block, half a second of a big one's opening), takes the starter's. Any other is left as it is: so is
+// one whose notes start at the block's top (before v1.2.38), as the starter's script only sees words over the top.
 function aboutKit(out) {
   const re = /\/\* about: each[\s\S]*?\/\* about: done \*\//, had = re.exec(out);
   if (!had || !had[0].includes("/* about: fit */") || !had[0].includes("/* groups: fit */")) return out;
+  if (!out.includes("margin-bottom: calc(40px / var(--ss-cz, 1) - 120px)")) return out; // its notes run out of the foot
   const script = baseHtml().match(re)[0];
   return had[0] === script ? out : out.slice(0, had.index) + script + out.slice(had.index + had[0].length);
 }
