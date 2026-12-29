@@ -699,7 +699,7 @@ function fold() {
   });
   const dirs = [...frame.matchAll(/data-ss-id="direction-([a-z0-9-]+)"/g)].map((m) => m[1]);
   // The groups' boxes, as the frames stand in the frame: so a fold never takes them off the page.
-  return { html: roundKit(grouped(coded(html))), status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
+  return { html: roundKit(aboutKit(grouped(coded(html)))), status: statuses.join(" · ").slice(0, 200), waiting, drawn, dirs };
 }
 // Agent cursors, sent to the space's agent door (POST /api/space/<id>/agents): one per helper drawing now, at the
 // top-left of the first block of the part it wrote last, saying that part's status line. A helper's parts are its
@@ -815,7 +815,7 @@ function nameParts() {
       .replace(`data-ss-id="${old}-about-drawing"`, `data-ss-id="${to.slug}-about-drawing"`).replace(/What .*? is for and how to try it/, () => `What ${to.label} is for and how to try it`);
   }));
   // Then the groups' boxes, round their frames as they now stand.
-  named = roundKit(grouped(coded(named)));
+  named = roundKit(aboutKit(grouped(coded(named))));
   if (named !== page) rework(named);
 }
 // A new build drawn straight into work/index.html, not as parts: no part marker is left, so no part's status
@@ -1575,6 +1575,16 @@ function groupKit(out) {
   }
   return out;
 }
+// A page whose about script fits both its words and its groups' boxes, but as an older starter did (it restyled the
+// canvas once per block, half a second of a big one's opening), takes the starter's. Any other is left as it is: so is
+// one whose notes start at the block's top (before v1.2.38), as the starter's script only sees words over the top.
+function aboutKit(out) {
+  const re = /\/\* about: each[\s\S]*?\/\* about: done \*\//, had = re.exec(out);
+  if (!had || !had[0].includes("/* about: fit */") || !had[0].includes("/* groups: fit */")) return out;
+  if (!out.includes("margin-bottom: calc(40px / var(--ss-cz, 1) - 120px)")) return out; // its notes run out of the foot
+  const script = baseHtml().match(re)[0];
+  return had[0] === script ? out : out.slice(0, had.index) + script + out.slice(had.index + had[0].length);
+}
 // A page whose rounds' lines carry the rules of an older starter (their round ends drew a dot where each line starts)
 // takes the starter's rules; a page without them is left as it is (round adds them with its first round).
 function roundKit(out) {
@@ -1715,7 +1725,7 @@ function rounded(page, parent, names) {
     const head = out.search(/<\/head>/i), style = out.indexOf("</style>");
     if (style < 0 || (head >= 0 && style > head)) return { error: "round: the page has no <style> in its <head> for the lines' rules" };
     out = out.slice(0, style) + baseHtml().match(/  \/\* rounds: start \*\/[\s\S]*?\/\* rounds: end \*\//)[0] + "\n" + out.slice(style);
-  } else out = roundKit(out);
+  } else out = roundKit(aboutKit(out));
   const focused = withFocus(grouped(withLines(coded(out))), "all");
   if (focused === null) return { error: "round: the page has no <head> to put the canvas's focus in" };
   const codes = new Map(directionsOf(focused).map((d) => [d.slug, d.code]));

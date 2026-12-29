@@ -1193,16 +1193,21 @@ document.addEventListener('click', (e) => {
     if (!area) return;
     const narrow = area.clientWidth > 0 && area.clientWidth < 600;
     if (area.hasAttribute('data-narrow') !== narrow) area.toggleAttribute('data-narrow', narrow);
+    // Every read comes before the first write: a read after a write restyles the whole canvas, 25 ms a block on a big one.
+    const to = [];
     for (const a of area.querySelectorAll('.about[data-about-of]')) {
-      const d = area.querySelector('section.direction[data-ss-id="direction-' + CSS.escape(a.dataset.aboutOf) + '"]');
-      const dd = [...a.querySelectorAll('.about-spec dt')].find((t) => /^colou?r$/i.test(t.textContent.trim()))?.nextElementSibling;
+      const d = area.querySelector('section.direction[data-ss-id="direction-' + CSS.escape(a.dataset.aboutOf) + '"]'),
+        dd = [...a.querySelectorAll('.about-spec dt')].find((t) => /^colou?r$/i.test(t.textContent.trim()))?.nextElementSibling;
       if (!d || !dd) continue;
-      const cs = getComputedStyle(d), want = ['--brand-ground', '--brand-ink', '--brand-accent'].map((v) => cs.getPropertyValue(v).trim()).filter(Boolean);
-      let s = dd.querySelector(':scope > .about-swatches');
-      if (s && s.dataset.of === want.join('|')) continue;
-      if (!s) { s = document.createElement('span'); s.className = 'about-swatches'; s.setAttribute('aria-hidden', 'true'); dd.prepend(s); }
-      s.dataset.of = want.join('|');
-      s.replaceChildren(...want.map((c) => { const i = document.createElement('i'); i.className = 'about-swatch'; i.style.background = c; return i; }));
+      const cs = getComputedStyle(d), now = ['--brand-ground', '--brand-ink', '--brand-accent'].map((v) => cs.getPropertyValue(v).trim()).filter(Boolean);
+      to.push([dd, now, now.join('|')]);
+    }
+    for (const [dd, now, of] of to) {
+      let s = dd.querySelector('.about-swatches');
+      if (s && s.dataset.of === of) continue;
+      if (!s) { dd.prepend(s = document.createElement('span')); s.className = 'about-swatches'; s.ariaHidden = true; }
+      s.dataset.of = of;
+      s.replaceChildren(...now.map((c) => { const i = document.createElement('i'); i.className = 'about-swatch'; i.style.background = c; return i; }));
     }
     /* about: fit */
     // A block whose words are taller than it takes its type down in steps of 5%, to 60% at least, until they fit. The
@@ -1213,12 +1218,14 @@ document.addEventListener('click', (e) => {
     if (!document.adoptedStyleSheets.includes(sheet)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     const fits = {}, rules = () => Object.entries(fits).filter(([, f]) => f < 1).map(([id, f]) => `.about[data-ss-id="${CSS.escape(id)}"] { --about-fit: ${f}; }`).join('\n');
     sheet.replaceSync('');
-    for (const a of area.querySelectorAll('.about[data-ss-id]')) {
-      const first = a.firstElementChild, last = a.lastElementChild, id = a.dataset.ssId;
-      if (!last || !a.offsetHeight) continue;
-      // Its words end 40 px on screen over the frame, wherever that is in the block or under it: they run out of its top.
-      const over = () => first.getBoundingClientRect().top < a.getBoundingClientRect().top - 1;
-      for (let f = 1; over() && f > 0.6; ) { f = Math.round((f - 0.05) * 100) / 100; fits[id] = f; sheet.replaceSync(rules()); }
+    // Its words end 40 px on screen over the frame, wherever that is in the block or under it: they run out of its top.
+    // All the blocks take each step together, so a step is one write and one read however many there are.
+    const over = (a) => a.firstElementChild.getBoundingClientRect().top < a.getBoundingClientRect().top - 1;
+    let tall = [...area.querySelectorAll('.about[data-ss-id]')].filter((a) => a.lastElementChild && a.offsetHeight && over(a));
+    for (let f = 1; tall.length && f > 0.6; tall = tall.filter(over)) {
+      f = Math.round((f - 0.05) * 100) / 100;
+      for (const a of tall) fits[a.dataset.ssId] = f;
+      sheet.replaceSync(rules());
     }
     /* about: fit end */
     /* groups: fit */
